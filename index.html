@@ -5158,7 +5158,9 @@ body.ska-mode .promocat-text {
             <div class="frow">
               <label class="flbl" for="f-bpm">BPM <span style="color:var(--border-lo);font-size:12px;">(CAT BOBS TO THE BEAT)</span></label>
               <div style="display:flex;gap:6px;align-items:center;">
-                <input class="finput" type="number" id="f-bpm" placeholder="e.g. 140" min="40" max="300" style="flex:1;">
+                <input class="finput" type="number" id="f-bpm" placeholder="e.g. 124.6" min="40" max="300" step="0.1" inputmode="decimal" style="flex:1;">
+                <button type="button" onclick="scaleFormBpm(0.5)" title="Half time" style="font-family:Inter,sans-serif;font-size:12px;padding:8px 9px;background:none;border:1px solid var(--border-lo);color:var(--text-muted);cursor:pointer;">÷2</button>
+                <button type="button" onclick="scaleFormBpm(2)" title="Double time" style="font-family:Inter,sans-serif;font-size:12px;padding:8px 9px;background:none;border:1px solid var(--border-lo);color:var(--text-muted);cursor:pointer;">×2</button>
                 <button type="button" id="detect-bpm-key-btn" onclick="detectBpmAndKey()" style="font-family:Inter,sans-serif;font-size:12px;padding:8px 12px;background:rgba(68,221,136,.1);border:1px solid var(--lcd-green);color:var(--lcd-green);cursor:pointer;border-radius:3px;white-space:nowrap;flex-shrink:0;">⊙ DETECT</button>
               </div>
             </div>
@@ -5168,6 +5170,7 @@ body.ska-mode .promocat-text {
                 <input class="finput" type="text" id="f-key" placeholder="e.g. F# min" maxlength="12" autocorrect="off" autocapitalize="none" spellcheck="false" style="flex:1;">
                 <span id="detect-key-status" style="font-family:Inter,sans-serif;font-size:11px;color:var(--text-muted);flex-shrink:0;"></span>
               </div>
+              <div id="f-analysis-readout" style="display:none;font-family:Inter,sans-serif;font-size:12px;color:var(--lcd-green);margin-top:6px;letter-spacing:.3px;"></div>
             </div>
             <div class="frow">
               <label class="flbl" for="f-genre">GENRE</label>
@@ -5851,6 +5854,16 @@ body.ska-mode .promocat-text {
     </div>
 
       <!-- DANGER ZONE -->
+    <div class="settings-section">
+      <div class="settings-hdr" onclick="toggleSettingsSection(this)">⊙ TRACK ANALYSIS</div>
+      <div class="settings-content">
+        <div style="font-family:Inter,sans-serif;font-size:12px;color:var(--text-muted);line-height:1.6;margin-bottom:10px;">
+          Detects BPM (to 0.1), musical key with Camelot code, and loudness (integrated LUFS, true peak, loudness range) for every uploaded track. Also builds the beat grid PromoCat dances to.
+        </div>
+        <button id="reanalyze-lib-btn" class="settings-save-btn" onclick="reanalyzeLibrary()">⊙ RE-ANALYZE LIBRARY</button>
+      </div>
+    </div>
+
     <div class="settings-section">
       <div class="settings-hdr" onclick="toggleSettingsSection(this)" style="color:#ff4444;">⚠️ DANGER ZONE</div>
       <div class="settings-content">
@@ -8587,86 +8600,216 @@ async function buildWaveform(url) {
   drawWaveform();
 }
 
-// ── Detect BPM + key directly from a File object (no fetch needed) ──
+// ═══════════════════════════════════════════════════════════════
+// AUDIO ANALYSIS — BPM (0.1), beat grid, key + Camelot, LUFS
+// The engine lives in /audio-analysis.js and runs in a Web Worker so
+// analysing a full track never freezes the UI.
+// ═══════════════════════════════════════════════════════════════
+const ANALYSIS_VERSION = 2;
+let _analysisWorker = null, _analysisSeq = 0;
+const _analysisPending = new Map();
+
+function _getAnalysisWorker() {
+  if (_analysisWorker === false) return null; // workers unavailable — use main thread
+  if (_analysisWorker) return _analysisWorker;
+  try {
+    const w = new Worker('/audio-analysis.js');
+    w.onmessage = (e) => {
+      const { id, ok, result, error } = e.data || {};
+      const p = _analysisPending.get(id);
+      if (!p) return;
+      _analysisPending.delete(id);
+      ok ? p.resolve(result) : p.reject(new Error(error || 'analysis failed'));
+    };
+    w.onerror = (e) => {
+      // Script failed to load (e.g. offline/file://) — fall back for everything pending
+      _analysisWorker = false;
+      for (const [id, p] of _analysisPending) { _analysisPending.delete(id); p.fallback(); }
+    };
+    return (_analysisWorker = w);
+  } catch (e) { _analysisWorker = false; return null; }
+}
+
+let _analysisScriptLoading = null;
+function _loadAnalysisScript() {
+  if (window.PromoCatAnalysis) return Promise.resolve();
+  if (_analysisScriptLoading) return _analysisScriptLoading;
+  _analysisScriptLoading = new Promise((res, rej) => {
+    const s = document.createElement('script');
+    s.src = '/audio-analysis.js';
+    s.onload = res; s.onerror = () => rej(new Error('Could not load analysis engine'));
+    document.head.appendChild(s);
+  });
+  return _analysisScriptLoading;
+}
+
+// Analyse a decoded AudioBuffer. opts: { genre, skip }
+async function analyzeAudioBuffer(audioBuf, opts = {}) {
+  const nCh = Math.min(2, audioBuf.numberOfChannels);
+  const channels = [];
+  for (let c = 0; c < nCh; c++) channels.push(audioBuf.getChannelData(c).slice());
+  const msg = { channels, sampleRate: audioBuf.sampleRate, genre: opts.genre || '', skip: opts.skip || {} };
+  const runMain = async () => {
+    await _loadAnalysisScript();
+    return window.PromoCatAnalysis.analyzeAudio(msg);
+  };
+  const w = _getAnalysisWorker();
+  if (!w) return runMain();
+  return new Promise((resolve, reject) => {
+    const id = ++_analysisSeq;
+    _analysisPending.set(id, { resolve, reject, fallback: () => runMain().then(resolve, reject) });
+    w.postMessage({ id, ...msg }, channels.map(c => c.buffer));
+  });
+}
+
+async function decodeAudioArrayBuffer(arrayBuf) {
+  const AudioCtx = window.AudioContext || window.webkitAudioContext;
+  if (!AudioCtx) throw new Error('Web Audio not supported');
+  const ctx = new AudioCtx();
+  try { return await ctx.decodeAudioData(arrayBuf); }
+  finally { try { ctx.close(); } catch(e) {} }
+}
+
+// Fetch a track's audio for analysis. Returns null when it can't be fetched whole
+// (external links only come through the proxy's first 4 MB — not enough for LUFS).
+async function fetchTrackAudioForAnalysis(url, { allowPartial = false } = {}) {
+  const resolved = await resolveTrackUrl(url);
+  if (!resolved) return null;
+  const isInternal = resolved.startsWith(API_BASE);
+  const token = currentUser?.token || '';
+  let fetchUrl = resolved, opts = {};
+  if (!isInternal) {
+    if (!allowPartial || !currentUser) return null;
+    fetchUrl = API_BASE + '/waveform-proxy?url=' + encodeURIComponent(resolved);
+  }
+  if (token) opts.headers = { 'Authorization': 'Bearer ' + token };
+  const resp = await fetch(fetchUrl, opts);
+  if (!resp.ok) throw new Error('Could not fetch audio: ' + resp.status);
+  return resp.arrayBuffer();
+}
+
+function formatBpm(b) {
+  const n = Number(b);
+  if (!n) return '';
+  return Number.isInteger(n) ? String(n) : n.toFixed(1);
+}
+function parseBpmInput(v) {
+  const n = parseFloat(String(v || '').replace(',', '.'));
+  return n > 0 ? Math.round(n * 10) / 10 : 0;
+}
+function formatLoudness(t) {
+  if (t?.lufs == null) return '';
+  const parts = [t.lufs.toFixed(1) + ' LUFS'];
+  if (t.truePeak != null && isFinite(t.truePeak)) parts.push('TP ' + (t.truePeak > 0 ? '+' : '') + t.truePeak.toFixed(1) + ' dBTP');
+  if (t.lra != null) parts.push('LRA ' + t.lra.toFixed(1) + ' LU');
+  return parts.join(' · ');
+}
+
+// Fields copied from an analysis result onto a track (bpm/key handled separately)
+const ANALYSIS_FIELDS = ['lufs', 'lra', 'shortTermMax', 'truePeak', 'samplePeak', 'beatOffset', 'downbeatOffset',
+  'bpmConfidence', 'variableTempo', 'keyConfidence', 'duration'];
+
+// Apply analysis to a track. overwrite=true replaces bpm/key even if the user typed them.
+function applyAnalysisToTrack(t, r, { overwrite = false } = {}) {
+  if (!t || !r) return;
+  for (const f of ANALYSIS_FIELDS) if (r[f] !== undefined && r[f] !== null) t[f] = r[f];
+  if (r.bpm) {
+    const cur = Number(t.bpm) || 0;
+    if (overwrite || !cur || Math.abs(cur - r.bpm) < 1.5) { t.bpm = r.bpm; t.beatBpm = r.bpmExact; }
+    else if (Math.abs(cur - r.bpm * 2) < 3) { t.bpm = Math.round(r.bpmExact * 20) / 10; t.beatBpm = r.bpmExact * 2; }
+    else if (Math.abs(cur - r.bpm / 2) < 1.5) { t.bpm = Math.round(r.bpmExact * 5) / 10; t.beatBpm = r.bpmExact / 2; }
+    // else: user's BPM disagrees completely — keep it; beat grid falls back to it
+  }
+  if (r.key && (overwrite || !t.key)) { t.key = r.key; t.camelot = r.camelot; }
+  else if (r.key && t.key && t.key.toLowerCase() === r.key.toLowerCase()) t.camelot = r.camelot;
+  t.analysisVersion = ANALYSIS_VERSION;
+}
+
+// ── Add Track / Edit form integration ──
+// Analysis result waiting to be saved with the track being added/edited
+window._pendingAnalysis = null;
+
+function showFormAnalysis(r) {
+  const el = document.getElementById('f-analysis-readout');
+  if (!el) return;
+  if (!r) { el.textContent = ''; el.style.display = 'none'; return; }
+  const bits = [];
+  if (r.camelot) bits.push('Camelot ' + r.camelot);
+  const loud = formatLoudness(r);
+  if (loud) bits.push(loud);
+  if (r.variableTempo) bits.push('⚠ tempo varies');
+  el.textContent = bits.join('  ·  ');
+  el.style.display = bits.length ? '' : 'none';
+}
+
+function fillFormFromAnalysis(r, { onlyEmpty = false } = {}) {
+  if (!r) return;
+  window._pendingAnalysis = r;
+  const bpmField = document.getElementById('f-bpm');
+  const keyField = document.getElementById('f-key');
+  if (bpmField && r.bpm && (!onlyEmpty || !bpmField.value)) bpmField.value = formatBpm(r.bpm);
+  if (keyField && r.key && (!onlyEmpty || !keyField.value)) keyField.value = r.key;
+  showFormAnalysis(r);
+}
+
+// Merge a pending analysis into a track being saved from the form
+function mergePendingAnalysis(t) {
+  const r = window._pendingAnalysis;
+  if (!r) return;
+  for (const f of ANALYSIS_FIELDS) if (r[f] !== undefined && r[f] !== null) t[f] = r[f];
+  // beat grid tempo: detected tempo, scaled if the user picked ×2 / ÷2
+  if (r.bpmExact && t.bpm) {
+    const ratio = t.bpm / r.bpm;
+    if (Math.abs(ratio - 1) < 0.02) t.beatBpm = r.bpmExact;
+    else if (Math.abs(ratio - 2) < 0.04) t.beatBpm = r.bpmExact * 2;
+    else if (Math.abs(ratio - 0.5) < 0.01) t.beatBpm = r.bpmExact / 2;
+    else delete t.beatBpm;
+  }
+  if (r.key && t.key && t.key.toLowerCase() === r.key.toLowerCase()) t.camelot = r.camelot;
+  t.analysisVersion = ANALYSIS_VERSION;
+  window._pendingAnalysis = null;
+}
+
+function scaleFormBpm(factor) {
+  const f = document.getElementById('f-bpm');
+  const v = parseBpmInput(f?.value);
+  if (!v) return;
+  const n = Math.round(v * factor * 10) / 10;
+  if (n < 40 || n > 300) return;
+  f.value = formatBpm(n);
+}
+
+// ── Detect BPM + key directly from a File object (upload flow) ──
 async function detectBpmAndKeyFromFile(file) {
   try {
-    const AudioCtx = window.AudioContext || window.webkitAudioContext;
-    if (!AudioCtx) return {};
-    const arrayBuf = await file.arrayBuffer();
-    const ctx = new AudioCtx();
-    const audioBuf = await ctx.decodeAudioData(arrayBuf);
-    ctx.close();
-    return { bpm: detectBpm(audioBuf), key: detectKey(audioBuf) };
+    const audioBuf = await decodeAudioArrayBuffer(await file.arrayBuffer());
+    const r = await analyzeAudioBuffer(audioBuf, { genre: document.getElementById('f-genre')?.value || '' });
+    window._pendingAnalysis = r;
+    showFormAnalysis(r);
+    return r;
   } catch(e) { return {}; }
 }
 
-// ═══════════════════════════════════════════════════════════════
-// BPM + KEY DETECTION ENGINE
-// ═══════════════════════════════════════════════════════════════
-
+// ── DETECT button on the Add/Edit track form ──
 async function detectBpmAndKey() {
   const btn = document.getElementById('detect-bpm-key-btn');
   const statusEl = document.getElementById('detect-key-status');
-  const urlInput = document.getElementById('f-audio-url');
-  const fileInput = document.querySelector('#upload-zone input[type="file"]');
-
-  // Get audio source — prefer already-loaded track, fall back to URL field
-  let audioUrl = urlInput?.value?.trim();
-
-  // If editing an existing track, use its URL
-  if (!audioUrl && _editingTrackIdx >= 0 && playlist[_editingTrackIdx]?.url) {
-    audioUrl = await resolveTrackUrl(playlist[_editingTrackIdx].url);
-  }
-
-  if (!audioUrl) {
-    notify('😾', 'Add an audio URL or upload a file first');
-    return;
-  }
+  let audioUrl = document.getElementById('f-audio-url')?.value?.trim();
+  if (!audioUrl && _editingTrackIdx >= 0 && playlist[_editingTrackIdx]?.url) audioUrl = playlist[_editingTrackIdx].url;
+  if (!audioUrl) { notify('😾', 'Add an audio URL or upload a file first'); return; }
 
   if (btn) { btn.textContent = '⏳ Analyzing...'; btn.disabled = true; }
   if (statusEl) statusEl.textContent = '';
-
   try {
-    const AudioCtx = window.AudioContext || window.webkitAudioContext;
-    if (!AudioCtx) throw new Error('Web Audio not supported');
-
-    // Fetch audio
-    const isExternal = audioUrl.startsWith('http') && !audioUrl.includes(API_BASE);
-    let fetchUrl = audioUrl;
-    let fetchOpts = {};
-    if (currentUser) {
-      const token = JSON.parse(localStorage.getItem(SESSION_KEY)||'{}').token || '';
-      if (isExternal) {
-        fetchUrl = API_BASE + '/waveform-proxy?url=' + encodeURIComponent(audioUrl);
-        fetchOpts = { headers: { 'Authorization': 'Bearer ' + token } };
-      } else {
-        fetchOpts = { headers: { 'Authorization': 'Bearer ' + token } };
-      }
-    }
-    const resp = await fetch(fetchUrl, fetchOpts);
-    if (!resp.ok) throw new Error('Could not fetch audio: ' + resp.status);
-    const arrayBuf = await resp.arrayBuffer();
-
-    const ctx = new AudioCtx();
-    const audioBuf = await ctx.decodeAudioData(arrayBuf);
-    ctx.close();
-
-    // ── BPM detection via autocorrelation ──
-    if (btn) btn.textContent = '⏳ BPM...';
-    const bpm = detectBpm(audioBuf);
-
-    // ── Key detection via chroma profile ──
-    if (btn) btn.textContent = '⏳ Key...';
-    const key = detectKey(audioBuf);
-
-    // Fill in form fields (only if empty or user confirms)
-    const bpmField = document.getElementById('f-bpm');
-    const keyField = document.getElementById('f-key');
-    if (bpmField) bpmField.value = bpm || '';
-    if (keyField) keyField.value = key || '';
+    const arrayBuf = await fetchTrackAudioForAnalysis(audioUrl, { allowPartial: true });
+    if (!arrayBuf) throw new Error('This link can’t be analysed — upload the file instead');
+    if (btn) btn.textContent = '⏳ Listening...';
+    const audioBuf = await decodeAudioArrayBuffer(arrayBuf);
+    const r = await analyzeAudioBuffer(audioBuf, { genre: document.getElementById('f-genre')?.value || '' });
+    r.forUrl = audioUrl;
+    fillFormFromAnalysis(r);
     if (statusEl) statusEl.textContent = '✓';
-
-    notify('⊙', `Detected: ${bpm ? bpm + ' BPM' : '?'} · ${key || '?'}`);
+    notify('⊙', `Detected: ${r.bpm ? formatBpm(r.bpm) + ' BPM' : '?'} · ${r.key || '?'}${r.camelot ? ' (' + r.camelot + ')' : ''}${r.lufs != null ? ' · ' + r.lufs.toFixed(1) + ' LUFS' : ''}`);
   } catch(e) {
     notify('😾', 'Analysis failed: ' + (e.message || 'unknown error'));
     if (statusEl) statusEl.textContent = '';
@@ -8675,308 +8818,69 @@ async function detectBpmAndKey() {
   }
 }
 
-
-// ═══════════════════════════════════════════════════════════════
-// PROMOCAT BPM + KEY ENGINE v2
-// FFT-based spectral flux onset detection + IOI histogram
-// ═══════════════════════════════════════════════════════════════
-
-// ── Radix-2 Cooley-Tukey FFT (in-place, power-of-2 only) ──────
-function fftInPlace(re, im) {
-  const N = re.length;
-  let j = 0;
-  for (let i = 1; i < N; i++) {
-    let bit = N >> 1;
-    for (; j & bit; bit >>= 1) j ^= bit;
-    j ^= bit;
-    if (i < j) {
-      [re[i], re[j]] = [re[j], re[i]];
-      [im[i], im[j]] = [im[j], im[i]];
-    }
-  }
-  for (let len = 2; len <= N; len <<= 1) {
-    const half = len >> 1;
-    const wRe = Math.cos(-2 * Math.PI / len);
-    const wIm = Math.sin(-2 * Math.PI / len);
-    for (let i = 0; i < N; i += len) {
-      let tRe = 1, tIm = 0;
-      for (let k = 0; k < half; k++) {
-        const uRe = re[i+k],       uIm = im[i+k];
-        const vRe = re[i+k+half] * tRe - im[i+k+half] * tIm;
-        const vIm = re[i+k+half] * tIm + im[i+k+half] * tRe;
-        re[i+k]      = uRe + vRe;  im[i+k]      = uIm + vIm;
-        re[i+k+half] = uRe - vRe;  im[i+k+half] = uIm - vIm;
-        const nTRe = tRe * wRe - tIm * wIm;
-        tIm = tRe * wIm + tIm * wRe;
-        tRe = nTRe;
-      }
-    }
-  }
-}
-
-// ── Hann window coefficients ───────────────────────────────────
-function makeHann(N) {
-  const w = new Float32Array(N);
-  for (let i = 0; i < N; i++) w[i] = 0.5 * (1 - Math.cos(2 * Math.PI * i / (N - 1)));
-  return w;
-}
-
-// ── Short-Time Fourier Transform → magnitude spectrogram ──────
-// Returns { spec: Float32Array[nFrames*(fftSize/2+1)], nFr, bins }
-function stft(data, fftSize, hopSize, hann) {
-  const bins = (fftSize >> 1) + 1;
-  const nFr  = Math.floor((data.length - fftSize) / hopSize) + 1;
-  const spec = new Float32Array(nFr * bins);
-  const re   = new Float32Array(fftSize);
-  const im   = new Float32Array(fftSize);
-  for (let f = 0; f < nFr; f++) {
-    const off = f * hopSize;
-    for (let i = 0; i < fftSize; i++) {
-      re[i] = (off + i < data.length ? data[off + i] : 0) * hann[i];
-      im[i] = 0;
-    }
-    fftInPlace(re, im);
-    const row = f * bins;
-    for (let k = 0; k < bins; k++) spec[row + k] = Math.sqrt(re[k]*re[k] + im[k]*im[k]);
-  }
-  return { spec, nFr, bins };
-}
-
-// ── 3-band spectral flux ODF ───────────────────────────────────
-// Half-wave rectified positive spectral flux per frequency band:
-// bass (20-200 Hz) × 4, mid (200-2 kHz) × 2, high (2-8 kHz) × 1
-function spectralFluxOdf(spec, nFr, bins, fftSize, sr) {
-  const bassLo = Math.ceil(20    * fftSize / sr);
-  const bassHi = Math.floor(200  * fftSize / sr);
-  const midHi  = Math.floor(2000 * fftSize / sr);
-  const highHi = Math.floor(8000 * fftSize / sr);
-  const odf = new Float32Array(nFr);
-  for (let f = 1; f < nFr; f++) {
-    const cur = f * bins, prv = (f - 1) * bins;
-    let fluxB = 0, fluxM = 0, fluxH = 0;
-    for (let k = bassLo; k <= Math.min(bassHi, bins-1); k++) {
-      const d = spec[cur+k] - spec[prv+k]; if (d > 0) fluxB += d;
-    }
-    for (let k = bassHi+1; k <= Math.min(midHi, bins-1); k++) {
-      const d = spec[cur+k] - spec[prv+k]; if (d > 0) fluxM += d;
-    }
-    for (let k = midHi+1; k <= Math.min(highHi, bins-1); k++) {
-      const d = spec[cur+k] - spec[prv+k]; if (d > 0) fluxH += d;
-    }
-    odf[f] = fluxB * 4.0 + fluxM * 2.0 + fluxH * 1.0;
-  }
-  return odf;
-}
-
-// ── Adaptive threshold peak picking ───────────────────────────
-function pickPeaks(odf, sr, hopSize) {
-  const nFr     = odf.length;
-  const THW     = Math.round(0.35 * sr / hopSize);
-  const MIN_GAP = Math.round(0.07 * sr / hopSize);
-  const thr = new Float32Array(nFr);
-  for (let f = 0; f < nFr; f++) {
-    const lo = Math.max(0, f - THW), hi = Math.min(nFr, f + THW);
-    const cnt = hi - lo;
-    let mu = 0;
-    for (let k = lo; k < hi; k++) mu += odf[k];
-    mu /= cnt;
-    let sig = 0;
-    for (let k = lo; k < hi; k++) { const d = odf[k]-mu; sig += d*d; }
-    thr[f] = mu + 1.2 * Math.sqrt(sig / cnt);
-  }
-  const peaks = [];
-  for (let f = 2; f < nFr - 2; f++) {
-    if (odf[f] > thr[f]
-     && odf[f] > odf[f-1] && odf[f] > odf[f+1]
-     && odf[f] > odf[f-2] && odf[f] > odf[f+2]) {
-      if (!peaks.length || f - peaks[peaks.length-1] >= MIN_GAP) peaks.push(f);
-    }
-  }
-  return peaks;
-}
-
-// ── IOI histogram → BPM ───────────────────────────────────────
-// Inter-onset interval histogram with Gaussian smoothing.
-// Considers up to 16-ahead peak pairs; weights by inverse distance.
-function ioiToBpm(peaks, hopSize, sr) {
-  if (peaks.length < 4) return null;
-  const BPM_LO    = 58, BPM_HI = 215;
-  const msPerFrame = hopSize / sr * 1000;
-  // Accumulate IOI histogram in ms space
-  const maxMs = Math.ceil(60000 / BPM_LO) + 2;
-  const hist  = new Float32Array(maxMs);
-  for (let i = 0; i < peaks.length - 1; i++) {
-    for (let j = i + 1; j <= Math.min(i + 16, peaks.length - 1); j++) {
-      const ioi_ms = (peaks[j] - peaks[i]) * msPerFrame;
-      if (ioi_ms < 60000 / BPM_HI || ioi_ms > 60000 / BPM_LO) continue;
-      const bi = Math.round(ioi_ms);
-      if (bi < maxMs) hist[bi] += 1.0 / (j - i);
-    }
-  }
-  // Map ms histogram → BPM histogram at 0.5 BPM resolution
-  const BPM_RES = 0.5;
-  const nBins   = Math.ceil((BPM_HI - BPM_LO) / BPM_RES) + 1;
-  const bpmHist = new Float32Array(nBins);
-  for (let ms = 1; ms < maxMs; ms++) {
-    if (hist[ms] === 0) continue;
-    const bpm = 60000 / ms;
-    if (bpm < BPM_LO || bpm > BPM_HI) continue;
-    const bi = Math.round((bpm - BPM_LO) / BPM_RES);
-    if (bi >= 0 && bi < nBins) bpmHist[bi] += hist[ms];
-  }
-  // Gaussian smooth ±2 BPM
-  const sigma = 2 / BPM_RES, kW = Math.ceil(sigma * 3);
-  const kernel = [], kArr = [];
-  for (let d = -kW; d <= kW; d++) kArr.push(Math.exp(-0.5 * (d / sigma) ** 2));
-  const kSum = kArr.reduce((a,b) => a+b, 0);
-  const sm = new Float32Array(nBins);
-  for (let i = 0; i < nBins; i++) {
-    let v = 0;
-    for (let d = -kW; d <= kW; d++) {
-      const j = i + d;
-      if (j >= 0 && j < nBins) v += bpmHist[j] * kArr[d + kW];
-    }
-    sm[i] = v / kSum;
-  }
-  // Find best BPM — prefer 80–175 range (dance music sweet spot)
-  let bestBi = -1, bestScore = -1;
-  for (let i = 0; i < nBins; i++) {
-    if (sm[i] <= 0) continue;
-    const bpm = BPM_LO + i * BPM_RES;
-    let s = sm[i];
-    if (bpm >= 80 && bpm <= 175) s *= 1.15;
-    // Penalise if a half-time or double-time candidate is stronger
-    const halfBi = Math.round((bpm / 2 - BPM_LO) / BPM_RES);
-    const dblBi  = Math.round((bpm * 2 - BPM_LO) / BPM_RES);
-    if (halfBi >= 0 && halfBi < nBins && sm[halfBi] >= s * 1.3) s *= 0.55;
-    if (dblBi  >= 0 && dblBi  < nBins && sm[dblBi]  >= s * 1.3) s *= 0.55;
-    if (s > bestScore) { bestScore = s; bestBi = i; }
-  }
-  if (bestBi < 0) return null;
-  return Math.round(BPM_LO + bestBi * BPM_RES);
-}
-
-// ── Analyse one 30-second segment → BPM candidate ─────────────
-function analyseSegment(data, sr) {
-  const FFT_SIZE = 2048;          // ~46ms frame @ 44.1kHz — good time/freq balance
-  const HOP_SIZE = FFT_SIZE >> 2; // 75% overlap for smooth ODF
-  const hann = makeHann(FFT_SIZE);
-  const { spec, nFr, bins } = stft(data, FFT_SIZE, HOP_SIZE, hann);
-  const odf   = spectralFluxOdf(spec, nFr, bins, FFT_SIZE, sr);
-  const peaks = pickPeaks(odf, sr, HOP_SIZE);
-  return ioiToBpm(peaks, HOP_SIZE, sr);
-}
-
-// ── Main BPM detector — multi-segment majority vote ───────────
-function detectBpm(audioBuf) {
+// ── Background analysis: tracks saved before v2 get a beat grid + loudness
+// the first time they're played. Never overwrites a BPM/key the user typed
+// unless it's within rounding of the detected value.
+const _bgAnalysisDone = new Set();
+let _bgAnalysisBusy = false;
+async function maybeBackgroundAnalyze(idx) {
+  const t = playlist[idx];
+  if (!t || !currentUser || (t.analysisVersion || 0) >= ANALYSIS_VERSION) return;
+  const key = t.id || t.url;
+  if (_bgAnalysisDone.has(key) || _bgAnalysisBusy) return;
+  _bgAnalysisDone.add(key);
+  _bgAnalysisBusy = true;
   try {
-    const sr  = audioBuf.sampleRate;
-    const raw = audioBuf.getChannelData(0);
-    // Mix stereo to mono
-    let mono = raw;
-    if (audioBuf.numberOfChannels > 1) {
-      const right = audioBuf.getChannelData(1);
-      mono = new Float32Array(raw.length);
-      for (let i = 0; i < raw.length; i++) mono[i] = (raw[i] + right[i]) * 0.5;
-    }
-    // Decimate to ~11025 Hz (simple AA: average groups of DECIMATE samples)
-    const DECIMATE = Math.max(1, Math.round(sr / 11025));
-    let ds, dsr;
-    if (DECIMATE > 1) {
-      dsr = sr / DECIMATE;
-      ds  = new Float32Array(Math.floor(mono.length / DECIMATE));
-      for (let i = 0; i < ds.length; i++) {
-        let v = 0;
-        for (let d = 0; d < DECIMATE; d++) v += mono[i * DECIMATE + d] || 0;
-        ds[i] = v / DECIMATE;
-      }
-    } else { ds = mono; dsr = sr; }
-    // 3 segments: 10%, 40%, 70% through the track
-    const segLen = Math.min(ds.length, Math.floor(30 * dsr));
-    const starts = [0.10, 0.40, 0.70]
-      .map(p => Math.floor(ds.length * p))
-      .filter(s => s + segLen <= ds.length);
-    if (!starts.length) starts.push(0);
-    const candidates = [];
-    for (const start of starts) {
-      const bpm = analyseSegment(ds.subarray(start, start + segLen), dsr);
-      if (bpm) candidates.push(bpm);
-    }
-    if (!candidates.length) return null;
-    // Majority vote — two agreeing within ±2 BPM wins
-    for (let i = 0; i < candidates.length; i++) {
-      for (let j = i + 1; j < candidates.length; j++) {
-        if (Math.abs(candidates[i] - candidates[j]) <= 2)
-          return Math.round((candidates[i] + candidates[j]) / 2);
-      }
-    }
-    // No consensus — return middle segment (most representative section)
-    return candidates[Math.floor(candidates.length / 2)];
-  } catch(e) { return null; }
+    await new Promise(r => setTimeout(r, 4000)); // let playback buffer first
+    const arrayBuf = await fetchTrackAudioForAnalysis(t.url);
+    if (!arrayBuf) return; // external link — needs a full download
+    const r = await analyzeAudioBuffer(await decodeAudioArrayBuffer(arrayBuf), { genre: t.genre });
+    applyAnalysisToTrack(t, r);
+    savePlaylist();
+    if (playlist[curIdx] === t) { updateLcdAnalysis(t); if (typeof onBeatGridChanged === 'function') onBeatGridChanged(t); }
+  } catch(e) { /* silent */ }
+  finally { _bgAnalysisBusy = false; }
 }
 
-// ── Key detection via FFT chroma + Krumhansl-Schmuckler ────────
-// Uses the same Radix-2 FFT for O(N log N) performance.
-// Pearson correlation against 24 key profiles for best accuracy.
-function detectKey(audioBuf) {
-  try {
-    const sr  = audioBuf.sampleRate;
-    const raw = audioBuf.getChannelData(0);
-    // Mix to mono
-    let mono = raw;
-    if (audioBuf.numberOfChannels > 1) {
-      const right = audioBuf.getChannelData(1);
-      mono = new Float32Array(raw.length);
-      for (let i = 0; i < raw.length; i++) mono[i] = (raw[i] + right[i]) * 0.5;
-    }
-    const FFT_SIZE = 4096;
-    const HOP      = FFT_SIZE >> 1;
-    const hann     = makeHann(FFT_SIZE);
-    const bins     = (FFT_SIZE >> 1) + 1;
-    const chroma   = new Float32Array(12);
-    const re       = new Float32Array(FFT_SIZE);
-    const im       = new Float32Array(FFT_SIZE);
-    const maxSamp  = Math.min(mono.length, Math.floor(45 * sr));
-    let frameCount = 0;
-    for (let off = 0; off + FFT_SIZE <= maxSamp; off += HOP) {
-      for (let i = 0; i < FFT_SIZE; i++) { re[i] = mono[off+i] * hann[i]; im[i] = 0; }
-      fftInPlace(re, im);
-      // Map each FFT bin to its pitch class via MIDI note number
-      for (let k = 1; k < bins; k++) {
-        const freq = k * sr / FFT_SIZE;
-        if (freq < 65 || freq > 4200) continue; // C2–C8
-        const mag  = Math.sqrt(re[k]*re[k] + im[k]*im[k]);
-        const midi = 12 * Math.log2(freq / 440) + 69;
-        const pc   = ((Math.round(midi) % 12) + 12) % 12;
-        chroma[pc] += mag;
-      }
-      frameCount++;
-    }
-    if (frameCount === 0) return null;
-    const maxC = Math.max(...chroma);
-    if (maxC === 0) return null;
-    const chromaN = chroma.map(v => v / maxC);
-    // Krumhansl-Schmuckler key profiles
-    const major = [6.35,2.23,3.48,2.33,4.38,4.09,2.52,5.19,2.39,3.66,2.29,2.88];
-    const minor = [6.33,2.68,3.52,5.38,2.60,3.53,2.54,4.75,3.98,2.69,3.34,3.17];
-    const notes = ['C','C#','D','Eb','E','F','F#','G','Ab','A','Bb','B'];
-    // Pearson correlation against all 24 key profiles (more accurate than dot product)
-    const chromaMean = chromaN.reduce((a,b)=>a+b,0) / 12;
-    const chromaVar  = chromaN.reduce((a,v)=>a+(v-chromaMean)**2,0);
-    let bestScore = -Infinity, bestKey = 'C', bestMode = 'maj';
-    for (let root = 0; root < 12; root++) {
-      for (const [profile, mode] of [[major,'maj'],[minor,'min']]) {
-        const prof  = profile.map((_,i) => profile[(i + root) % 12]);
-        const pMean = prof.reduce((a,b)=>a+b,0) / 12;
-        const pVar  = prof.reduce((a,v)=>a+(v-pMean)**2,0);
-        let cov = 0;
-        for (let i = 0; i < 12; i++) cov += (chromaN[i]-chromaMean)*(prof[i]-pMean);
-        const r = (chromaVar > 0 && pVar > 0) ? cov / Math.sqrt(chromaVar * pVar) : 0;
-        if (r > bestScore) { bestScore = r; bestKey = notes[root]; bestMode = mode; }
-      }
-    }
-    return bestKey + ' ' + bestMode;
-  } catch(e) { return null; }
+// ── Settings → Re-analyze library ──
+async function reanalyzeLibrary() {
+  if (!currentUser) { notify('😾', 'Log in first'); return; }
+  const targets = playlist.filter(t => t.url && (t.url.startsWith('r2://') || t.url.startsWith(API_BASE)));
+  if (!targets.length) { notify('i', 'No uploaded tracks to analyse (external links can’t be analysed in full)'); return; }
+  const overwrite = confirm(
+    'Re-analyze ' + targets.length + ' uploaded track' + (targets.length !== 1 ? 's' : '') + ' for BPM, key and loudness?\n\n' +
+    'OK = also REPLACE the BPM and key on every track (recommended — keys from the old detector were often wrong)\n' +
+    'Cancel = choose “only fill in blanks” next');
+  if (!overwrite && !confirm('Only fill in missing BPM/key and add beat grid + loudness? (Your existing values are kept.)')) return;
+  const btn = document.getElementById('reanalyze-lib-btn');
+  let done = 0, failed = 0;
+  for (const t of targets) {
+    if (btn) btn.textContent = `⏳ ANALYZING ${done + failed + 1}/${targets.length}…`;
+    try {
+      const ab = await fetchTrackAudioForAnalysis(t.url);
+      const r = await analyzeAudioBuffer(await decodeAudioArrayBuffer(ab), { genre: t.genre });
+      applyAnalysisToTrack(t, r, { overwrite });
+      done++;
+      if (done % 5 === 0) savePlaylist();
+    } catch(e) { failed++; }
+  }
+  savePlaylist();
+  renderPlaylist();
+  if (curIdx >= 0 && playlist[curIdx]) updateLcdAnalysis(playlist[curIdx]);
+  if (btn) btn.textContent = '⊙ RE-ANALYZE LIBRARY';
+  notify('✓', `Analysed ${done} track${done !== 1 ? 's' : ''}${failed ? ' · ' + failed + ' failed' : ''}`);
+}
+
+// LCD: BPM to 0.1, Camelot key, loudness
+function updateLcdAnalysis(t) {
+  const el = document.getElementById('lcd-bpm');
+  if (!el) return;
+  const bits = [];
+  if (t?.bpm) bits.push(formatBpm(t.bpm) + ' BPM');
+  if (t?.camelot || t?.key) bits.push(t.camelot ? t.camelot : t.key);
+  if (t?.lufs != null) bits.push(t.lufs.toFixed(1) + ' LUFS');
+  el.textContent = bits.join(' · ');
+  el.title = [t?.key, formatLoudness(t)].filter(Boolean).join(' · ');
 }
 
 
@@ -9505,7 +9409,7 @@ function addTrack() {
     artist:   document.getElementById('f-artist').value.trim() || 'Unknown Artist',
     album:    document.getElementById('f-album').value.trim()  || 'Unknown Album',
     year:     document.getElementById('f-year').value.trim(),
-    bpm:      parseInt(document.getElementById('f-bpm').value) || 0,
+    bpm:      parseBpmInput(document.getElementById('f-bpm').value),
     key:      document.getElementById('f-key').value.trim() || '',
     status:   document.querySelector('input[name="status"]:checked').value,
     genre:    document.getElementById('f-genre').value,
@@ -9525,6 +9429,10 @@ function addTrack() {
     waveform: window._pendingWaveform || null,  // pre-computed peaks from upload
   };
   window._pendingWaveform = null;
+  if (window._pendingAnalysis && (!window._pendingAnalysis.forUrl || window._pendingAnalysis.forUrl === t.url)) mergePendingAnalysis(t);
+  window._pendingAnalysis = null;
+  showFormAnalysis(null);
+  t.addedAt = Date.now();
   playlist.push(t);
   renderPlaylist();
   // Immediate sync — don't debounce track adds
@@ -9704,8 +9612,10 @@ function editTrack(e, i) {
   document.getElementById('f-artist').value    = t.artist !== 'Unknown Artist' ? t.artist : '';
   document.getElementById('f-album').value     = t.album !== 'Unknown Album' ? t.album : '';
   document.getElementById('f-year').value      = t.year   || '';
-  document.getElementById('f-bpm').value       = t.bpm    || '';
+  document.getElementById('f-bpm').value       = formatBpm(t.bpm);
   document.getElementById('f-key').value       = t.key    || '';
+  window._pendingAnalysis = null;
+  showFormAnalysis(t.analysisVersion >= 2 ? t : null);
   document.getElementById('f-genre').value     = t.genre  || '';
   setArtValue(t.artUrl || '');
 
@@ -10866,8 +10776,10 @@ function saveTrackEdit() {
   t.artist  = document.getElementById('f-artist').value.trim()    || 'Unknown Artist';
   t.album   = document.getElementById('f-album').value.trim()     || 'Unknown Album';
   t.year    = document.getElementById('f-year').value.trim();
-  t.bpm     = parseInt(document.getElementById('f-bpm').value)    || 0;
+  t.bpm     = parseBpmInput(document.getElementById('f-bpm').value);
   t.key     = document.getElementById('f-key')?.value.trim()     || '';
+  if (window._pendingAnalysis && (!window._pendingAnalysis.forUrl || window._pendingAnalysis.forUrl === t.url)) mergePendingAnalysis(t);
+  window._pendingAnalysis = null;
   t.genre   = document.getElementById('f-genre').value;
   t.buyLink = document.getElementById('f-buy').value.trim();
   t.artUrl  = getArtValue();
@@ -11493,6 +11405,7 @@ async function loadTrack(i) {
   const resolvedUrl = await resolveTrackUrl(t.url);
   audio.src = resolvedUrl;
   buildWaveform(resolvedUrl); // decode waveform offline
+  maybeBackgroundAnalyze(i);  // beat grid + loudness for tracks added before analysis v2
   audio.volume = volume;
   document.getElementById('lcd-title-text').textContent = t.title.toUpperCase();
   // On mobile (~320-430px wide) titles longer than ~14 chars overflow
@@ -11537,13 +11450,13 @@ async function loadTrack(i) {
     const dur = (60 / bpm).toFixed(3) + 's';
     catSvg.style.setProperty('--bob-dur', dur);
     document.documentElement.style.setProperty('--bob-dur', dur);
-    document.getElementById('lcd-bpm').textContent = bpm + ' BPM';
+    updateLcdAnalysis(t);
     setEyeSquint(isPeaceful ? -1 : bpm); // -1 = peaceful override
     setCatMouth(bpm);
   } else {
     catSvg.style.setProperty('--bob-dur', '0.5s');
     document.documentElement.style.setProperty('--bob-dur', '0.5s');
-    document.getElementById('lcd-bpm').textContent = '';
+    updateLcdAnalysis(t);
     setEyeSquint(isPeaceful ? -1 : 0);
     setCatMouth(0);
   }
@@ -16605,7 +16518,7 @@ function loadInboxTrack(i) {
   document.getElementById('lcd-title').classList.toggle('scrolling', t.title.length > (isMobile2 ? 14 : 22));
   document.getElementById('lcd-artist').textContent = (t.artist || 'Unknown Artist').toUpperCase();
   document.getElementById('lcd-album').textContent  = (t.album  || '').toUpperCase();
-  document.getElementById('lcd-bpm').textContent    = t.bpm ? t.bpm + ' BPM' : '';
+  updateLcdAnalysis(t);
   const _checkMetaScroll2 = () => {
     ['lcd-artist-wrap','lcd-album-wrap'].forEach(id => {
       const wrap  = document.getElementById(id);
@@ -21115,12 +21028,14 @@ async function uploadToR2(input) {
       });
       const bpmEmpty = !document.getElementById('f-bpm')?.value;
       const keyEmpty = !document.getElementById('f-key')?.value;
-      if (bpmEmpty || keyEmpty) {
+      { // always analyse: fills only empty fields, but adds loudness + beat grid
         setTimeout(() => {
-          detectBpmAndKeyFromFile(file).then(({ bpm, key }) => {
-            if (bpm && bpmEmpty) document.getElementById('f-bpm').value = bpm;
+          detectBpmAndKeyFromFile(file).then((r) => {
+            const { bpm, key } = r || {};
+            if (r && window._pendingAnalysis === r) r.forUrl = document.getElementById('f-audio-url')?.value.trim() || null;
+            if (bpm && bpmEmpty) document.getElementById('f-bpm').value = formatBpm(bpm);
             if (key && keyEmpty) document.getElementById('f-key').value = key;
-            if (bpm || key) notify('⊙', 'Detected: ' + [bpm ? bpm+' BPM' : '', key || ''].filter(Boolean).join(' · '));
+            if (bpm || key) notify('⊙', 'Detected: ' + [bpm ? formatBpm(bpm)+' BPM' : '', key ? key + (r.camelot ? ' (' + r.camelot + ')' : '') : '', r.lufs != null ? r.lufs.toFixed(1) + ' LUFS' : ''].filter(Boolean).join(' · '));
           }).catch(() => {});
         }, 200);
       }
@@ -21224,13 +21139,15 @@ async function uploadToR2(input) {
         // Auto-detect BPM + key from uploaded file if fields are empty
         const bpmEmpty = !document.getElementById('f-bpm')?.value;
         const keyEmpty = !document.getElementById('f-key')?.value;
-        if (bpmEmpty || keyEmpty) {
+        { // always analyse: fills only empty fields, but adds loudness + beat grid
           setTimeout(() => {
             // Run silently — no error notification if it fails
-            detectBpmAndKeyFromFile(file).then(({ bpm, key }) => {
-              if (bpm && bpmEmpty) document.getElementById('f-bpm').value = bpm;
-              if (key && keyEmpty) document.getElementById('f-key').value = key;
-              if (bpm || key) notify('⊙', 'Detected: ' + [bpm ? bpm+' BPM' : '', key || ''].filter(Boolean).join(' · '));
+            detectBpmAndKeyFromFile(file).then((r) => {
+            const { bpm, key } = r || {};
+            if (r && window._pendingAnalysis === r) r.forUrl = document.getElementById('f-audio-url')?.value.trim() || null;
+            if (bpm && bpmEmpty) document.getElementById('f-bpm').value = formatBpm(bpm);
+            if (key && keyEmpty) document.getElementById('f-key').value = key;
+            if (bpm || key) notify('⊙', 'Detected: ' + [bpm ? formatBpm(bpm)+' BPM' : '', key ? key + (r.camelot ? ' (' + r.camelot + ')' : '') : '', r.lufs != null ? r.lufs.toFixed(1) + ' LUFS' : ''].filter(Boolean).join(' · '));
             }).catch(() => {});
           }, 200);
         }
