@@ -1933,17 +1933,20 @@ export default {
       if (!targetUrl.startsWith('http://') && !targetUrl.startsWith('https://'))
         return json({ error: 'Invalid URL' }, 400, CORS);
       try {
-        const resp = await fetch(targetUrl, { headers: { 'Range': 'bytes=0-4194303' } }); // max 4MB for waveform
+        // Streamed straight through (not buffered), so large files don't hit the Worker memory limit.
+        const MAX_BYTES = 80 * 1024 * 1024;
+        const resp = await fetch(targetUrl, { headers: { 'Range': `bytes=0-${MAX_BYTES - 1}` } });
         if (!resp.ok) return json({ error: 'Remote fetch failed: ' + resp.status }, 502, CORS);
-        const body = await resp.arrayBuffer();
-        return new Response(body, {
-          status: 200,
-          headers: {
-            ...CORS,
-            'Content-Type': resp.headers.get('Content-Type') || 'audio/mpeg',
-            'Cache-Control': 'public, max-age=3600',
-          },
-        });
+        const ct = (resp.headers.get('Content-Type') || '').toLowerCase();
+        // Only relay audio — share pages / virus-scan interstitials come back as HTML
+        if (ct && !ct.startsWith('audio/') && !ct.startsWith('video/') && !ct.includes('octet-stream') && !ct.includes('ogg'))
+          return json({ error: 'Link does not point to an audio file' }, 415, CORS);
+        // If the host ignored Range and the file is bigger than the cap, refuse rather than relay it all
+        const len = parseInt(resp.headers.get('Content-Length') || '0', 10);
+        if (resp.status === 200 && len > MAX_BYTES) return json({ error: 'File too large to preview' }, 413, CORS);
+        const headers = { ...CORS, 'Content-Type': ct || 'audio/mpeg', 'Cache-Control': 'private, max-age=3600' };
+        if (len) headers['Content-Length'] = String(len);
+        return new Response(resp.body, { status: 200, headers });
       } catch(e) {
         return json({ error: 'Proxy error: ' + e.message }, 502, CORS);
       }
