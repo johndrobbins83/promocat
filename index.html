@@ -9456,17 +9456,17 @@ function filterArtistDropdown(query) {
   );
   let html = '';
   matches.forEach(p => {
-    html += `<div class="artist-dd-item" onmousedown="selectArtistOption('${esc(p.name)}')">${esc(p.name)}</div>`;
+    html += `<div class="artist-dd-item" onmousedown="selectArtistOption('${jsq(p.name)}')">${esc(p.name)}</div>`;
   });
   // Show "add new" if typed something not in roster
   const exactMatch = (artistProfiles || []).some(p => p.name && p.name.toLowerCase() === q);
   if (q && !exactMatch) {
-    html += `<div class="artist-dd-item artist-dd-new" onmousedown="addNewArtistFromTrackForm('${esc(query)}')">➕ ADD "${esc(query)}" AS NEW ARTIST</div>`;
+    html += `<div class="artist-dd-item artist-dd-new" onmousedown="addNewArtistFromTrackForm('${jsq(query)}')">➕ ADD "${esc(query)}" AS NEW ARTIST</div>`;
   } else if (!q) {
     html += `<div class="artist-dd-item artist-dd-new" onmousedown="addNewArtistFromTrackForm('')">➕ NEW ARTIST...</div>`;
   }
   if (!html) {
-    html = `<div class="artist-dd-item artist-dd-new" onmousedown="addNewArtistFromTrackForm('${esc(query)}')">➕ ADD "${esc(query)}" AS NEW ARTIST</div>`;
+    html = `<div class="artist-dd-item artist-dd-new" onmousedown="addNewArtistFromTrackForm('${jsq(query)}')">➕ ADD "${esc(query)}" AS NEW ARTIST</div>`;
   }
   dd.innerHTML = html;
   dd.style.display = 'block';
@@ -9906,10 +9906,7 @@ function deleteTrackInEditMode(idx) {
   const title = t.title || 'this track';
 
   // Check if track belongs to any user playlist — warn user
-  const inPlaylists = promoPlaylists.filter(pl => {
-    if (pl.trackIds) return pl.trackIds.includes(t.id);
-    return (pl.trackIndices || []).includes(idx);
-  }).map(pl => pl.name);
+  const inPlaylists = promoPlaylists.filter(pl => plHasTrack(pl, idx)).map(pl => pl.name);
 
   let msg = 'Remove "' + title + '" from MY TRACKS?';
   if (inPlaylists.length) msg += '\n\nThis track is also in: ' + inPlaylists.join(', ');
@@ -9937,7 +9934,7 @@ async function loadMyEntities() {
     const photo   = e.photo || '';
     const typeLabel = e.type === 'label' ? 'LABEL' : 'ARTIST';
     return `
-    <div class="roster-card" style="border-color:${e.type==='label'?'rgba(255,68,170,.3)':'var(--border-lo)'};" onclick="showEntityProfileView('${esc(e.id)}')">
+    <div class="roster-card" style="border-color:${e.type==='label'?'rgba(255,68,170,.3)':'var(--border-lo)'};" onclick="showEntityProfileView('${jsq(e.id)}')">
       ${photo
         ? `<img class="roster-card-photo" src="${esc(photo)}" alt="${esc(e.name)}">`
         : `<div class="roster-card-no-photo" style="font-size:38px;">${e.type==='label'?'🏷':'🎤'}</div>`}
@@ -9948,9 +9945,9 @@ async function loadMyEntities() {
       </div>
       ${canEdit ? `
       <div class="roster-card-actions" style="display:flex;">
-        <button class="roster-card-btn" onclick="event.stopPropagation();entityQuickAdd('${esc(e.id)}','${esc(e.name)}','${esc(e.type)}')"
+        <button class="roster-card-btn" onclick="event.stopPropagation();entityQuickAdd('${jsq(e.id)}','${jsq(e.name)}','${jsq(e.type)}')"
           style="border-color:${accent}55;color:${accent};font-size:16px;">⊕</button>
-        <button class="roster-card-btn" onclick="event.stopPropagation();showEntityProfileEdit('${esc(e.id)}','${esc(e.name)}','${esc(e.type)}')"
+        <button class="roster-card-btn" onclick="event.stopPropagation();showEntityProfileEdit('${jsq(e.id)}','${jsq(e.name)}','${jsq(e.type)}')"
           style="border-color:${accent}55;color:${accent};">✎</button>
       </div>` : ''}
     </div>`;
@@ -10465,7 +10462,7 @@ function entityPanelSearch(query) {
       }
       results.style.display = 'block';
       results.innerHTML = users.map(u => `
-        <div class="ep-result-item" onclick="entityPanelSelectUser('${esc(u.username)}',this)"
+        <div class="ep-result-item" onclick="entityPanelSelectUser('${jsq(u.username)}',this)"
           style="padding:9px 12px;cursor:pointer;display:flex;align-items:center;gap:8px;border-bottom:1px solid var(--border-lo);">
           ${u.photo ? `<img src="${esc(u.photo)}" style="width:26px;height:26px;border-radius:50%;object-fit:cover;flex-shrink:0;">` : `<div style="width:26px;height:26px;border-radius:50%;background:rgba(68,221,136,.15);display:flex;align-items:center;justify-content:center;font-size:12px;flex-shrink:0;">${esc(u.username.charAt(0).toUpperCase())}</div>`}
           <div style="flex:1;">
@@ -10536,13 +10533,13 @@ async function entityPanelLoadMembers(entityId) {
           <div style="margin-top:2px;">${roleBadge(m)}</div>
         </div>
         ${!isCreator(m) ? `
-        <select onchange="entityPanelChangeRole('${entityId}','${esc(m)}',this.value)"
+        <select onchange="entityPanelChangeRole('${entityId}','${jsq(m)}',this.value)"
           style="font-family:Inter,sans-serif;font-size:11px;background:var(--win-bg);border:1px solid var(--border-lo);color:var(--text-muted);padding:3px 6px;border-radius:3px;cursor:pointer;">
           <option value="admin"   ${(roles[m.toLowerCase()]||'staff')==='admin'?'selected':''}>Admin</option>
           <option value="manager" ${(roles[m.toLowerCase()]||'staff')==='manager'?'selected':''}>Manager</option>
           <option value="staff"   ${(roles[m.toLowerCase()]||'staff')==='staff'?'selected':''}>Staff</option>
         </select>
-        <button onclick="removeMember('${entityId}','${esc(m)}',this)" style="font-family:Inter,sans-serif;font-size:11px;background:none;border:1px solid var(--border-lo);color:#ff4444;padding:3px 8px;cursor:pointer;border-radius:3px;flex-shrink:0;">✕</button>
+        <button onclick="removeMember('${entityId}','${jsq(m)}',this)" style="font-family:Inter,sans-serif;font-size:11px;background:none;border:1px solid var(--border-lo);color:#ff4444;padding:3px 8px;cursor:pointer;border-radius:3px;flex-shrink:0;">✕</button>
         ` : '<span style="font-family:Inter,sans-serif;font-size:10px;color:var(--cat-orange);">CREATOR</span>'}
       </div>`).join('');
   } catch(err) { el.innerHTML = '<div style="font-family:Inter,sans-serif;font-size:12px;color:#ff4444;">Error</div>'; }
@@ -10736,7 +10733,7 @@ async function loadLabelStaff() {
     el.innerHTML = staff.map(u => `
       <div style="display:flex;align-items:center;gap:10px;padding:6px 0;border-bottom:1px solid var(--border-lo);">
         <div style="flex:1;font-family:Inter,sans-serif;font-size:13px;color:var(--lcd-green);">@${esc(u)}</div>
-        <button onclick="removeStaffMember('${esc(u)}')" style="font-family:Inter,sans-serif;font-size:11px;background:none;border:1px solid var(--border-lo);color:#ff4444;padding:2px 8px;cursor:pointer;border-radius:3px;">✕ REMOVE</button>
+        <button onclick="removeStaffMember('${jsq(u)}')" style="font-family:Inter,sans-serif;font-size:11px;background:none;border:1px solid var(--border-lo);color:#ff4444;padding:2px 8px;cursor:pointer;border-radius:3px;">✕ REMOVE</button>
       </div>`).join('');
   } catch(e) {
     el.textContent = 'Error loading staff';
@@ -10830,13 +10827,16 @@ function showDeleteTrackModal(idx, t, title, inPlaylists) {
       api('POST', '/remove-from-inboxes', { url: t.url, trackId: t.id }).catch(() => {});
       notify('✕', '"' + title + '" removed from My Tracks');
     }
-    if (idx === curIdx) { audio.pause(); audio.src = ''; isPlaying = false; curIdx = -1; }
-    else if (idx < curIdx) curIdx--;
-    playlist.splice(idx, 1);
-    promoPlaylists.forEach(pl => {
-      if (pl.trackIds) pl.trackIds = pl.trackIds.filter(id => id !== t.id);
-      pl.trackIndices = (pl.trackIndices || []).filter(j => j !== idx).map(j => j > idx ? j - 1 : j);
-    });
+    // Re-find the track: a background sync may have shifted positions since the modal opened
+    const nowIdx = playlist.indexOf(t) >= 0 ? playlist.indexOf(t) : playlist.findIndex(x => x.id && x.id === t.id);
+    if (nowIdx < 0) { renderPlaylist(); return; }
+    // Fix every playlist's membership BEFORE positions shift
+    const memberships = promoPlaylists.map(pl => plGetIndices(pl).filter(j => j !== nowIdx).map(j => playlist[j]));
+    if (nowIdx === curIdx) { audio.pause(); audio.src = ''; isPlaying = false; curIdx = -1; }
+    else if (nowIdx < curIdx) curIdx--;
+    playlist.splice(nowIdx, 1);
+    if (!playlist.length) _libraryEmptiedByUser = true;
+    promoPlaylists.forEach((pl, pi) => plSetIndices(pl, memberships[pi].map(x => playlist.indexOf(x))));
     savePlaylist();
     renderPlaylist();
   }
@@ -11098,16 +11098,9 @@ function openActivePlaylistEdit() {
   setTimeout(() => {
     // Use the full pl-tab-edit panel — completely isolated per playlist
     const i = _activePlPlaylistIdx;
-    const pl = promoPlaylists[i];
-    if (!pl) return;
+    const pl = promoPlaylists[i];    if (!pl) return;
     _plTabEditIdx = i;
-    // Resolve track order using stable IDs
-    const idMap = new Map(playlist.map((t, j) => [t.id, j]));
-    if (pl.trackIds && pl.trackIds.length) {
-      _plTabOrder = pl.trackIds.map(id => idMap.get(id)).filter(j => j !== undefined);
-    } else {
-      _plTabOrder = (pl.trackIndices || []).filter(j => j < playlist.length);
-    }
+    _plTabOrder = plGetIndices(pl);
     _plTabPicked = new Set(_plTabOrder);
     document.getElementById('pl-tab-name').value = pl.name || '';
     document.getElementById('pl-tab-edit-title').textContent = 'EDITING: ' + (pl.name || '').toUpperCase();
@@ -11189,12 +11182,29 @@ function renderPlaylist() {
     return;
   }
 
-  // Build base list
+  const filtered = getVisibleTrackEntries();
+
+  if (!filtered.length) {
+    list.innerHTML = '<div class="pl-empty">' + (_activePlPlaylistIdx >= 0 && promoPlaylists[_activePlPlaylistIdx] && !plGetIndices(promoPlaylists[_activePlPlaylistIdx]).length
+      ? 'THIS PLAYLIST IS EMPTY<br>USE + ON ANY TRACK TO ADD IT'
+      : 'NO TRACKS MATCH THIS FILTER') + '</div>';
+    return;
+  }
+  renderPlaylistRows(list, filtered, _expandedOrigIdx);
+}
+
+// The exact list (and order) of MY TRACKS / active playlist as shown on screen.
+// Used by both the renderer and next/prev so playback follows what you see.
+function getVisibleTrackEntries() {
   let filtered = playlist.map((t, origIdx) => ({ t, origIdx }));
+  const activePl = _activePlPlaylistIdx >= 0 ? promoPlaylists[_activePlPlaylistIdx] : null;
 
   // Filter by active playlist view (if a custom playlist is selected)
-  if (_plFilter && _plFilter.size > 0) {
-    filtered = filtered.filter(({ origIdx }) => _plFilter.has(origIdx));
+  let orderMap = null;
+  if (activePl) {
+    const ordered = plGetIndices(activePl);
+    orderMap = new Map(ordered.map((origIdx, pos) => [origIdx, pos]));
+    filtered = filtered.filter(({ origIdx }) => orderMap.has(origIdx));
   }
 
   // Filter by artist
@@ -11213,7 +11223,7 @@ function renderPlaylist() {
 
   // Sort — only for MY TRACKS library view
   // When a user playlist is active, preserve its saved track order
-  if (!_plFilter || _plFilter.size === 0) {
+  if (!orderMap) {
     // MY TRACKS — always sort
     if (activeSort === 'title-az' || !activeSort) {
       filtered.sort((a, b) => (a.t.title||'').localeCompare(b.t.title||''));
@@ -11225,22 +11235,17 @@ function renderPlaylist() {
       filtered.sort((a, b) => (a.t.addedAt || a.origIdx) - (b.t.addedAt || b.origIdx));
     }
   } else {
-    // User playlist — preserve the saved order from trackIds/trackIndices
-    const pl = promoPlaylists[_activePlPlaylistIdx];
-    if (pl) {
-      const idMap = new Map(playlist.map((t, i) => [t.id, i]));
-      const orderedIndices = pl.trackIds && pl.trackIds.length
-        ? pl.trackIds.map(id => idMap.get(id)).filter(j => j !== undefined)
-        : (pl.trackIndices || []).filter(j => j < playlist.length);
-      const orderMap = new Map(orderedIndices.map((origIdx, pos) => [origIdx, pos]));
-      filtered.sort((a, b) => (orderMap.get(a.origIdx) ?? 999) - (orderMap.get(b.origIdx) ?? 999));
-    }
+    // User playlist — preserve its saved order
+    filtered.sort((a, b) => orderMap.get(a.origIdx) - orderMap.get(b.origIdx));
   }
+  return filtered;
+}
 
-  if (!filtered.length) {
-    list.innerHTML = '<div class="pl-empty">NO TRACKS MATCH THIS FILTER</div>';
-    return;
-  }
+function getPlayOrder() {
+  return getVisibleTrackEntries().map(e => e.origIdx);
+}
+
+function renderPlaylistRows(list, filtered, _expandedOrigIdx) {
   requestAnimationFrame(() => { initPlListTouch(); populateArtistFilter(); });
 
   list.innerHTML = filtered.map(({ t, origIdx }, dispIdx) => {
@@ -11260,7 +11265,7 @@ function renderPlaylist() {
           <div class="pl-title">${esc(t.title)}</div>
           <div class="pl-artist">${
             (!_trackEditMode && (t.ownerUsername || t.senderUsername))
-              ? `<span style="cursor:pointer;text-decoration:underline dotted;text-underline-offset:2px;" onclick="event.stopPropagation();openUserProfile('${esc(t.ownerUsername||t.senderUsername)}')">${esc(t.artist)}</span>`
+              ? `<span style="cursor:pointer;text-decoration:underline dotted;text-underline-offset:2px;" onclick="event.stopPropagation();openUserProfile('${jsq(t.ownerUsername||t.senderUsername)}')">${esc(t.artist)}</span>`
               : esc(t.artist)
           }${t.album&&t.album!=='Unknown Album'?' · '+esc(t.album):''}${t.genre?' · '+esc(t.genre.replace(/-/g,' ')):''}</div>
         </div>
@@ -11294,7 +11299,7 @@ function renderPlaylist() {
         ${t.buyLink ? `<a class="pl-tag pl-tag-link" href="${esc(t.buyLink)}" target="_blank" onclick="event.stopPropagation()">🛒 BUY LINK</a>` : ''}
         ${t.wavLink ? `<a class="pl-tag pl-tag-link" href="${esc(t.wavLink)}" target="_blank" download onclick="fireTrackEvent('download',playlist[${origIdx}],{format:'WAV'});event.stopPropagation();">⬇ DOWNLOAD WAV</a>` : ''}
         ${t.mp3Link ? `<a class="pl-tag pl-tag-link" href="${esc(t.mp3Link)}" target="_blank" download onclick="fireTrackEvent('download',playlist[${origIdx}],{format:'MP3'});event.stopPropagation();">⬇ DOWNLOAD MP3</a>` : ''}
-        ${(!t.wavLink && !t.mp3Link && t.downloadable && t.url) ? `<button class="pl-tag pl-tag-link" onclick="event.stopPropagation();triggerDownload('${esc(resolveDownloadUrl(t.url))}','${esc(t.title)}');fireTrackEvent('download',playlist[${origIdx}],{format:'track'});">⬇ DOWNLOAD</button>` : ''}
+        ${(!t.wavLink && !t.mp3Link && t.downloadable && t.url) ? `<button class="pl-tag pl-tag-link" onclick="event.stopPropagation();triggerDownload('${jsq(resolveDownloadUrl(t.url))}','${jsq(t.title)}');fireTrackEvent('download',playlist[${origIdx}],{format:'track'});">⬇ DOWNLOAD</button>` : ''}
         ${t.email   ? `<a class="pl-tag pl-tag-link" href="mailto:${esc(t.email)}" onclick="event.stopPropagation()">✉ ${esc(t.email)}</a>` : ''}
         ${t.mgmt    ? `<span class="pl-tag">🤝 ${esc(t.mgmt)}</span>` : ''}
         ${t.mgmtEmail ? `<a class="pl-tag pl-tag-link" href="mailto:${esc(t.mgmtEmail)}" onclick="event.stopPropagation()">✉ MGMT: ${esc(t.mgmtEmail)}</a>` : ''}
@@ -11345,13 +11350,17 @@ function toggleTrackInfo(e, origIdx) {
   if (!isOpen) panel.style.display = 'flex';
 }
 
-function esc(s) { return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+function esc(s) { return String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+// For values placed inside a single-quoted JS string in an inline handler, e.g. onclick="fn('${jsq(name)}')".
+// Plain esc() there breaks on apostrophes ("DJ's Picks") and the button silently does nothing.
+function jsq(s) { return esc(String(s ?? '').replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/\r?\n/g, ' ')); }
 
 function delTrack(e, i) {
   e.stopPropagation();
   if (i === curIdx) stopTrack();
   if (curIdx > i) curIdx--;
   playlist.splice(i, 1);
+  if (!playlist.length) _libraryEmptiedByUser = true;
   if (curIdx >= playlist.length) curIdx = playlist.length - 1;
   renderPlaylist();
   // Immediate sync — don't debounce deletes
@@ -11654,12 +11663,9 @@ function nextTrack() {
   }
   if (!playlist.length) return;
 
-  // Get the ordered list of playable indices (respects active playlist filter)
-  const indices = _plFilter && _plFilter.size
-    ? playlist.map((_,i) => i).filter(i => _plFilter.has(i))
-    : playlist.map((_,i) => i);
-
-  if (!indices.length) return;
+  // Same tracks, same order as shown on screen (playlist order / sort / filters)
+  let indices = getPlayOrder();
+  if (!indices.length) indices = playlist.map((_,i) => i);
 
   if (doShuffle && indices.length > 1) {
     let next;
@@ -11681,11 +11687,8 @@ function prevTrack() {
   if (!playlist.length) return;
   if (audio.currentTime > 3) { audio.currentTime = 0; return; }
 
-  const indices = _plFilter && _plFilter.size
-    ? playlist.map((_,i) => i).filter(i => _plFilter.has(i))
-    : playlist.map((_,i) => i);
-
-  if (!indices.length) return;
+  let indices = getPlayOrder();
+  if (!indices.length) indices = playlist.map((_,i) => i);
   const pos = indices.indexOf(curIdx);
   loadTrack(indices[(pos - 1 + indices.length) % indices.length]);
 }
@@ -11766,8 +11769,49 @@ function setSeek(p) {
 
 function seekClick(e) {
   const r = document.getElementById('seek').getBoundingClientRect();
-  const p = Math.max(0, Math.min(1, (e.clientX-r.left)/r.width));
-  if (audio.duration) audio.currentTime = p * audio.duration;
+  const clientX = (e.touches ? e.touches[0] : e).clientX;
+  const p = Math.max(0, Math.min(1, (clientX-r.left)/r.width));
+  if (audio.duration) { audio.currentTime = p * audio.duration; setSeek(p * 100); }
+}
+// The seek bar's onclick/onmousedown called these, but they were never defined,
+// so clicking or dragging the progress bar did nothing.
+let _seekDragging = false;
+function doSeek(e) { if (!_seekDragging) seekClick(e); }
+function startSeekDrag(e) {
+  if (!audio.duration) return;
+  e.preventDefault();
+  _seekDragging = true;
+  seekClick(e);
+  const onMove = ev => { if (_seekDragging) { ev.preventDefault?.(); seekClick(ev); } };
+  const onUp = () => {
+    setTimeout(() => { _seekDragging = false; }, 0); // swallow the click that follows mouseup
+    window.removeEventListener('mousemove', onMove);
+    window.removeEventListener('touchmove', onMove);
+    window.removeEventListener('mouseup', onUp);
+    window.removeEventListener('touchend', onUp);
+  };
+  window.addEventListener('mousemove', onMove);
+  window.addEventListener('touchmove', onMove, { passive: false });
+  window.addEventListener('mouseup', onUp);
+  window.addEventListener('touchend', onUp);
+}
+
+// Settings → Change Password (button existed, function didn't)
+async function changePassword() {
+  const cur = document.getElementById('pw-current');
+  const nw  = document.getElementById('pw-new');
+  const cf  = document.getElementById('pw-confirm');
+  if (!cur || !nw || !cf) return;
+  if (!currentUser) { notify('😾', 'Log in first'); return; }
+  if (!cur.value || !nw.value) { notify('😾', 'Enter your current and new password'); return; }
+  if (nw.value.length < 6) { notify('😾', 'New password must be at least 6 characters'); return; }
+  if (nw.value !== cf.value) { notify('😾', 'New passwords do not match'); return; }
+  try {
+    const { ok, data } = await api('POST', '/change-password', { currentPassword: cur.value, newPassword: nw.value });
+    if (!ok) { notify('😾', data?.error || 'Could not change password'); return; }
+    cur.value = nw.value = cf.value = '';
+    notify('🔑', 'Password changed!');
+  } catch(e) { notify('😾', 'Server unreachable'); }
 }
 
 function toggleVolPopup() {
@@ -13567,7 +13611,7 @@ function openSettingsSection(sectionEl) {
 // ═══════════════════════════════════════════════
 let contacts = [];        // { name, email }
 let pickedTracks = new Set(); // indices into playlist
-let promoPlaylists = [];  // { id, name, trackIndices[] }
+let promoPlaylists = [];  // { id, name, trackIds[] (source of truth), trackIndices[] (derived), slug, cover, description, skinName }
 let activePromoPlIdx = -1; // which saved promo playlist is active
 let promoTemplate = {
   subject: 'New Music From PromoCat 🐱',
@@ -13626,7 +13670,7 @@ function renderSavedPromoList() {
     .map((pl, i) => ({ pl, i }))
     .sort((a, b) => (b.pl.id || 0) - (a.pl.id || 0));
   el.innerHTML = sorted.map(({ pl, i }, dispIdx) => {
-    const trackCount = pl.trackIndices.length;
+    const trackCount = plGetIndices(pl).length;
     const iLink   = `<svg viewBox="0 0 24 24" width="13" height="13" fill="currentColor"><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg>`;
     const iDel    = `<svg viewBox="0 0 24 24" width="13" height="13" fill="currentColor"><path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>`;
     return `
@@ -13666,13 +13710,7 @@ async function savePromoPlaylistAndContinue() {
   const name = document.getElementById('promo-pl-name')?.value.trim();
   if (!name) { notify('😾', 'Give the playlist a name first!'); document.getElementById('promo-pl-name')?.focus(); return; }
   if (!pickedTracks.size) { notify('😾', 'Pick at least one track!'); return; }
-  const trackIndices = [...pickedTracks];
-  if (activePromoPlIdx >= 0) {
-    promoPlaylists[activePromoPlIdx] = { ...promoPlaylists[activePromoPlIdx], name, trackIndices };
-  } else {
-    promoPlaylists.push({ id: Date.now(), name, trackIndices, slug: null });
-    activePromoPlIdx = promoPlaylists.length - 1;
-  }
+  upsertActivePromoPlaylist(name, [...pickedTracks]);
   savePromoPlaylists();
   renderSavedPromoList();
   const buildTitle = document.getElementById('promo-build-title');
@@ -13682,19 +13720,54 @@ async function savePromoPlaylistAndContinue() {
   generateAndCopyLink(false);
 }
 
+// Create or update the public share for a playlist. Share links used to be a
+// frozen snapshot — editing the playlist never changed what listeners saw.
+async function sharePlaylist(pl) {
+  const tracks = plGetTracks(pl);
+  if (!tracks.length) throw new Error('No tracks in this playlist');
+  if (pl.slug) {
+    const { ok, status } = await api('PUT', '/share/' + pl.slug, { name: pl.name, tracks });
+    if (ok) return pl.slug;
+    if (status !== 404 && status !== 403) throw new Error('Could not update link');
+  }
+  const { ok, data } = await api('POST', '/share', { name: pl.name, tracks });
+  if (!ok || !data?.slug) throw new Error(data?.error || 'Could not generate link');
+  const isNew = pl.slug !== data.slug;
+  pl.slug = data.slug;
+  if (isNew) savePromoPlaylists();
+  return pl.slug;
+}
+function playlistShareUrl(slug) { return window.location.origin + '/player#p=' + slug; }
+// After editing a playlist that already has a public link, push the new tracks to it
+function refreshPlaylistShare(pl) {
+  if (pl?.slug && plGetIndices(pl).length) sharePlaylist(pl).catch(() => {});
+}
+// Promo builder: create or update the active playlist from a list of track indices
+function upsertActivePromoPlaylist(name, indices) {
+  if (activePromoPlIdx >= 0 && promoPlaylists[activePromoPlIdx]) {
+    const pl = promoPlaylists[activePromoPlIdx];
+    pl.name = name;
+    plSetIndices(pl, indices);
+    refreshPlaylistShare(pl);
+  } else {
+    const pl = { id: Date.now(), name, slug: null };
+    plSetIndices(pl, indices);
+    promoPlaylists.push(pl);
+    activePromoPlIdx = promoPlaylists.length - 1;
+  }
+  return promoPlaylists[activePromoPlIdx];
+}
+
 async function generateAndCopyLink(copy = true) {
   const pl = activePromoPlIdx >= 0 ? promoPlaylists[activePromoPlIdx] : null;
-  if (!pl || !pl.trackIndices.length) {
+  if (!pl || !plGetIndices(pl).length) {
     notify('😾', 'Save a playlist first!');
     return;
   }
-  const tracks = pl.trackIndices.filter(i => i < playlist.length).map(i => playlist[i]);
   try {
-    const { ok, data } = await api('POST', '/share', { name: pl.name, tracks });
-    if (!ok || !data.slug) { notify('😾', data?.error || 'Could not generate link'); return; }
-    promoPlaylists[activePromoPlIdx].slug = data.slug;
-    savePromoPlaylists();
-    const link = window.location.origin + '/#playlist=' + data.slug;
+    let slug;
+    try { slug = await sharePlaylist(pl); } catch (err) { notify('😾', err.message); return; }
+    const link = playlistShareUrl(slug);
     window._promoLink = link;
     const el = document.getElementById('promo-share-link');
     if (el) { el.textContent = link; el.style.display = 'block'; }
@@ -13708,8 +13781,8 @@ async function dropToInboxes() {
   const toSend = contacts.filter((_, i) => selectedContacts.has(i));
   if (!toSend.length) { notify('😾', 'Select at least one connection!'); return; }
   const pl = activePromoPlIdx >= 0 ? promoPlaylists[activePromoPlIdx] : null;
-  if (!pl || !pl.trackIndices.length) { notify('😾', 'Save a playlist first!'); return; }
-  const tracks = pl.trackIndices.filter(i => i < playlist.length).map(i => playlist[i]);
+  if (!pl || !plGetIndices(pl).length) { notify('😾', 'Save a playlist first!'); return; }
+  const tracks = plGetTracks(pl);
   let sent = 0;
   for (const contact of toSend) {
     if (!contact.username) continue; // skip email-only contacts
@@ -13755,28 +13828,19 @@ async function saveAndGenerateLink() {
     return;
   }
 
-  const trackIndices = [...pickedTracks];
-  const tracks = trackIndices.filter(idx => idx < playlist.length).map(idx => playlist[idx]);
-
-  // Save locally
-  if (activePromoPlIdx >= 0) {
-    promoPlaylists[activePromoPlIdx] = { ...promoPlaylists[activePromoPlIdx], name, trackIndices };
-  } else {
-    promoPlaylists.push({ id: Date.now(), name, trackIndices, slug: null });
-    activePromoPlIdx = promoPlaylists.length - 1;
-  }
+  const _savedPl = upsertActivePromoPlaylist(name, [...pickedTracks]);
+  const tracks = plGetTracks(_savedPl);
 
   // Show generating state
   const btn = document.getElementById('btn-save-generate');
   if (btn) { btn.textContent = '⏳ SAVING...'; btn.disabled = true; }
-  document.getElementById('active-promo-name').textContent = name;
+  { const _apn = document.getElementById('active-promo-name'); if (_apn) _apn.textContent = name; }
 
   try {
-    // Generate short link via Worker
-    const { ok, data } = await api('POST', '/share', { name, tracks });
-    if (ok && data.slug) {
-      promoPlaylists[activePromoPlIdx].slug = data.slug;
-      const link = window.location.origin + '/player#p=' + data.slug;
+    // Generate (or update) short link via Worker
+    const slug = await sharePlaylist(_savedPl);
+    if (slug) {
+      const link = playlistShareUrl(slug);
       window._promoLink = link;
 
       // Show the link
@@ -13811,23 +13875,17 @@ function savePromoPlaylist() {
   const name = document.getElementById('promo-pl-name').value.trim();
   if (!name) { notify('😾', 'Give the playlist a name!'); return; }
   if (!pickedTracks.size) { notify('😾', 'Pick at least one track first!'); return; }
-  const trackIndices = [...pickedTracks];
-  if (activePromoPlIdx >= 0) {
-    promoPlaylists[activePromoPlIdx] = { ...promoPlaylists[activePromoPlIdx], name, trackIndices };
-  } else {
-    promoPlaylists.push({ id: Date.now(), name, trackIndices, slug: null });
-    activePromoPlIdx = promoPlaylists.length - 1;
-  }
+  upsertActivePromoPlaylist(name, [...pickedTracks]);
   savePromoPlaylists();
   renderSavedPromoList();
-  document.getElementById('active-promo-name').textContent = name;
+  { const _apn = document.getElementById('active-promo-name'); if (_apn) _apn.textContent = name; }
   notify('💾', '"' + name + '" saved!');
 }
 
 function loadPromoPlaylist(i) {
   activePromoPlIdx = i;
   const pl = promoPlaylists[i];
-  pickedTracks = new Set(pl.trackIndices.filter(idx => idx < playlist.length));
+  pickedTracks = new Set(plGetIndices(pl));
   const nameEl = document.getElementById('promo-pl-name');
   if (nameEl) nameEl.value = pl.name;
   const buildTitle = document.getElementById('promo-build-title');
@@ -13846,10 +13904,23 @@ function loadPromoPlaylist(i) {
   notify('▶', '"' + pl.name + '" loaded');
 }
 
-function deletePromoPlaylist(i) {
-  promoPlaylists.splice(i, 1);
-  if (activePromoPlIdx === i) { activePromoPlIdx = -1; pickedTracks.clear(); document.getElementById('active-promo-name').textContent = ''; }
+// Keep every "index into promoPlaylists" pointer valid after a playlist is removed
+function onPromoPlaylistRemoved(i) {
+  if (_activePlPlaylistIdx === i) { clearPlaylistView(); if (playlistMode === 'my') renderPlaylist(); }
+  else if (_activePlPlaylistIdx > i) _activePlPlaylistIdx--;
+  if (activePromoPlIdx === i) { activePromoPlIdx = -1; pickedTracks.clear(); const el = document.getElementById('active-promo-name'); if (el) el.textContent = ''; }
   else if (activePromoPlIdx > i) activePromoPlIdx--;
+  if (_plInlineEditIdx === i) { _plInlineEditIdx = -1; _plInlineOrder = []; }
+  else if (_plInlineEditIdx > i) _plInlineEditIdx--;
+  if (_plTabEditIdx === i) _plTabEditIdx = -1;
+  else if (_plTabEditIdx > i) _plTabEditIdx--;
+}
+
+function deletePromoPlaylist(i) {
+  if (!promoPlaylists[i]) return;
+  if (!confirm('Delete "' + promoPlaylists[i].name + '"?')) return;
+  promoPlaylists.splice(i, 1);
+  onPromoPlaylistRemoved(i);
   savePromoPlaylists();
   renderSavedPromoList();
   notify('🗑️', 'Playlist deleted');
@@ -13857,30 +13928,17 @@ function deletePromoPlaylist(i) {
 
 async function copyPromoPlaylistUrl(i) {
   const pl = promoPlaylists[i];
-  const tracks = pl.trackIndices.filter(idx => idx < playlist.length).map(idx => playlist[idx]);
+  if (!pl) return;
+  const tracks = plGetTracks(pl);
   if (!tracks.length) { notify('😾', 'No valid tracks in this playlist!'); return; }
 
-  // Use stored slug if available, otherwise generate a new one
-  if (pl.slug) {
-    const link = window.location.origin + '/player#p=' + pl.slug;
+  if (!pl.slug) notify('⏳', 'Generating link...');
+  try {
+    const slug = await sharePlaylist(pl);
+    const link = playlistShareUrl(slug);
     navigator.clipboard.writeText(link)
       .then(() => notify('🔗', '"' + pl.name + '" link copied!'))
       .catch(() => prompt('Copy this link:', link));
-    return;
-  }
-
-  // Generate new short link
-  notify('⏳', 'Generating link...');
-  try {
-    const { ok, data } = await api('POST', '/share', { name: pl.name, tracks });
-    if (ok && data.slug) {
-      promoPlaylists[i].slug = data.slug;
-      savePromoPlaylists();
-      const link = window.location.origin + '/player#p=' + data.slug;
-      navigator.clipboard.writeText(link)
-        .then(() => notify('🔗', '"' + pl.name + '" link copied!'))
-        .catch(() => prompt('Copy this link:', link));
-    }
   } catch(e) {
     const encoded = encodePlaylistToUrl(tracks);
     const link = window.location.origin + window.location.pathname + '#playlist=' + encoded;
@@ -13893,7 +13951,7 @@ async function copyPromoPlaylistUrl(i) {
 function clearPromoSelection() {
   pickedTracks.clear();
   activePromoPlIdx = -1;
-  document.getElementById('active-promo-name').textContent = '';
+  { const _apn = document.getElementById('active-promo-name'); if (_apn) _apn.textContent = ''; }
   document.getElementById('promo-pl-name').value = '';
   renderPromoTab();
   updateTitlebar();
@@ -13969,7 +14027,7 @@ function renderContacts() {
     return `
     <div class="contact-item${selectedContacts.has(i) ? ' selected' : ''}" onclick="toggleContactSelect(${i})">
       <div class="contact-check"></div>
-      <span class="contact-name" ${isUser ? `style="cursor:pointer;text-decoration:underline dotted;" onclick="event.stopPropagation();openUserProfile('${esc(c.username)}')"` : ''}>${esc(c.name)}</span>
+      <span class="contact-name" ${isUser ? `style="cursor:pointer;text-decoration:underline dotted;" onclick="event.stopPropagation();openUserProfile('${jsq(c.username)}')"` : ''}>${esc(c.name)}</span>
       <span class="contact-email">${esc(c.email)}</span>
       <button class="contact-del" onclick="event.stopPropagation();removeContact(${i})" title="Remove">✕</button>
     </div>`;
@@ -14464,7 +14522,7 @@ function renderPlaylistDropdown() {
          style="display:flex;align-items:center;gap:8px;padding:10px 14px;cursor:pointer;border-bottom:1px solid var(--border-lo);${_activePlPlaylistIdx===i?'background:rgba(68,221,136,.1);':''}"
          onmouseover="this.style.background='rgba(68,221,136,.08)'" onmouseout="this.style.background='${_activePlPlaylistIdx===i?'rgba(68,221,136,.1)':''}'"">
       <span style="font-family:Inter,sans-serif;font-size:13px;color:var(--lcd-green);flex:1;">${esc(pl.name)}</span>
-      <span style="font-family:Inter,sans-serif;font-size:12px;color:var(--text-muted);">${pl.trackIndices.length} tracks</span>
+      <span style="font-family:Inter,sans-serif;font-size:12px;color:var(--text-muted);">${plGetIndices(pl).length} tracks</span>
     </div>`).join('');
 }
 
@@ -14481,21 +14539,29 @@ function plIndicesToIds(indices) {
   return (indices || []).map(i => playlist[i]?.id).filter(Boolean);
 }
 
-function loadPlaylistView(idx) {
+// silent = refresh the view for an already-open playlist (no theme/notify side effects)
+function loadPlaylistView(idx, silent) {
   const pl = promoPlaylists[idx];
   if (!pl) return;
   _activePlPlaylistIdx = idx;
-  // Build filter from stable IDs if available, fall back to indices
-  const indices = pl.trackIds ? plIdsToIndices(pl.trackIds) : (pl.trackIndices || []);
+  // Note: renderPlaylist/next/prev resolve tracks from the playlist itself at
+  // render time; _plFilter is kept only for legacy readers.
+  const indices = plGetIndices(pl);
   _plFilter = new Set(indices);
   // Cache info for the bubble
   _activePlInfo = {
     name:  pl.name || 'Untitled',
     desc:  pl.description || '',
     cover: pl.cover || null,
-    count: (pl.trackIndices || []).length,
+    count: indices.length,
     slug:  pl.slug || null,
   };
+  if (silent) {
+    const hdrName = document.getElementById('pl-playlist-header-name');
+    if (hdrName) hdrName.textContent = pl.name || 'Playlist';
+    if (playlistMode === 'my') renderPlaylist();
+    return;
+  }
   // Switch to MY TRACKS mode without clearing the filter
   playlistMode = 'my';
   // Active state: highlight PLAYLISTS button, not MY TRACKS
@@ -14582,14 +14648,9 @@ function showAddToPlaylistMenu(e, trackIdx) {
   const _tid = playlist[trackIdx]?.id;
   const items = promoPlaylists.map((pl, i) => {
     // Check by stable ID first, fall back to index (handles pre-migration playlists)
-    const already = _tid && pl.trackIds?.length
-      ? pl.trackIds.includes(_tid)
-      : pl.trackIndices.includes(trackIdx);
-    // Count visible tracks (resolved via IDs if available)
-    const idMap = new Map(playlist.map((t, j) => [t.id, j]));
-    const visibleCount = pl.trackIds?.length
-      ? pl.trackIds.filter(id => idMap.has(id)).length
-      : (pl.trackIndices || []).filter(j => j < playlist.length).length;
+    const _idxs = plGetIndices(pl);
+    const already = _idxs.includes(trackIdx);
+    const visibleCount = _idxs.length;
     return `<button onclick="addTrackToPlaylist(${trackIdx},${i})" style="display:block;width:100%;text-align:left;padding:11px 14px;margin-bottom:6px;background:${already?'rgba(68,221,136,.12)':'rgba(68,221,136,.04)'};border:1px solid ${already?'rgba(68,221,136,.4)':'var(--border-lo)'};cursor:pointer;border-radius:4px;">
       <span style="font-family:Inter,sans-serif;font-size:13px;color:var(--lcd-green);">${esc(pl.name)}</span>
       <span style="font-family:Inter,sans-serif;font-size:12px;color:var(--text-muted);float:right;">${already?'✓ added':visibleCount+' tracks'}</span>
@@ -14620,19 +14681,14 @@ function showAddToPlaylistMenu(e, trackIdx) {
 function addTrackToPlaylist(trackIdx, playlistIdx) {
   const pl = promoPlaylists[playlistIdx];
   if (!pl) return;
-  const trackId = playlist[trackIdx]?.id;
-  // Check by stable ID (primary) or index fallback
-  const alreadyIn = trackId && pl.trackIds?.length
-    ? pl.trackIds.includes(trackId)
-    : (pl.trackIndices || []).includes(trackIdx);
-
-  if (!alreadyIn) {
-    if (!pl.trackIds) pl.trackIds = [];
-    if (!pl.trackIndices) pl.trackIndices = [];
-    if (trackId && !pl.trackIds.includes(trackId)) pl.trackIds.push(trackId);
-    if (!pl.trackIndices.includes(trackIdx)) pl.trackIndices.push(trackIdx);
+  if (!playlist[trackIdx]) return;
+  if (!plHasTrack(pl, trackIdx)) {
+    plSetIndices(pl, [...plGetIndices(pl), trackIdx]);
     savePromoPlaylists();
+    refreshPlaylistShare(pl);
     renderSavedPromoList();
+    renderPlTab();
+    if (_activePlPlaylistIdx === playlistIdx) loadPlaylistView(playlistIdx, true);
     notify('✓', 'Added to ' + pl.name);
   } else {
     notify('i', 'Already in ' + pl.name);
@@ -14644,8 +14700,11 @@ function promptNewPlaylistWithTrack(trackIdx) {
   document.getElementById('atp-popup')?.remove();
   const name = prompt('New playlist name:');
   if (!name?.trim()) return;
-  const newPl = { id: Date.now(), name: name.trim(), trackIndices: [trackIdx], trackIds: [playlist[trackIdx]?.id].filter(Boolean), slug: null };
+  if (!playlist[trackIdx]) return;
+  const newPl = { id: Date.now(), name: name.trim(), slug: null };
+  plSetIndices(newPl, [trackIdx]);
   promoPlaylists.push(newPl);
+  renderPlTab();
   savePromoPlaylists();
   renderSavedPromoList();
   renderPlaylistDropdown();
@@ -15017,12 +15076,9 @@ function renderPlTab() {
     // Use working copy when editing so drag order is preserved across re-renders
     let sourceIndices;
     if (isEditing) {
-      sourceIndices = _plInlineOrder;
-    } else if (pl.trackIds && pl.trackIds.length) {
-      const idMap = new Map(playlist.map((t, j) => [t.id, j]));
-      sourceIndices = pl.trackIds.map(id => idMap.get(id)).filter(j => j !== undefined);
+      sourceIndices = plIdsToIndices(_plInlineOrder);
     } else {
-      sourceIndices = (pl.trackIndices || []).filter(j => j < playlist.length);
+      sourceIndices = plGetIndices(pl);
     }
     const tracks = sourceIndices.filter(idx => idx < playlist.length).map((idx, pos) => ({ t: playlist[idx], idx, pos }));
     const link   = pl.slug ? (window.location.origin + '/player#p=' + pl.slug) : '';
@@ -15066,7 +15122,7 @@ function renderPlTab() {
             <span style="font-size:16px;">🖼</span><span>COVER</span>
           </button>
           ${pl.slug ? `
-          <button onclick="showEmbedCode('${esc(pl.slug)}','${esc(pl.name)}')" style="flex:1;padding:11px 6px;background:none;border:none;border-right:1px solid var(--border-lo);color:var(--lcd-green);font-family:Inter,sans-serif;font-size:12px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:3px;">
+          <button onclick="showEmbedCode('${jsq(pl.slug)}','${jsq(pl.name)}')" style="flex:1;padding:11px 6px;background:none;border:none;border-right:1px solid var(--border-lo);color:var(--lcd-green);font-family:Inter,sans-serif;font-size:12px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:3px;">
             <span style="font-size:14px;font-family:Inter,sans-serif;">&lt;/&gt;</span><span>EMBED</span>
           </button>
           <button onclick="plTabPickSkin(${i},this)" style="flex:1;padding:11px 6px;background:${pl.skinName ? 'rgba(68,221,136,.08)' : 'none'};border:none;border-right:1px solid var(--border-lo);color:${pl.skinName ? 'var(--cat-orange)' : 'var(--text-muted)'};font-family:Inter,sans-serif;font-size:12px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:3px;" title="${pl.skinName ? 'Skin: ' + pl.skinName + ' — click to change' : 'No skin assigned — click to assign'}">
@@ -15118,7 +15174,7 @@ function renderPlTab() {
         ${!isEditing && link ? `
           <div style="padding:10px 14px;border-top:1px solid var(--border-lo);display:flex;align-items:center;gap:8px;background:rgba(68,221,136,.04);">
             <div style="flex:1;min-width:0;font-family:Inter,sans-serif;font-size:12px;color:var(--cat-orange);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc(link)}</div>
-            <button onclick="navigator.clipboard.writeText('${esc(link)}').then(()=>notify('✓','Copied!'))" style="font-family:Inter,sans-serif;font-size:12px;color:var(--lcd-green);background:none;border:1px solid var(--border-lo);padding:5px 10px;cursor:pointer;flex-shrink:0;">⊙</button>
+            <button onclick="navigator.clipboard.writeText('${jsq(link)}').then(()=>notify('✓','Copied!'))" style="font-family:Inter,sans-serif;font-size:12px;color:var(--lcd-green);background:none;border:1px solid var(--border-lo);padding:5px 10px;cursor:pointer;flex-shrink:0;">⊙</button>
           </div>` : ''}
       </div>
 
@@ -15130,31 +15186,40 @@ function renderPlTab() {
 // ── Inline edit state ──
 let _plInlineEditIdx = -1;
 let _plInlineDragPos = null;
-// Working copy of trackIndices for the card being edited
+// Working copy (stable track IDs, in order) for the card being edited.
+// IDs, not array positions, so a background sync can't scramble the edit.
 let _plInlineOrder  = [];
 
-function plTabInlineEdit(i) {
-  _plInlineEditIdx = i;
-  // Use stable IDs to resolve current indices (immune to MY TRACKS reorder)
-  const _pl = promoPlaylists[i];
-  if (_pl.trackIds && _pl.trackIds.length) {
-    const idMap = new Map(playlist.map((t, j) => [t.id, j]));
-    _plInlineOrder = _pl.trackIds.map(id => idMap.get(id)).filter(j => j !== undefined);
-  } else {
-    _plInlineOrder = (_pl.trackIndices || []).filter(j => j < playlist.length);
-  }
-  renderPlTab();
+function _plInlineWireSort(i) {
   requestAnimationFrame(() => {
     const container = document.getElementById('pl-inline-list-' + i);
     if (!container) return;
     initSortable(container, (newOrder) => {
-      // newOrder = [0,1,2...] positions in new DOM order
-      // map using a snapshot to avoid self-referential mutation
-      const snapshot = [..._plInlineOrder];
-      _plInlineOrder = newOrder.map(pos => snapshot[pos]);
-      // Don't re-render — DOM is already in correct order from initSortable
+      // newOrder = original positions in new DOM order. Commit, then re-render so
+      // positions (data-sort-idx and ✕ buttons) match the new order.
+      const snapshot = plIdsToIndices(_plInlineOrder).map(j => playlist[j].id);
+      _plInlineOrder = newOrder.map(pos => snapshot[pos]).filter(Boolean);
+      _plInlineRerender(i);
     });
   });
+}
+// Re-render the card being edited without losing typed name/description
+function _plInlineRerender(i) {
+  const nameVal = document.getElementById('pl-name-input-' + i)?.value;
+  const descVal = document.getElementById('pl-desc-input-' + i)?.value;
+  renderPlTab();
+  const n = document.getElementById('pl-name-input-' + i); if (n && nameVal !== undefined) n.value = nameVal;
+  const d = document.getElementById('pl-desc-input-' + i); if (d && descVal !== undefined) d.value = descVal;
+  _plInlineWireSort(i);
+}
+
+function plTabInlineEdit(i) {
+  if (!promoPlaylists[i]) return;
+  _plInlineEditIdx = i;
+  ensureTrackIds();
+  _plInlineOrder = plGetIndices(promoPlaylists[i]).map(j => playlist[j].id);
+  renderPlTab();
+  _plInlineWireSort(i);
 }
 function plTabInlineCancel() {
   _plInlineEditIdx = -1;
@@ -15162,33 +15227,27 @@ function plTabInlineCancel() {
   renderPlTab();
 }
 function plTabInlineSave(i) {
-  // Store as both indices (legacy) and stable IDs
-  promoPlaylists[i].trackIndices = [..._plInlineOrder];
-  promoPlaylists[i].trackIds = plIndicesToIds(_plInlineOrder);
-  // Save description if present
+  const pl = promoPlaylists[i];
+  if (!pl) return;
+  plSetIndices(pl, plIdsToIndices(_plInlineOrder));
   const nameInput = document.getElementById('pl-name-input-' + i);
-  if (nameInput && nameInput.value.trim()) promoPlaylists[i].name = nameInput.value.trim();
+  if (nameInput && nameInput.value.trim()) pl.name = nameInput.value.trim();
   const descInput = document.getElementById('pl-desc-input-' + i);
-  if (descInput) promoPlaylists[i].description = descInput.value.trim();
+  if (descInput) pl.description = descInput.value.trim();
   _plInlineEditIdx = -1;
   _plInlineOrder   = [];
-  // Save promo playlists — NOT syncPlaylistToCloud (which saves MY TRACKS)
   savePromoPlaylists();
-  notify('✓', '"' + (promoPlaylists[i]?.name || 'Playlist') + '" saved!');
+  refreshPlaylistShare(pl);
+  if (_activePlPlaylistIdx === i) loadPlaylistView(i, true);
+  notify('✓', '"' + (pl.name || 'Playlist') + '" saved!');
   updatePlModeSelect();
   renderPlTab();
 }
 function plInlineRemove(pos, i) {
-  _plInlineOrder.splice(pos, 1);
-  renderPlTab();
-  requestAnimationFrame(() => {
-    const container = document.getElementById('pl-inline-list-' + i);
-    if (!container) return;
-    initSortable(container, (newOrder) => {
-      const snapshot = [..._plInlineOrder];
-      _plInlineOrder = newOrder.map(p => snapshot[p]);
-    });
-  });
+  const ids = plIdsToIndices(_plInlineOrder).map(j => playlist[j].id);
+  ids.splice(pos, 1);
+  _plInlineOrder = ids;
+  _plInlineRerender(i);
 }
 
 // Inline drag-to-reorder handlers — now handled by initSortable
@@ -15231,7 +15290,7 @@ function plTabStartEdit(i) {
   const pl = promoPlaylists[i];
   if (!pl) return;
   _plTabEditIdx = i;
-  _plTabOrder   = [...pl.trackIndices]; // preserve saved order
+  _plTabOrder   = plGetIndices(pl); // preserve saved order
   _plTabPicked  = new Set(_plTabOrder);
   document.getElementById('pl-tab-name').value = pl.name;
   document.getElementById('pl-tab-edit-title').textContent = 'EDITING: ' + pl.name.toUpperCase();
@@ -15533,24 +15592,15 @@ function plTabSaveEdit() {
     }
   }
   const indices = [..._plTabOrder]; // current position indices
-  // Also store stable IDs so reordering MY TRACKS doesn't break this playlist
-  const trackIds = indices.map(j => playlist[j]?.id).filter(Boolean);
-  if (_plTabEditIdx >= 0) {
-    // Immutable update — only touches THIS playlist, leaves all others alone
-    promoPlaylists[_plTabEditIdx] = {
-      ...promoPlaylists[_plTabEditIdx],
-      name,
-      trackIndices: indices,
-      trackIds,
-    };
+  if (_plTabEditIdx >= 0 && promoPlaylists[_plTabEditIdx]) {
+    const pl = promoPlaylists[_plTabEditIdx];
+    pl.name = name;
+    plSetIndices(pl, indices);
+    refreshPlaylistShare(pl);
   } else {
-    promoPlaylists.push({
-      id: Date.now(),
-      name,
-      trackIndices: indices,
-      trackIds,
-      slug: null,
-    });
+    const pl = { id: Date.now(), name, slug: null };
+    plSetIndices(pl, indices);
+    promoPlaylists.push(pl);
   }
   // Capture index BEFORE plTabCloseEdit resets it to -1
   const _justSavedIdx = _plTabEditIdx >= 0 ? _plTabEditIdx : promoPlaylists.length - 1;
@@ -15564,32 +15614,15 @@ function plTabSaveEdit() {
   const _hdrName = document.getElementById('pl-playlist-header-name');
   if (_hdrName && _justSavedIdx === _activePlPlaylistIdx) _hdrName.textContent = name;
 
-  // Always rebuild _plFilter if any playlist is active in the player
-  const savedPl = promoPlaylists[_justSavedIdx];
-  if (savedPl) {
-    // Update cached info
-    _activePlInfo = {
-      name:  savedPl.name,
-      desc:  savedPl.description || '',
-      cover: savedPl.cover || null,
-      count: (savedPl.trackIds || savedPl.trackIndices || []).length,
-      slug:  savedPl.slug || null,
-    };
-    // If this playlist is loaded in the player, refresh the filter
-    if (_activePlPlaylistIdx === _justSavedIdx || _activePlPlaylistIdx >= 0) {
-      const idMap2 = new Map(playlist.map((t, j) => [t.id, j]));
-      const newIndices = savedPl.trackIds && savedPl.trackIds.length
-        ? savedPl.trackIds.map(id => idMap2.get(id)).filter(j => j !== undefined)
-        : (savedPl.trackIndices || []).filter(j => j < playlist.length);
-      _plFilter = new Set(newIndices);
-      _activePlPlaylistIdx = _justSavedIdx;
-      renderPlaylist();
-    }
-  }
+  // Only refresh the player if THIS playlist is the one loaded there
+  // (previously saving any playlist hijacked whatever playlist you were viewing)
+  if (_activePlPlaylistIdx === _justSavedIdx) loadPlaylistView(_justSavedIdx, true);
 }
 function plTabDelete(i) {
-  if (!confirm('Delete "' + promoPlaylists[i]?.name + '"?')) return;
+  if (!promoPlaylists[i]) return;
+  if (!confirm('Delete "' + promoPlaylists[i].name + '"?')) return;
   promoPlaylists.splice(i, 1);
+  onPromoPlaylistRemoved(i);
   savePromoPlaylists();
   renderPlTab();
   notify('🗑️', 'Playlist deleted');
@@ -15615,21 +15648,15 @@ async function shareTrackLink(e, trackIdx) {
 
 async function plTabGetLink(i) {
   const pl = promoPlaylists[i];
-  if (!pl?.trackIndices.length) { notify('😾', 'Add some tracks first!'); return; }
-  if (!pl.slug) {
-    const tracks = pl.trackIndices.filter(idx => idx < playlist.length).map(idx => playlist[idx]);
-    try {
-      const { ok, data } = await api('POST', '/share', { name: pl.name, tracks });
-      if (!ok || !data.slug) { notify('😾', data?.error || 'Could not generate link'); return; }
-      promoPlaylists[i].slug = data.slug;
-      savePromoPlaylists();
-    } catch(e) { notify('😾', 'Server unreachable'); return; }
-  }
-  const link = window.location.origin + '/player#p=' + pl.slug;
-  navigator.clipboard.writeText(link).then(() => {
-    notify('📋', 'Link copied! Anyone can listen without an account.');
-    renderPlTab();
-  });
+  if (!pl || !plGetIndices(pl).length) { notify('😾', 'Add some tracks first!'); return; }
+  let slug;
+  try { slug = await sharePlaylist(pl); }
+  catch(e) { notify('😾', e.message || 'Server unreachable'); return; }
+  const link = playlistShareUrl(slug);
+  renderPlTab();
+  navigator.clipboard.writeText(link)
+    .then(() => notify('📋', 'Link copied! Anyone can listen without an account.'))
+    .catch(() => prompt('Copy this link:', link));
 }
 
 let _trackStats = {}; // { [trackTitle]: playCount }
@@ -15716,7 +15743,7 @@ async function renderStatsView() {
         <div id="${id}" style="display:none;margin-top:8px;padding-top:8px;border-top:1px solid var(--border-lo);">
           <div style="font-family:Inter,sans-serif;font-size:11px;color:var(--text-muted);letter-spacing:.5px;margin-bottom:6px;">PLAYED BY</div>
           <div style="display:flex;flex-wrap:wrap;gap:6px;">
-            ${e.listeners.map(u => `<button onclick="openUserProfile('${esc(u)}')" style="font-family:Inter,sans-serif;font-size:12px;background:rgba(68,221,136,.08);border:1px solid var(--border-lo);color:var(--cat-orange);padding:4px 10px;cursor:pointer;border-radius:3px;">@${esc(u)}</button>`).join('')}
+            ${e.listeners.map(u => `<button onclick="openUserProfile('${jsq(u)}')" style="font-family:Inter,sans-serif;font-size:12px;background:rgba(68,221,136,.08);border:1px solid var(--border-lo);color:var(--cat-orange);padding:4px 10px;cursor:pointer;border-radius:3px;">@${esc(u)}</button>`).join('')}
           </div>
         </div>` : ''}
       </div>`;
@@ -15777,9 +15804,9 @@ document.addEventListener('click', e => {
 
 // Update toggle dot when filter is active
 function updateFilterDots() {
-  document.getElementById('ft-cat').classList.toggle('has-filter', activeCat !== 'all');
-  document.getElementById('ft-avail').classList.toggle('has-filter', activeAvail !== 'all');
-  document.getElementById('ft-genre').classList.toggle('has-filter', activeGenre !== 'all');
+  document.getElementById('ft-cat')?.classList.toggle('has-filter', activeCat !== 'all');
+  document.getElementById('ft-avail')?.classList.toggle('has-filter', activeAvail !== 'all');
+  document.getElementById('ft-genre')?.classList.toggle('has-filter', activeGenre !== 'all');
 }
 
 // ─────────────── CAT IDLE BLINK ───────────────
@@ -16064,36 +16091,64 @@ let _playlistSaveLock = 0; // timestamp — block cloud overwrite for N ms after
 let _syncPlaylistDataCount = 0;
 let _appFullyLoaded = false;
 let _suppressThemeToast = false; // true during auto-applied theme changes
+// True while this device has changes the server hasn't confirmed yet.
+// The background poll must never overwrite local state in that window —
+// it used to, which made new playlists / adds / edits randomly vanish.
+function hasUnsavedLocalChanges() {
+  return _syncTimer !== null || _saveInFlight || _localRev !== _savedRev;
+}
+function isPlaylistEditorOpen() {
+  return _plInlineEditIdx >= 0 || _plTabEditIdx >= 0 ||
+    document.getElementById('pl-tab-edit')?.style.display === '' && document.getElementById('pl-tab-edit')?.offsetParent !== null;
+}
+
 async function syncPlaylistData() {
   _syncPlaylistDataCount++;
+  const revAtStart = _localRev;
   try {
     const { ok, data } = await api('GET', '/playlist', null);
     if (!ok) return;
-    // Playlist — always sync from cloud (needed for feedbacks, ratings, etc.)
-    // BUT skip overwrite if we're in edit mode or just saved (to prevent race condition)
-    if (Array.isArray(data.playlist)) {
-      const lockedOut = _trackEditMode || Date.now() < _playlistSaveLock;
-      if (!lockedOut) {
-        // Restore any in-memory base64 art before replacing
-        const merged = data.playlist.map((ct, i) => {
-          const local = playlist[i];
-          if (!ct.artUrl && local && local.artUrl && local.artUrl.startsWith('data:')) {
-            return { ...ct, artUrl: local.artUrl };
-          }
-          return ct;
-        });
-        const hadMore = data.playlist.length > playlist.length;
+    if (data.serverTime) _inboxSyncedAt = data.serverTime;
+    // Discard this response if anything changed locally while it was in flight,
+    // or if a save is pending — the server copy is older than ours.
+    const stale = revAtStart !== _localRev || hasUnsavedLocalChanges();
+    const lockedOut = stale || _trackEditMode || Date.now() < _playlistSaveLock;
+    let changed = false;
+    // Playlist — sync from cloud (needed for feedbacks, ratings, other devices)
+    if (Array.isArray(data.playlist) && !lockedOut) {
+      // Restore any in-memory base64 art (matched by track ID, not position)
+      const localById = new Map(playlist.filter(t => t.id).map(t => [t.id, t]));
+      const merged = data.playlist.map(ct => {
+        const local = ct.id ? localById.get(ct.id) : null;
+        if (!ct.artUrl && local && local.artUrl && local.artUrl.startsWith('data:')) {
+          return { ...ct, artUrl: local.artUrl };
+        }
+        return ct;
+      });
+      if (JSON.stringify(stripArtForSync(merged)) !== JSON.stringify(stripArtForSync(playlist))) {
+        // Keep the currently-playing track pointer on the same track
+        const playing = curIdx >= 0 ? playlist[curIdx] : null;
         playlist = merged;
+        if (playing) {
+          const ni = playlist.findIndex(t => (playing.id && t.id === playing.id) || t.url === playing.url);
+          curIdx = ni;
+        }
         cacheSet(CACHE_PLAYLIST(), playlist);
-        if (!_animPaused && playlistMode === 'my') renderPlaylist();
-        // Suppress startup notification — user doesn't need to know playlist loaded from cloud
+        changed = true;
       }
     }
-    if (Array.isArray(data.promoPlaylists) && data.promoPlaylists.length !== promoPlaylists.length) {
-      promoPlaylists = data.promoPlaylists;
-      if (playlist.length) { ensureTrackIds(); migratePromoPlaylistsToIds(); }
-      cacheSet(CACHE_PROMO_PL(), promoPlaylists);
+    // Playlists — apply any server change (not just a different count), unless editing
+    if (Array.isArray(data.promoPlaylists) && !lockedOut && !isPlaylistEditorOpen()) {
+      if (JSON.stringify(data.promoPlaylists) !== JSON.stringify(promoPlaylists)) {
+        promoPlaylists = data.promoPlaylists;
+        if (_activePlPlaylistIdx >= promoPlaylists.length) clearPlaylistView();
+        cacheSet(CACHE_PROMO_PL(), promoPlaylists);
+        renderPlTab();
+        renderSavedPromoList();
+        changed = true;
+      }
     }
+    if (changed && !_animPaused && playlistMode === 'my') renderPlaylist();
     if (Array.isArray(data.contacts)) {
       const serverUsernames = data.contacts.filter(c=>c.username).map(c=>c.username).sort().join(',');
       const localUsernames  = contacts.filter(c=>c.username).map(c=>c.username).sort().join(',');
@@ -16106,7 +16161,7 @@ async function syncPlaylistData() {
       }
     }
     // Inbox
-    if (Array.isArray(data.inbox)) {
+    if (Array.isArray(data.inbox) && !lockedOut) {
       const newCount = data.inbox.filter(t => !t.listened).length;
       const oldCount = inbox.filter(t => !t.listened).length;
       const hasNew   = data.inbox.length > inbox.length || newCount > oldCount;
@@ -16127,14 +16182,12 @@ async function syncPlaylistData() {
 // Called once after login — pulls everything from the Worker
 async function loadUserData() {
   await Promise.all([ loadUserProfiles(), loadCloudPlaylist() ]);
-  // Silently remove ghost tracks (no URL, or Unknown title/artist placeholders)
+  // Silently remove only truly broken tracks (no audio URL at all).
+  // This used to ALSO delete any track whose artist was "Unknown Artist" — which is
+  // exactly what the Add Track form saves when the artist field is left blank, so
+  // those uploads disappeared on the next login. Manual PURGE still handles the rest.
   const before = playlist.length;
-  playlist = playlist.filter(t => {
-    const hasUrl    = t.url && t.url.trim() !== '';
-    const hasTitle  = t.title && t.title.trim() !== '' && t.title !== 'Unknown';
-    const hasArtist = t.artist && t.artist.trim() !== '' && t.artist !== 'Unknown Artist';
-    return hasUrl && hasTitle && hasArtist;
-  });
+  playlist = playlist.filter(t => t.url && String(t.url).trim() !== '');
   if (playlist.length < before) {
     if (playlistMode === 'my') renderPlaylist();
     syncPlaylistToCloud();
@@ -16180,6 +16233,8 @@ async function saveProfilesToStorage() {
 // ── Playlist + Promo Playlists ──
 async function loadCloudPlaylist() {
   if (!currentUser?.token) return; // no token = don't even attempt
+  // Don't pull over the top of edits this device hasn't saved yet
+  if (hasUnsavedLocalChanges()) { await flushPlaylistSave(); }
   try {
     const { ok, data, status } = await api('GET', '/playlist', null);
     if (!ok) {
@@ -16187,6 +16242,8 @@ async function loadCloudPlaylist() {
       if (status === 404) return; // silently ignore — not yet provisioned
       throw new Error('status ' + status);
     }
+    if (data.serverTime) _inboxSyncedAt = data.serverTime;
+    if (Array.isArray(data.inbox)) { inbox = data.inbox; updateInboxBadge(); }
 
     if (Array.isArray(data.playlist)) {
       if (data.playlist.length > 0) {
@@ -16195,7 +16252,9 @@ async function loadCloudPlaylist() {
         const cached = cacheGet(CACHE_PLAYLIST());
         if (cached && cached.length > 0) {
           playlist = cached;
-          await api('PUT', '/playlist', { playlist, promoPlaylists, contacts });
+          // Restore ONLY the tracks. Sending promoPlaylists/contacts here used to
+          // push this device's (possibly empty) copies over the server's.
+          await api('PUT', '/playlist', { playlist: stripArtForSync(playlist) });
           // Silent sync — don't notify
         } else {
           playlist = [];
@@ -16432,11 +16491,11 @@ function renderInbox() {
           <div class="inbox-title">${esc(t.title)}</div>
           <div class="inbox-artist">${
             t.senderUsername
-              ? `<span style="cursor:pointer;text-decoration:underline dotted;text-underline-offset:2px;" onclick="event.stopPropagation();openUserProfile('${esc(t.senderUsername)}')">${esc(t.artist)}</span>`
+              ? `<span style="cursor:pointer;text-decoration:underline dotted;text-underline-offset:2px;" onclick="event.stopPropagation();openUserProfile('${jsq(t.senderUsername)}')">${esc(t.artist)}</span>`
               : esc(t.artist)
           }${t.album && t.album !== 'Unknown Album' ? ' · <span class="inbox-album">' + esc(t.album) + '</span>' : ''}</div>
           <div class="inbox-meta">
-            <span style="cursor:pointer;color:var(--text-muted);" onclick="event.stopPropagation();${senderUser !== 'Anonymous' ? `openUserProfile('${esc(senderUser)}')` : ''}">@${esc(senderUser)}</span>
+            <span style="cursor:pointer;color:var(--text-muted);" onclick="event.stopPropagation();${senderUser !== 'Anonymous' ? `openUserProfile('${jsq(senderUser)}')` : ''}">@${esc(senderUser)}</span>
             ${t.genre ? `<span>${esc(t.genre.toUpperCase())}</span>` : ''}
             ${t.bpm ? `<span>${t.bpm} BPM</span>` : ''}
             <span>${new Date(t.submittedAt || t.receivedAt || Date.now()).toLocaleDateString()}</span>
@@ -16500,9 +16559,9 @@ async function renderSentTracks() {
   list.innerHTML = _sentTracks.map((t, i) => `
     <div class="inbox-item" style="cursor:default;">
       <div style="display:flex;align-items:center;gap:10px;margin-bottom:8px;padding-bottom:8px;border-bottom:1px solid var(--border-lo);">
-        <div style="width:36px;height:36px;border-radius:50%;background:rgba(68,221,136,.12);border:1px solid var(--border-lo);display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0;cursor:pointer;" onclick="openUserProfile('${esc(t.to)}')">📤</div>
+        <div style="width:36px;height:36px;border-radius:50%;background:rgba(68,221,136,.12);border:1px solid var(--border-lo);display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0;cursor:pointer;" onclick="openUserProfile('${jsq(t.to)}')">📤</div>
         <div style="flex:1;min-width:0;">
-          <div style="font-family:Inter,sans-serif;font-size:13px;font-weight:700;color:var(--cat-orange);cursor:pointer;" onclick="openUserProfile('${esc(t.to)}')">→ @${esc(t.to)}</div>
+          <div style="font-family:Inter,sans-serif;font-size:13px;font-weight:700;color:var(--cat-orange);cursor:pointer;" onclick="openUserProfile('${jsq(t.to)}')">→ @${esc(t.to)}</div>
           ${t.toDisplay && t.toDisplay !== t.to ? `<div style="font-family:Inter,sans-serif;font-size:12px;color:var(--text-muted);">${esc(t.toDisplay)}</div>` : ''}
         </div>
         <div style="font-family:Inter,sans-serif;font-size:12px;color:var(--text-muted);flex-shrink:0;">${new Date(t.sentAt || 0).toLocaleDateString()}</div>
@@ -16640,7 +16699,7 @@ function addInboxTrackToPlaylist(i) {
   const items = promoPlaylists.map((pl, pi) => `
     <button onclick="addInboxTrackToSpecificPlaylist(${i},${pi})" style="display:block;width:100%;text-align:left;padding:11px 14px;margin-bottom:6px;background:rgba(68,221,136,.04);border:1px solid var(--border-lo);cursor:pointer;border-radius:4px;">
       <span style="font-family:Inter,sans-serif;font-size:13px;color:var(--lcd-green);">${esc(pl.name)}</span>
-      <span style="font-family:Inter,sans-serif;font-size:12px;color:var(--text-muted);float:right;">${pl.trackIndices.length} tracks</span>
+      <span style="font-family:Inter,sans-serif;font-size:12px;color:var(--text-muted);float:right;">${plGetIndices(pl).length} tracks</span>
     </button>`).join('');
 
   popup.innerHTML = `
@@ -16663,12 +16722,11 @@ function addInboxTrackToPlaylist(i) {
   document.body.appendChild(popup);
 }
 
-function addInboxTrackToSpecificPlaylist(inboxIdx, playlistIdx) {
-  const t  = inbox[inboxIdx];
-  const pl = promoPlaylists[playlistIdx];
-  if (!t || !pl) return;
-  // Add the inbox track to the main playlist array so it gets a real index
-  const newIdx = playlist.length;
+// Copy an inbox track into MY TRACKS (or reuse it if it's already there) and
+// return its index. Prevents a new duplicate every time it's added to a playlist.
+function importInboxTrackToLibrary(t) {
+  const existing = findTrackIdxByUrl(t.url);
+  if (existing >= 0) return existing;
   playlist.push({
     url: t.url, title: t.title, artist: t.artist,
     album: t.album || '', year: t.year || '', bpm: t.bpm || 0,
@@ -16677,37 +16735,37 @@ function addInboxTrackToSpecificPlaylist(inboxIdx, playlistIdx) {
     artUrl: t.artUrl || '', email: '',
     wavLink: t.wavLink || '', mp3Link: t.mp3Link || '',
     downloadable: t.downloadable || false,
-    buyLink: '', rating: 0, source: 'promo'
+    buyLink: '', rating: 0, source: 'promo', addedAt: Date.now()
   });
-  pl.trackIndices.push(newIdx);
-  if (!pl.trackIds) pl.trackIds = [];
-  const _nid = playlist[newIdx]?.id;
-  if (_nid) pl.trackIds.push(_nid);
-  savePromoPlaylists();
-  syncPlaylistToCloud();
+  ensureTrackIds();
+  return playlist.length - 1;
+}
+
+function addInboxTrackToSpecificPlaylist(inboxIdx, playlistIdx) {
+  const t  = inbox[inboxIdx];
+  const pl = promoPlaylists[playlistIdx];
+  if (!t || !pl) return;
+  const idx = importInboxTrackToLibrary(t);
   document.getElementById('atp-popup')?.remove();
+  if (plHasTrack(pl, idx)) { notify('i', 'Already in ' + pl.name); return; }
+  plSetIndices(pl, [...plGetIndices(pl), idx]);
+  savePromoPlaylists();
+  if (playlistMode === 'my') renderPlaylist();
   notify('📋', '"' + t.title + '" added to ' + pl.name);
 }
 
 function promptNewPlaylistWithInboxTrack(inboxIdx) {
   document.getElementById('atp-popup')?.remove();
+  const t = inbox[inboxIdx];
+  if (!t) return;
   const name = prompt('New playlist name:');
   if (!name?.trim()) return;
-  const t = inbox[inboxIdx];
-  const newIdx = playlist.length;
-  playlist.push({
-    url: t.url, title: t.title, artist: t.artist,
-    album: t.album || '', year: t.year || '', bpm: t.bpm || 0,
-    genre: t.genre || '', category: 'listen',
-    status: 'unreleased', avail: 'undecided',
-    artUrl: t.artUrl || '', email: '',
-    wavLink: t.wavLink || '', mp3Link: t.mp3Link || '',
-    downloadable: t.downloadable || false,
-    buyLink: '', rating: 0, source: 'promo'
-  });
-  promoPlaylists.push({ id: Date.now(), name: name.trim(), trackIndices: [newIdx], slug: null });
+  const idx = importInboxTrackToLibrary(t);
+  const newPl = { id: Date.now(), name: name.trim(), slug: null };
+  plSetIndices(newPl, [idx]);
+  promoPlaylists.push(newPl);
   savePromoPlaylists();
-  syncPlaylistToCloud();
+  renderPlTab();
   notify('📋', '"' + t.title + '" added to new playlist "' + name.trim() + '"');
 }
 
@@ -16770,9 +16828,21 @@ function copyInboxUrl() {
 }
 
 function scheduleSyncToCloud() {
+  _localRev++;
   clearTimeout(_syncTimer);
-  _syncTimer = setTimeout(syncPlaylistToCloud, 800);
+  _syncTimer = setTimeout(() => { _syncTimer = null; syncPlaylistToCloud(); }, 800);
 }
+// Save now if anything is pending (used before pulling fresh data)
+async function flushPlaylistSave() {
+  if (_syncTimer !== null) { clearTimeout(_syncTimer); _syncTimer = null; }
+  if (_localRev !== _savedRev || _saveInFlight) await syncPlaylistToCloud();
+}
+// Save anything pending when the tab is hidden/closed
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'hidden' && currentUser && (_syncTimer !== null || _localRev !== _savedRev)) {
+    flushPlaylistSave().catch(() => {});
+  }
+});
 
 function ensureTrackIds() {
   // Give every track a stable ID if it doesn't have one
@@ -16790,7 +16860,9 @@ function migratePromoPlaylistsToIds() {
   const idToIndex = new Map(playlist.map((t, i) => [t.id, i]));
 
   promoPlaylists.forEach(pl => {
-    if (!pl.trackIds || !pl.trackIds.length) {
+    // trackIds is the source of truth. Only fall back to legacy indices when a
+    // playlist has never had IDs (an empty array means "intentionally empty").
+    if (!Array.isArray(pl.trackIds)) {
       // Migrate from indices — but only keep indices that point to actual tracks
       pl.trackIds = (pl.trackIndices || [])
         .filter(i => i >= 0 && i < playlist.length && playlist[i]?.id)
@@ -16804,29 +16876,102 @@ function migratePromoPlaylistsToIds() {
   });
 }
 
+// ── Playlist membership helpers ──
+// Every playlist stores its tracks as stable IDs (trackIds). trackIndices is a
+// derived cache of current array positions. ALWAYS read and write through these
+// helpers so the two can never drift apart (drift caused edits to silently revert).
+function plGetIndices(pl) {
+  if (!pl) return [];
+  if (Array.isArray(pl.trackIds)) {
+    const idMap = new Map(playlist.map((t, i) => [t.id, i]));
+    return pl.trackIds.map(id => idMap.get(id)).filter(i => i !== undefined);
+  }
+  return (pl.trackIndices || []).filter(i => i >= 0 && i < playlist.length);
+}
+function plGetTracks(pl) {
+  return plGetIndices(pl).map(i => playlist[i]).filter(Boolean);
+}
+function plSetIndices(pl, indices) {
+  if (!pl) return;
+  ensureTrackIds();
+  const seen = new Set();
+  const clean = (indices || []).filter(i => {
+    if (!(i >= 0 && i < playlist.length) || seen.has(i)) return false;
+    seen.add(i); return true;
+  });
+  pl.trackIndices = clean;
+  pl.trackIds = clean.map(i => playlist[i].id);
+}
+function plHasTrack(pl, idx) {
+  return plGetIndices(pl).includes(idx);
+}
+// Index of an existing MY TRACKS entry with the same audio URL (avoids duplicates)
+function findTrackIdxByUrl(url) {
+  if (!url) return -1;
+  return playlist.findIndex(t => t.url === url);
+}
+
+// Saves are serialized: overlapping PUTs could land out of order on the server
+// (last write wins), so an older snapshot could overwrite a newer one.
+var _localRev = 0;        // bumps on every local change that needs saving
+var _savedRev = 0;        // last rev the server confirmed
+var _saveInFlight = null; // promise of the PUT currently running
+var _inboxSyncedAt = 0;   // server time of the last inbox we received
+// Set when the user deletes their last track, so the server's "never save an
+// empty library" guard lets that one through (otherwise the track came back).
+var _libraryEmptiedByUser = false;
+
 async function syncPlaylistToCloud() {
   if (!currentUser) return;
-  // Ensure all tracks have stable IDs before saving
-  ensureTrackIds();
-  migratePromoPlaylistsToIds();
-  // Don't bail on empty playlist — promoPlaylists/contacts/inbox still need saving
-  cacheSet(CACHE_PLAYLIST(), playlist);
-  cacheSet(CACHE_PROMO_PL(), promoPlaylists);
-  cacheSet(CACHE_CONTACTS(), contacts);
-  try {
-    const { ok } = await api('PUT', '/playlist', { playlist: stripArtForSync(playlist), promoPlaylists, contacts, inbox });
-    if (!ok) throw new Error('save failed');
-  } catch(e) {
-    // Retry once after 3 seconds
-    setTimeout(async () => {
-      try {
-        const { ok } = await api('PUT', '/playlist', { playlist: stripArtForSync(playlist), promoPlaylists, contacts, inbox });
-        if (!ok) notify('⚠️', 'Sync failed — check connection');
-      } catch(e2) {
-        notify('⚠️', 'Could not reach server');
-      }
-    }, 3000);
+  if (_syncTimer !== null) { clearTimeout(_syncTimer); _syncTimer = null; }
+  // Called directly (not via scheduleSyncToCloud) still counts as a change
+  if (_localRev === _savedRev) _localRev++;
+  if (_saveInFlight) {
+    // Wait for the running save, then save again with the latest state
+    try { await _saveInFlight; } catch(e) {}
+    if (_localRev === _savedRev) return;
+    if (_saveInFlight) return _saveInFlight;
   }
+  const p = _saveInFlight = (async () => {
+    let attempt = 0;
+    while (true) {
+      const rev = _localRev;
+      // Ensure all tracks have stable IDs before saving
+      ensureTrackIds();
+      migratePromoPlaylistsToIds();
+      cacheSet(CACHE_PLAYLIST(), playlist);
+      cacheSet(CACHE_PROMO_PL(), promoPlaylists);
+      cacheSet(CACHE_CONTACTS(), contacts);
+      try {
+        const { ok, data } = await api('PUT', '/playlist', {
+          playlist: stripArtForSync(playlist), promoPlaylists, contacts, inbox,
+          inboxSince: _inboxSyncedAt,
+          allowEmpty: playlist.length === 0 && _libraryEmptiedByUser,
+        });
+        if (playlist.length) _libraryEmptiedByUser = false;
+        if (!ok) throw new Error('save failed');
+        if (data?.blocked) console.warn('[PromoCat] Server refused an empty-library save');
+        // Server may have merged in inbox tracks that arrived while we were editing
+        if (Array.isArray(data?.inbox) && data.inbox.length !== inbox.length) {
+          inbox = data.inbox; updateInboxBadge();
+          if (playlistMode === 'inbox') renderInbox();
+        }
+        if (data?.serverTime) _inboxSyncedAt = data.serverTime;
+        _savedRev = rev;
+        _playlistSaveLock = Date.now() + 2000;
+        if (_localRev === rev) return true; // nothing new happened meanwhile
+        attempt = 0;                    // changed during save → save again
+      } catch(e) {
+        if (++attempt >= 3) {
+          notify('⚠️', 'Could not save to the cloud — changes kept on this device. Will retry.');
+          setTimeout(() => { if (_localRev !== _savedRev) syncPlaylistToCloud(); }, 15000);
+          return false;
+        }
+        await new Promise(r => setTimeout(r, 2000 * attempt));
+      }
+    }
+  })();
+  try { return await p; } finally { if (_saveInFlight === p) _saveInFlight = null; }
 }
 
 // ── ROSTER ──
@@ -16851,7 +16996,7 @@ function renderRoster() {
       </div>
       <div class="roster-card-actions">
         <button class="roster-card-btn" title="Manage members"
-          onclick="event.stopPropagation();ensureArtistEntity('${esc(p.name||'')}','${entityId}')"
+          onclick="event.stopPropagation();ensureArtistEntity('${jsq(p.name||'')}','${entityId}')"
           style="border-color:#44aaff55;color:#44aaff;font-size:15px;">⊕</button>
         <button class="roster-card-btn roster-edit-btn" onclick="event.stopPropagation();editArtist(${i})">✎</button>
         <button class="roster-card-btn roster-del-btn"  onclick="event.stopPropagation();deleteArtist(${i})">✕</button>
@@ -17987,13 +18132,13 @@ function renderFollowers(followers) {
   pendingEl.innerHTML = pending.length ? pending.map(f => `
     <div class="follower-item" style="background:rgba(68,221,136,.05);border-left:3px solid var(--cat-orange);">
       <div style="flex:1;">
-        <div class="follower-name" style="cursor:pointer;" onclick="openUserProfile('${esc(f.username)}')">@${esc(f.username)}</div>
+        <div class="follower-name" style="cursor:pointer;" onclick="openUserProfile('${jsq(f.username)}')">@${esc(f.username)}</div>
         ${f.note ? `<div class="follower-note">"${esc(f.note)}"</div>` : ''}
         <div style="font-family:Inter,sans-serif;font-size:12px;color:var(--text-muted);margin-top:2px;">wants to connect with you</div>
       </div>
       <div class="follower-actions">
-        <button class="soc-btn accept"  onclick="respondFollower('${esc(f.username)}','accept')">✅ ACCEPT</button>
-        <button class="soc-btn decline" onclick="respondFollower('${esc(f.username)}','decline')">✕ DECLINE</button>
+        <button class="soc-btn accept"  onclick="respondFollower('${jsq(f.username)}','accept')">✅ ACCEPT</button>
+        <button class="soc-btn decline" onclick="respondFollower('${jsq(f.username)}','decline')">✕ DECLINE</button>
       </div>
     </div>`).join('')
     : '<div class="soc-empty">NO PENDING</div>';
@@ -18001,13 +18146,13 @@ function renderFollowers(followers) {
   acceptedEl.innerHTML = accepted.length ? accepted.map(f => `
     <div class="follower-item">
       <div style="flex:1;">
-        <div class="follower-name" style="cursor:pointer;" onclick="openUserProfile('${esc(f.username)}')">@${esc(f.username)}</div>
+        <div class="follower-name" style="cursor:pointer;" onclick="openUserProfile('${jsq(f.username)}')">@${esc(f.username)}</div>
         <div style="font-family:Inter,sans-serif;font-size:12px;color:#44ff88;margin-top:2px;">🔗 CONNECTED — can drop tracks to each other</div>
       </div>
       <div class="follower-actions">
-        <button class="soc-btn push"   onclick="openPushTrack('${esc(f.username)}','${esc(f.username)}')">⤓ DROP</button>
-        <button class="soc-btn promo"  onclick="addFollowerToPromo('${esc(f.username)}')">+ PROMO</button>
-        <button class="soc-btn remove" onclick="removeFollower('${esc(f.username)}')">✕</button>
+        <button class="soc-btn push"   onclick="openPushTrack('${jsq(f.username)}','${jsq(f.username)}')">⤓ DROP</button>
+        <button class="soc-btn promo"  onclick="addFollowerToPromo('${jsq(f.username)}')">+ PROMO</button>
+        <button class="soc-btn remove" onclick="removeFollower('${jsq(f.username)}')">✕</button>
       </div>
     </div>`).join('')
     : '<div class="soc-empty">NO CONNECTIONS YET</div>';
@@ -18032,6 +18177,20 @@ async function removeFollower(username) {
     loadFollowers();
   } catch(e) { notify('😾', 'Could not reach server'); }
 }
+
+// Remove button in the Following list called this, but it didn't exist
+async function removeFollowing(username) {
+  if (!confirm('Disconnect from @' + username + '?')) return;
+  try {
+    const { ok, data } = await api('DELETE', '/follow-request/' + username, null);
+    if (!ok) { notify('😾', data?.error || 'Failed'); return; }
+    notify('🗑️', 'Disconnected from @' + username);
+    if (typeof loadFollowing === 'function') loadFollowing();
+    if (typeof loadFollowers === 'function') loadFollowers();
+  } catch(e) { notify('😾', 'Could not reach server'); }
+}
+// DROP button on Connected Artists called this undefined name
+function openDropPicker2(username, displayName) { openPushTrack(username, displayName); }
 
 async function addFollowerToPromo(username) {
   try {
@@ -18090,15 +18249,15 @@ function renderFollowing(following) {
     return `
     <div class="following-item">
       <span title="${tip}" style="width:10px;height:10px;border-radius:50%;background:${color};flex-shrink:0;display:inline-block;box-shadow:0 0 5px ${color}66;"></span>
-      <div style="flex:1;min-width:0;cursor:pointer;overflow:hidden;" onclick="openUserProfile('${esc(f.username)}')">
+      <div style="flex:1;min-width:0;cursor:pointer;overflow:hidden;" onclick="openUserProfile('${jsq(f.username)}')">
         <div class="following-name" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(f.name || f.username)}</div>
         <div style="font-family:Inter,sans-serif;font-size:11px;color:var(--text-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">@${esc(f.username)}</div>
       </div>
       <div style="display:flex;gap:2px;flex-shrink:0;">
-        <button class="soc-icon-btn" title="View profile" onclick="openUserProfile('${esc(f.username)}')" style="color:var(--lcd-green);">${iconProfile}</button>
-        ${isAccepted ? `<button class="soc-icon-btn" title="Chat" onclick="openChat('${esc(f.username)}','${esc(f.name||f.username)}')" style="color:var(--cat-orange);">${iconChat}</button>` : ''}
-        ${isAccepted ? `<button class="soc-icon-btn" title="Drop a track" onclick="openPushTrack('${esc(f.username)}','${esc(f.name||f.username)}')" style="color:#88ddff;">${iconDrop}</button>` : ''}
-        <button class="soc-icon-btn" title="Remove" onclick="removeFollowing('${esc(f.username)}')" style="color:#ff6666;">${iconRemove}</button>
+        <button class="soc-icon-btn" title="View profile" onclick="openUserProfile('${jsq(f.username)}')" style="color:var(--lcd-green);">${iconProfile}</button>
+        ${isAccepted ? `<button class="soc-icon-btn" title="Chat" onclick="openChat('${jsq(f.username)}','${jsq(f.name||f.username)}')" style="color:var(--cat-orange);">${iconChat}</button>` : ''}
+        ${isAccepted ? `<button class="soc-icon-btn" title="Drop a track" onclick="openPushTrack('${jsq(f.username)}','${jsq(f.name||f.username)}')" style="color:#88ddff;">${iconDrop}</button>` : ''}
+        <button class="soc-icon-btn" title="Remove" onclick="removeFollowing('${jsq(f.username)}')" style="color:#ff6666;">${iconRemove}</button>
       </div>
     </div>`;
   }).join('');
@@ -18116,15 +18275,15 @@ function renderConnectedArtists(connections) {
   }
   el.innerHTML = connections.map(f => `
     <div class="following-item" style="padding:12px 14px;">
-      <div style="width:40px;height:40px;border-radius:50%;background:var(--btn-bg);border:1px solid var(--border-lo);display:flex;align-items:center;justify-content:center;font-size:20px;flex-shrink:0;cursor:pointer;overflow:visible;position:relative;" onclick="openUserProfile('${esc(f.username)}')">
+      <div style="width:40px;height:40px;border-radius:50%;background:var(--btn-bg);border:1px solid var(--border-lo);display:flex;align-items:center;justify-content:center;font-size:20px;flex-shrink:0;cursor:pointer;overflow:visible;position:relative;" onclick="openUserProfile('${jsq(f.username)}')">
         ${f.photo ? `<img src="${esc(f.photo)}" style="width:100%;height:100%;object-fit:cover;border-radius:50%;clip-path:circle(50%);">` : '🎤'}
         ${f.role ? getRoleBadgeHtml(f.role, 16) : ''}
       </div>
-      <div style="flex:1;min-width:0;margin-left:10px;cursor:pointer;" onclick="openUserProfile('${esc(f.username)}')">
+      <div style="flex:1;min-width:0;margin-left:10px;cursor:pointer;" onclick="openUserProfile('${jsq(f.username)}')">
         <div style="font-family:Inter,sans-serif;font-size:14px;font-weight:600;color:var(--lcd-green);">${esc(f.name || f.username)}</div>
         <div style="font-family:Inter,sans-serif;font-size:12px;color:var(--text-muted);">@${esc(f.username)}</div>
       </div>
-      <button class="soc-btn push" onclick="openDropPicker2('${esc(f.username)}','${esc(f.name||f.username)}')">📬 DROP</button>
+      <button class="soc-btn push" onclick="openDropPicker2('${jsq(f.username)}','${jsq(f.name||f.username)}')">📬 DROP</button>
     </div>`).join('');
 }
 
@@ -18263,10 +18422,10 @@ function renderUserProfile(container, data) {
       ${isSelf ? `
         <button class="promo-btn" onclick="closeUserProfile();switchTab('artist')" style="flex:1;min-width:100px;">✎ MY PROFILE</button>
       ` : isConnected ? `
-        <button class="promo-btn primary" onclick="closeUserProfile();openPushTrack('${esc(data.username)}','${esc(name)}')" style="flex:1;min-width:100px;">⤓ DROP</button>
-        <button class="promo-btn" onclick="closeUserProfile();openMessenger('${esc(data.username)}','${esc(name)}')" style="flex:1;min-width:100px;">💬 MESSAGE</button>
+        <button class="promo-btn primary" onclick="closeUserProfile();openPushTrack('${jsq(data.username)}','${jsq(name)}')" style="flex:1;min-width:100px;">⤓ DROP</button>
+        <button class="promo-btn" onclick="closeUserProfile();openMessenger('${jsq(data.username)}','${jsq(name)}')" style="flex:1;min-width:100px;">💬 MESSAGE</button>
       ` : `
-        <button class="promo-btn primary" id="up-connect-btn-${esc(data.username)}" onclick="upSendRequest('${esc(data.username)}')" style="flex:1;min-width:100px;">🤝 CONNECT</button>
+        <button class="promo-btn primary" id="up-connect-btn-${esc(data.username)}" onclick="upSendRequest('${jsq(data.username)}')" style="flex:1;min-width:100px;">🤝 CONNECT</button>
       `}
       ${!isSelf && data.shareSlug ? `<button class="promo-btn" onclick="window.open(window.location.origin+'/player#p=${esc(data.shareSlug)}','_blank')" style="flex:1;min-width:100px;">🎵 VIEW TRACKS</button>` : ''}
       <button class="promo-btn" onclick="closeUserProfile()" style="padding:10px 14px;">✕</button>
@@ -18506,21 +18665,25 @@ function searchUsers(q) {
       }
       el.innerHTML = data.results.map(u => `
         <div style="display:flex;align-items:center;gap:8px;padding:6px 12px;border:1px solid var(--border-lo);margin-bottom:3px;background:var(--vis-bg);">
-          <div style="flex:1;cursor:pointer;" onclick="openUserProfile('${esc(u.username)}')">
+          <div style="flex:1;cursor:pointer;" onclick="openUserProfile('${jsq(u.username)}')">
             <div style="font-family:Inter,sans-serif;font-size:12px;color:var(--lcd-green);">${esc(u.name || u.displayName || u.username)}</div>
             <div style="font-family:Inter,sans-serif;font-size:12px;color:var(--text-muted);">@${esc(u.username)}</div>
             ${u.tagline ? `<div style="font-family:Inter,sans-serif;font-size:11px;color:var(--text-muted);">${esc(u.tagline)}</div>` : ''}
           </div>
-          <button class="soc-btn push" onclick="selectSearchUser('${esc(u.username)}','${esc(u.name||u.displayName||u.username)}')">SELECT</button>
+          <button class="soc-btn push" onclick="selectSearchUser('${jsq(u.username)}','${jsq(u.name||u.displayName||u.username)}')">SELECT</button>
         </div>`).join('');
     } catch(e) { el.innerHTML = ''; }
   }, 400);
 }
 
 function selectSearchUser(username, name) {
-  document.getElementById('follow-username-input').value = username;
-  document.getElementById('user-search-results').innerHTML =
+  const input = document.getElementById('follow-username-input');
+  if (input) input.value = username;
+  const results = document.getElementById('user-search-results');
+  if (results) results.innerHTML =
     `<div style="font-family:Inter,sans-serif;font-size:15px;color:var(--lcd-green);padding:4px 0;">✓ Selected: ${esc(name)}</div>`;
+  // The follow form these fed no longer exists — open the profile so the user can connect
+  if (!input && typeof openUserProfile === 'function') openUserProfile(username);
 }
 
 // Override requestAccess to clear search after
@@ -18562,15 +18725,15 @@ function renderContactsTab() {
       <div class="contact-check"></div>
       <div style="flex:1;min-width:0;">
         <div style="display:flex;align-items:center;gap:4px;">
-          <span class="contact-name" ${isUser ? `style="cursor:pointer;text-decoration:underline dotted;" onclick="event.stopPropagation();openUserProfile('${esc(c.username)}')"` : ''}>${esc(c.name || c.username || 'Unknown')}</span>
+          <span class="contact-name" ${isUser ? `style="cursor:pointer;text-decoration:underline dotted;" onclick="event.stopPropagation();openUserProfile('${jsq(c.username)}')"` : ''}>${esc(c.name || c.username || 'Unknown')}</span>
           <span class="contact-source-badge ${isUser ? 'user' : 'manual'}">${isUser ? 'USER' : 'MANUAL'}</span>
         </div>
         <div class="contact-email">${esc(c.email || '')}</div>
       </div>
       <div class="contact-item-actions" onclick="event.stopPropagation()">
-        ${isUser ? `<button class="contact-act-btn" onclick="openUserProfile('${esc(c.username)}')" style="color:var(--lcd-green);" title="View profile">👤</button>` : ''}
-        ${isUser ? `<button class="contact-act-btn" onclick="openChat('${esc(c.username)}','${esc(c.name||c.username)}')" style="color:var(--cat-orange);" title="Send DM">💬</button>` : ''}
-        ${isUser ? `<button class="contact-act-btn push" onclick="openPushTrack('${esc(c.username)}','${esc(c.name||c.username)}')">⤓</button>` : ''}
+        ${isUser ? `<button class="contact-act-btn" onclick="openUserProfile('${jsq(c.username)}')" style="color:var(--lcd-green);" title="View profile">👤</button>` : ''}
+        ${isUser ? `<button class="contact-act-btn" onclick="openChat('${jsq(c.username)}','${jsq(c.name||c.username)}')" style="color:var(--cat-orange);" title="Send DM">💬</button>` : ''}
+        ${isUser ? `<button class="contact-act-btn push" onclick="openPushTrack('${jsq(c.username)}','${jsq(c.name||c.username)}')">⤓</button>` : ''}
         <button class="contact-act-btn promo" onclick="toggleContactSelectIdx(${i})">${selectedContacts.has(i) ? '✓' : '+'}</button>
         <button class="contact-act-btn del" onclick="removeContactFromTab(${i})">✕</button>
       </div>
@@ -18620,7 +18783,7 @@ function searchContactUsers(q) {
           </div>
           ${alreadyAdded
             ? `<span style="font-family:Inter,sans-serif;font-size:12px;color:var(--text-muted);">IN CONTACTS</span>`
-            : `<button class="contact-act-btn promo" style="font-size:12px;padding:8px 12px;" onclick="addUserAsContact('${esc(u.username)}','${esc(u.name||u.displayName)}')">+ ADD</button>`
+            : `<button class="contact-act-btn promo" style="font-size:12px;padding:8px 12px;" onclick="addUserAsContact('${jsq(u.username)}','${jsq(u.name||u.displayName)}')">+ ADD</button>`
           }
         </div>`;
       }).join('');
@@ -18769,7 +18932,7 @@ function renderDropPicker(picker, t, trackIdx) {
         <div class="drop-picker-user">
           <div class="drop-picker-uname">@${esc(c.username)}</div>
           <button class="drop-picker-send"
-            onclick="openDropPerm('${esc(c.username)}','${esc(c.name||c.username)}',${trackIdx});event.stopPropagation();">
+            onclick="openDropPerm('${jsq(c.username)}','${jsq(c.name||c.username)}',${trackIdx});event.stopPropagation();">
             📬 DROP
           </button>
         </div>`).join('')
@@ -19002,12 +19165,12 @@ function searchConnectUsers(q) {
       }
       el.innerHTML = data.results.map(u => `
         <div style="display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid var(--border-lo);margin-bottom:4px;background:var(--vis-bg);">
-          <div style="flex:1;cursor:pointer;" onclick="openUserProfile('${esc(u.username)}')">
+          <div style="flex:1;cursor:pointer;" onclick="openUserProfile('${jsq(u.username)}')">
             <div style="font-family:Inter,sans-serif;font-size:12px;color:var(--lcd-green);">${esc(u.name||u.displayName||u.username)}</div>
             <div style="font-family:Inter,sans-serif;font-size:13px;color:var(--text-muted);">@${esc(u.username)}</div>
             ${u.tagline ? `<div style="font-family:Inter,sans-serif;font-size:11px;color:var(--text-muted);">${esc(u.tagline)}</div>` : ''}
           </div>
-          <button class="soc-btn push" onclick="selectConnectUser('${esc(u.username)}','${esc(u.name||u.displayName||u.username)}',this)" style="flex-shrink:0;">SELECT</button>
+          <button class="soc-btn push" onclick="selectConnectUser('${jsq(u.username)}','${jsq(u.name||u.displayName||u.username)}',this)" style="flex-shrink:0;">SELECT</button>
         </div>`).join('');
     } catch(e) { el.innerHTML = ''; }
   }, 400);
@@ -19068,13 +19231,13 @@ function renderConnectIncoming(followers) {
   el.innerHTML = pending.map(f => `
     <div class="follower-item" style="background:rgba(68,221,136,.04);border-left:3px solid var(--cat-orange);">
       <div style="flex:1;">
-        <div class="follower-name" style="cursor:pointer;" onclick="openUserProfile('${esc(f.username)}')">@${esc(f.username)}</div>
+        <div class="follower-name" style="cursor:pointer;" onclick="openUserProfile('${jsq(f.username)}')">@${esc(f.username)}</div>
         ${f.note ? `<div class="follower-note">"${esc(f.note)}"</div>` : ''}
         <div style="font-family:Inter,sans-serif;font-size:13px;color:var(--text-muted);">wants to connect with you</div>
       </div>
       <div class="follower-actions">
-        <button class="soc-btn accept" onclick="acceptConnect('${esc(f.username)}')">✅ ACCEPT</button>
-        <button class="soc-btn decline" onclick="declineConnect('${esc(f.username)}')">✕ DECLINE</button>
+        <button class="soc-btn accept" onclick="acceptConnect('${jsq(f.username)}')">✅ ACCEPT</button>
+        <button class="soc-btn decline" onclick="declineConnect('${jsq(f.username)}')">✕ DECLINE</button>
       </div>
     </div>`).join('');
 }
@@ -19123,19 +19286,19 @@ function renderConnectAccepted(following) {
 
   el.innerHTML = accepted.map(f => `
     <div class="follower-item">
-      <div style="width:36px;height:36px;border-radius:50%;background:rgba(68,221,136,.15);border:1px solid var(--border-lo);flex-shrink:0;overflow:visible;position:relative;display:flex;align-items:center;justify-content:center;cursor:pointer;" onclick="openUserProfile('${esc(f.username)}')">
+      <div style="width:36px;height:36px;border-radius:50%;background:rgba(68,221,136,.15);border:1px solid var(--border-lo);flex-shrink:0;overflow:visible;position:relative;display:flex;align-items:center;justify-content:center;cursor:pointer;" onclick="openUserProfile('${jsq(f.username)}')">
         ${f.photo ? `<img src="${esc(f.photo)}" style="width:100%;height:100%;object-fit:cover;border-radius:50%;clip-path:circle(50%);">` : `<span style="font-family:Inter,sans-serif;font-size:15px;font-weight:700;color:var(--lcd-green);">${esc((f.name||f.username).charAt(0).toUpperCase())}</span>`}
         ${f.role ? getRoleBadgeHtml(f.role) : ''}
       </div>
-      <div style="flex:1;cursor:pointer;min-width:0;overflow:hidden;" onclick="openUserProfile('${esc(f.username)}')">
+      <div style="flex:1;cursor:pointer;min-width:0;overflow:hidden;" onclick="openUserProfile('${jsq(f.username)}')">
         <div class="follower-name" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(f.name || f.username)}</div>
         <div style="font-family:Inter,sans-serif;font-size:11px;color:var(--text-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">@${esc(f.username)}</div>
       </div>
       <div style="display:flex;align-items:center;gap:4px;flex-shrink:0;">
         <span title="Connected" style="width:9px;height:9px;border-radius:50%;background:#44ff88;display:inline-block;box-shadow:0 0 5px #44ff8866;flex-shrink:0;"></span>
-        <button class="soc-icon-btn" title="Chat" onclick="openChat('${esc(f.username)}','${esc(f.displayName||f.name||f.username)}')" style="color:var(--cat-orange);">${iChat}</button>
-        <button class="soc-icon-btn" title="Drop a track" onclick="openPushTrack('${esc(f.username)}','${esc(f.name||f.username)}')" style="color:#88ddff;">${iDrop}</button>
-        <button class="soc-icon-btn" title="Remove" onclick="removeFollower('${esc(f.username)}')" style="color:#ff6666;">${iRemove}</button>
+        <button class="soc-icon-btn" title="Chat" onclick="openChat('${jsq(f.username)}','${jsq(f.displayName||f.name||f.username)}')" style="color:var(--cat-orange);">${iChat}</button>
+        <button class="soc-icon-btn" title="Drop a track" onclick="openPushTrack('${jsq(f.username)}','${jsq(f.name||f.username)}')" style="color:#88ddff;">${iDrop}</button>
+        <button class="soc-icon-btn" title="Remove" onclick="removeFollower('${jsq(f.username)}')" style="color:#ff6666;">${iRemove}</button>
       </div>
     </div>`).join('');
 }
@@ -19153,17 +19316,17 @@ function renderConnectSent(following) {
 
   el.innerHTML = pending.map(f => `
     <div class="follower-item">
-      <div style="width:36px;height:36px;border-radius:50%;background:rgba(255,204,68,.1);border:1px solid var(--border-lo);flex-shrink:0;display:flex;align-items:center;justify-content:center;cursor:pointer;" onclick="openUserProfile('${esc(f.username)}')">
+      <div style="width:36px;height:36px;border-radius:50%;background:rgba(255,204,68,.1);border:1px solid var(--border-lo);flex-shrink:0;display:flex;align-items:center;justify-content:center;cursor:pointer;" onclick="openUserProfile('${jsq(f.username)}')">
         <span style="font-family:Inter,sans-serif;font-size:15px;font-weight:700;color:#ffcc44;">${esc((f.name||f.username).charAt(0).toUpperCase())}</span>
       </div>
-      <div style="flex:1;min-width:0;cursor:pointer;overflow:hidden;" onclick="openUserProfile('${esc(f.username)}')">
+      <div style="flex:1;min-width:0;cursor:pointer;overflow:hidden;" onclick="openUserProfile('${jsq(f.username)}')">
         <div class="follower-name" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(f.name || f.username)}</div>
         <div style="font-family:Inter,sans-serif;font-size:11px;color:var(--text-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">@${esc(f.username)}</div>
       </div>
       <div style="display:flex;align-items:center;gap:4px;flex-shrink:0;">
         <span title="Pending" style="width:9px;height:9px;border-radius:50%;background:#ffcc44;display:inline-block;box-shadow:0 0 5px #ffcc4466;flex-shrink:0;"></span>
-        <button class="soc-icon-btn" title="Resend request" onclick="resendConnectRequest('${esc(f.username)}')" style="color:var(--lcd-green);">${iResend}</button>
-        <button class="soc-icon-btn" title="Cancel request" onclick="cancelConnectRequest('${esc(f.username)}')" style="color:#ff6666;">${iCancel}</button>
+        <button class="soc-icon-btn" title="Resend request" onclick="resendConnectRequest('${jsq(f.username)}')" style="color:var(--lcd-green);">${iResend}</button>
+        <button class="soc-icon-btn" title="Cancel request" onclick="cancelConnectRequest('${jsq(f.username)}')" style="color:#ff6666;">${iCancel}</button>
       </div>
     </div>`).join('');
 }
@@ -19281,11 +19444,11 @@ function renderUserNotifList() {
     const entityDropActions = isEntityDrop && n.entityId ? `
       <div style="display:flex;gap:6px;margin-top:8px;">
         <button style="flex:1;padding:7px;font-family:Inter,sans-serif;font-size:12px;font-weight:700;background:rgba(68,221,136,.15);border:1px solid var(--lcd-green);color:var(--lcd-green);cursor:pointer;border-radius:3px;"
-          onclick="event.stopPropagation();approveEntityDropById('${esc(n.id||'')}',this)">
+          onclick="event.stopPropagation();approveEntityDropById('${jsq(n.id||'')}',this)">
           ✓ ALLOW
         </button>
         <button style="flex:1;padding:7px;font-family:Inter,sans-serif;font-size:12px;font-weight:700;background:rgba(255,50,50,.1);border:1px solid #ff4444;color:#ff4444;cursor:pointer;border-radius:3px;"
-          onclick="event.stopPropagation();denyEntityDrop('${esc(n.id||'')}',this)">
+          onclick="event.stopPropagation();denyEntityDrop('${jsq(n.id||'')}',this)">
           ✕ DENY
         </button>
       </div>` : '';
@@ -19294,11 +19457,11 @@ function renderUserNotifList() {
     const actions = isRequest && n.fromUser ? `
       <div style="display:flex;gap:6px;margin-top:8px;">
         <button class="soc-btn accept" style="font-size:12px;padding:5px 10px;"
-          onclick="event.stopPropagation();acceptConnectFromNotif('${esc(n.fromUser)}','${esc(n.id||'')}')">
+          onclick="event.stopPropagation();acceptConnectFromNotif('${jsq(n.fromUser)}','${jsq(n.id||'')}')">
           ✅ ACCEPT
         </button>
         <button class="soc-btn decline" style="font-size:12px;padding:5px 10px;"
-          onclick="event.stopPropagation();declineConnectFromNotif('${esc(n.fromUser)}','${esc(n.id||'')}')">
+          onclick="event.stopPropagation();declineConnectFromNotif('${jsq(n.fromUser)}','${jsq(n.id||'')}')">
           ✕ DECLINE
         </button>
       </div>` : '';
@@ -19530,7 +19693,7 @@ function renderChatSidebar() {
     return;
   }
   el.innerHTML = _convos.map(c => `
-    <div class="convo-item${_chatPanelUser === c.username ? ' active' : ''}" onclick="openChatConvo('${esc(c.username)}','${esc(c.displayName||c.username)}')">
+    <div class="convo-item${_chatPanelUser === c.username ? ' active' : ''}" onclick="openChatConvo('${jsq(c.username)}','${jsq(c.displayName||c.username)}')">
       ${convoAvatar(c, 34)}
       <div class="convo-info">
         <div class="convo-name">${esc(c.displayName || c.username)}</div>
@@ -19551,7 +19714,7 @@ function renderConvoList() {
   const html = !_convos.length
     ? '<div class="notif-empty">NO MESSAGES YET<br><br>GO TO CONNECTIONS<br>→ 💬 MESSAGES</div>'
     : _convos.map(c => `
-    <div class="convo-item" onclick="openMessenger('${esc(c.username)}','${esc(c.displayName||c.username)}');closeMsgPanel()">
+    <div class="convo-item" onclick="openMessenger('${jsq(c.username)}','${jsq(c.displayName||c.username)}');closeMsgPanel()">
       ${convoAvatar(c, 36)}
       <div class="convo-info" style="flex:1;min-width:0;">
         <div class="convo-name">${esc(c.displayName || c.username)}</div>
@@ -19696,7 +19859,7 @@ function cwRenderList() {
     return;
   }
   el.innerHTML = _convos.map(c => `
-    <div class="convo-item" onclick="cwOpenConvo('${esc(c.username)}','${esc(c.displayName||c.username)}')">
+    <div class="convo-item" onclick="cwOpenConvo('${jsq(c.username)}','${jsq(c.displayName||c.username)}')">
       ${convoAvatar(c, 36)}
       <div class="convo-info">
         <div class="convo-name">${esc(c.displayName||c.username)}</div>
@@ -19806,7 +19969,7 @@ function cmoRenderList() {
     return;
   }
   el.innerHTML = _convos.map(c => `
-    <div class="convo-item" style="padding:14px 16px;" onclick="cmoOpenConvo('${esc(c.username)}','${esc(c.displayName||c.username)}')">
+    <div class="convo-item" style="padding:14px 16px;" onclick="cmoOpenConvo('${jsq(c.username)}','${jsq(c.displayName||c.username)}')">
       ${convoAvatar(c, 42)}
       <div class="convo-info">
         <div class="convo-name" style="font-size:15px;">${esc(c.displayName||c.username)}</div>

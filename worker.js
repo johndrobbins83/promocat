@@ -1120,7 +1120,7 @@ export default {
         }
       }
 
-      return json({ ok: true, entities: eligible, debug: { uname, targetUsername, checked: list.keys.length, profiles: (targetData?.profiles||[]).length } }, 200, CORS);
+      return json({ ok: true, entities: eligible }, 200, CORS);
     }
 
     // POST /entity-fanout — approve and fan out a track to all entity members
@@ -1245,28 +1245,36 @@ export default {
     if (path === '/search-users' && request.method === 'GET') {
       const user = await getUser(request, env);
       if (!user) return json({ error: 'Unauthorised' }, 401, CORS);
+      // One handler for every search box. Some UIs read `users`, others `results`
+      // (a second, unreachable handler used to return `results`, so those UIs
+      // always showed nothing) — return both.
       const q = (url.searchParams.get('q') || '').toLowerCase().trim().replace(/^@/, '');
-      if (!q || q.length < 2) return json({ ok: true, users: [] }, 200, CORS);
-      // Search KV for users matching the query
+      if (!q || q.length < 2) return json({ ok: true, users: [], results: [] }, 200, CORS);
       const list = await env.PROMOCAT_KV.list({ prefix: 'user:' });
       const results = [];
       for (const k of list.keys) {
         const uname = k.name.replace('user:', '');
-        if (!uname.includes(q)) continue;
         if (uname === user.username.toLowerCase()) continue; // exclude self
         try {
           const raw = await env.PROMOCAT_KV.get(k.name);
           if (!raw) continue;
           const u = JSON.parse(raw);
+          const profile     = (u.profiles || [])[0] || {};
+          const displayName = u.preferences?.displayName || u.displayName || profile.name || '';
+          if (!uname.includes(q) && !displayName.toLowerCase().includes(q)) continue;
+          const photo = u.preferences?.userProfile?.photo || profile.photo || '';
           results.push({
-            username:    uname,
-            displayName: u.preferences?.displayName || u.displayName || '',
-            photo:       u.preferences?.userProfile?.photo || '',
+            username:     u.username || uname,
+            displayName,
+            name:         displayName || u.username || uname,
+            tagline:      profile.tagline || '',
+            photo,
+            profilePhoto: photo,
           });
-          if (results.length >= 8) break;
+          if (results.length >= 20) break;
         } catch(e) {}
       }
-      return json({ ok: true, users: results }, 200, CORS);
+      return json({ ok: true, users: results, results }, 200, CORS);
     }
 
     // ════════════════════════════════════════════════════════════════════════
@@ -1790,10 +1798,28 @@ export default {
         return json({ error: 'username and newPassword (6+ chars) required' }, 400, CORS);
       const userData = await loadUser(env, username.toLowerCase());
       if (!userData) return json({ error: 'User not found' }, 404, CORS);
-      // Hash new password
-      const enc = new TextEncoder();
-      const hashBuf = await crypto.subtle.digest('SHA-256', enc.encode(newPassword + username.toLowerCase()));
-      userData.passwordHash = Array.from(new Uint8Array(hashBuf)).map(b=>b.toString(16).padStart(2,'0')).join('');
+      // Same scheme /login checks (salt + pwHash). This used to write an unused
+      // `passwordHash` field, so resets silently never took effect.
+      userData.salt   = randomSalt();
+      userData.pwHash = await hashPassword(newPassword, userData.salt);
+      delete userData.passwordHash;
+      await saveUser(env, userData);
+      return json({ ok: true }, 200, CORS);
+    }
+
+    // POST /change-password { currentPassword, newPassword } — user changes own password
+    if (path === '/change-password' && request.method === 'POST') {
+      const user = await getUser(request, env);
+      if (!user) return json({ error: 'Unauthorised' }, 401, CORS);
+      const { currentPassword, newPassword } = await request.json().catch(() => ({}));
+      if (!currentPassword || !newPassword) return json({ error: 'Current and new password required' }, 400, CORS);
+      if (newPassword.length < 6) return json({ error: 'New password must be at least 6 characters' }, 400, CORS);
+      const userData = await loadUser(env, user.username);
+      if (!userData) return json({ error: 'User not found' }, 404, CORS);
+      if (await hashPassword(currentPassword, userData.salt) !== userData.pwHash)
+        return json({ error: 'Current password is incorrect' }, 403, CORS);
+      userData.salt   = randomSalt();
+      userData.pwHash = await hashPassword(newPassword, userData.salt);
       await saveUser(env, userData);
       return json({ ok: true }, 200, CORS);
     }
@@ -1869,24 +1895,28 @@ export default {
         name:      name || 'Shared Playlist',
         owner:     user.username,
         createdAt: Date.now(),
-        tracks:    tracks.map(t => ({
-          url:          t.url        || '',
-          title:        t.title      || 'Unknown',
-          artist:       t.artist     || '',
-          album:        t.album      || '',
-          year:         t.year       || '',
-          bpm:          t.bpm        || 0,
-          genre:        t.genre      || '',
-          artUrl:       t.artUrl     || '',
-          wavLink:      t.wavLink    || '',
-          mp3Link:      t.mp3Link    || '',
-          downloadable: !!t.downloadable,
-          permission:   t.permission || 'stream',
-          buyLink:      t.buyLink    || '',
-          waveform:     Array.isArray(t.waveform) ? t.waveform : [],
-        })),
+        tracks:    tracks.map(toShareTrack),
       };
       await env.PROMOCAT_KV.put('share:' + slug, JSON.stringify(payload), { expirationTtl: 60 * 60 * 24 * 365 }); // 1 year
+      return json({ ok: true, slug }, 200, CORS);
+    }
+
+    // PUT /share/:slug — update an existing share's name/tracks (owner only).
+    // Lets edited playlists keep the same public link instead of a frozen snapshot.
+    if (path.startsWith('/share/') && !path.endsWith('/skin') && request.method === 'PUT') {
+      const user = await getUser(request, env);
+      if (!user) return json({ error: 'Unauthorised' }, 401, CORS);
+      const slug = path.replace('/share/', '');
+      const raw  = await env.PROMOCAT_KV.get('share:' + slug);
+      if (!raw) return json({ error: 'Share not found' }, 404, CORS);
+      const data = JSON.parse(raw);
+      if (data.owner?.toLowerCase() !== user.username.toLowerCase()) return json({ error: 'Forbidden' }, 403, CORS);
+      const { name, tracks } = await request.json();
+      if (!Array.isArray(tracks) || !tracks.length) return json({ error: 'tracks required' }, 400, CORS);
+      data.name      = name || data.name || 'Shared Playlist';
+      data.tracks    = tracks.map(toShareTrack);
+      data.updatedAt = Date.now();
+      await env.PROMOCAT_KV.put('share:' + slug, JSON.stringify(data), { expirationTtl: 60 * 60 * 24 * 365 });
       return json({ ok: true, slug }, 200, CORS);
     }
 
@@ -2159,43 +2189,6 @@ audio.addEventListener('ended',()=>nextTrack());
     }
 
     // ════════════════════════════════════════════════════════════════════════
-    // GET /search-users?q=term  — search users by username or display name
-    // Auth required
-    // Returns: { ok, results: [{ username, name, tagline, profilePhoto }] }
-    // ════════════════════════════════════════════════════════════════════════
-    if (path === '/search-users' && request.method === 'GET') {
-      const user = await getUser(request, env);
-      if (!user) return json({ error: 'Unauthorised' }, 401, CORS);
-
-      const q = (url.searchParams.get('q') || '').toLowerCase().trim();
-      if (q.length < 2) return json({ ok: true, results: [] }, 200, CORS);
-
-      const list    = await env.PROMOCAT_KV.list({ prefix: 'user:' });
-      const results = [];
-      for (const k of list.keys) {
-        const raw = await env.PROMOCAT_KV.get(k.name);
-        if (!raw) continue;
-        const u = JSON.parse(raw);
-        if (u.username.toLowerCase() === user.username.toLowerCase()) continue; // exclude self
-        // Match on username or display name from first profile
-        const profile     = (u.profiles || [])[0] || {};
-        const displayName = profile.name || u.username;
-        const tagline     = profile.tagline || '';
-        if (u.username.toLowerCase().includes(q) || displayName.toLowerCase().includes(q)) {
-          results.push({
-            username:     u.username,
-            name:         displayName,
-            displayName,
-            tagline,
-            profilePhoto: profile.photo || '',
-          });
-        }
-        if (results.length >= 20) break;
-      }
-      return json({ ok: true, results }, 200, CORS);
-    }
-
-    // ════════════════════════════════════════════════════════════════════════
     // POST /request-access/:username  — send a connection request
     // Auth required
     // ════════════════════════════════════════════════════════════════════════
@@ -2339,10 +2332,8 @@ audio.addEventListener('ended',()=>nextTrack());
       const connRaw      = await env.PROMOCAT_KV.get(connCheckKey);
 
       if (!connRaw) {
-        // Debug: list all conn: keys to help diagnose
-        const allConns = await env.PROMOCAT_KV.list({ prefix: 'conn:' });
-        const keys = allConns.keys.map(k => k.name).join(', ');
-        return json({ error: 'Not connected — no connection record found', debug: { key: connCheckKey, allConnKeys: keys } }, 403, CORS);
+        // (Used to return every connection key in the database here — a privacy leak.)
+        return json({ error: 'You are not connected with @' + targetUsername + ' yet' }, 403, CORS);
       }
 
       const conn = JSON.parse(connRaw);
@@ -2584,6 +2575,7 @@ audio.addEventListener('ended',()=>nextTrack());
           promoPlaylists: userData.promoPlaylists || [],
           contacts:       userData.contacts       || [],
           inbox:          userData.inbox          || [],
+          serverTime:     Date.now(),
         }, 200, CORS);
       }
 
@@ -2593,7 +2585,7 @@ audio.addEventListener('ended',()=>nextTrack());
         // ── SAFETY GUARD: never overwrite existing tracks with empty array ──
         const existingTracks = userData.playlist || [];
         const incomingTracks = body.playlist || [];
-        if (existingTracks.length > 0 && incomingTracks.length === 0) {
+        if (existingTracks.length > 0 && incomingTracks.length === 0 && body.allowEmpty !== true) {
           // Client sent empty playlist but server has tracks — refuse the wipe
           console.error('BLOCKED empty playlist save for', user.username, '— server has', existingTracks.length, 'tracks');
           return json({ ok: true, blocked: true, reason: 'empty_playlist_guard' }, 200, CORS);
@@ -2632,9 +2624,21 @@ audio.addEventListener('ended',()=>nextTrack());
           }
           userData.contacts = merged;
         }
-        if (body.inbox !== undefined) userData.inbox = body.inbox;
+        if (Array.isArray(body.inbox)) {
+          // The client sends its whole inbox. Tracks dropped to this user AFTER the
+          // client last fetched (receivedAt > inboxSince) aren't in its copy yet —
+          // keep them instead of silently wiping them. Tracks the client has seen
+          // and removed stay removed.
+          const since    = Number(body.inboxSince) || 0;
+          const incoming = body.inbox;
+          const seenIds  = new Set(incoming.map(t => t && t.id).filter(Boolean));
+          const arrivedSince = since
+            ? (userData.inbox || []).filter(t => t && t.id && !seenIds.has(t.id) && (t.receivedAt || 0) > since)
+            : [];
+          userData.inbox = [...incoming, ...arrivedSince];
+        }
         await saveUser(env, userData);
-        return json({ ok: true }, 200, CORS);
+        return json({ ok: true, inbox: userData.inbox || [], serverTime: Date.now() }, 200, CORS);
       }
     }
 
@@ -2658,6 +2662,23 @@ audio.addEventListener('ended',()=>nextTrack());
       if (!user) return json({ error: 'Unauthorised' }, 401, CORS);
       await markNotificationsRead(env, user.username);
       return json({ ok: true }, 200, CORS);
+    }
+
+    // POST|PUT /mark-notification-read  { id } — mark ONE notification read.
+    // The frontend has always called this; it was missing, so read
+    // notifications kept coming back as unread on the next poll.
+    if (path === '/mark-notification-read' && (request.method === 'POST' || request.method === 'PUT')) {
+      const user = await getUser(request, env);
+      if (!user) return json({ error: 'Unauthorised' }, 401, CORS);
+      const { id } = await request.json().catch(() => ({}));
+      if (!id) return json({ error: 'id required' }, 400, CORS);
+      const notifs = await getNotifications(env, user.username);
+      const n = notifs.find(x => x.id === id);
+      if (n && !n.read) {
+        n.read = true;
+        await env.PROMOCAT_KV.put('notif:' + user.username.toLowerCase(), JSON.stringify(notifs));
+      }
+      return json({ ok: true, found: !!n }, 200, CORS);
     }
 
     if ((path === '/notifications' || path === '/my-notifications') &&
@@ -2928,6 +2949,26 @@ audio.addEventListener('ended',()=>nextTrack());
 // ════════════════════════════════════════════════════════════════════════════
 
 // Canonical connection key — always alphabetically ordered so A→B and B→A map to same key
+// Public fields of a track as stored in a share (no private metadata)
+function toShareTrack(t) {
+  return {
+    url:          t.url        || '',
+    title:        t.title      || 'Unknown',
+    artist:       t.artist     || '',
+    album:        t.album      || '',
+    year:         t.year       || '',
+    bpm:          t.bpm        || 0,
+    genre:        t.genre      || '',
+    artUrl:       t.artUrl     || '',
+    wavLink:      t.wavLink    || '',
+    mp3Link:      t.mp3Link    || '',
+    downloadable: !!t.downloadable,
+    permission:   t.permission || 'stream',
+    buyLink:      t.buyLink    || '',
+    waveform:     Array.isArray(t.waveform) ? t.waveform : [],
+  };
+}
+
 function connectionKey(a, b) {
   const [x, y] = [a.toLowerCase(), b.toLowerCase()].sort();
   return 'conn:' + x + ':' + y;
