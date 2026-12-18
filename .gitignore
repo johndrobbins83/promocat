@@ -1,0 +1,5 @@
+.wrangler/
+old/
+a SOLID BUILD/
+node_modules/
+.dev.vars

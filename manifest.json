@@ -1,0 +1,29 @@
+{
+  "name": "PromoCat \u2014 Purrfect Tunes",
+  "short_name": "PromoCat",
+  "description": "Private music sharing platform for DJs, producers and artists.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#030e06",
+  "theme_color": "#030e06",
+  "orientation": "any",
+  "icons": [
+    {
+      "src": "/favicon.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/favicon.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable any"
+    }
+  ],
+  "categories": [
+    "music",
+    "entertainment"
+  ],
+  "screenshots": []
+}

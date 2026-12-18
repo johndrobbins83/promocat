@@ -1,0 +1,3186 @@
+/**
+ * PromoCat API — Cloudflare Worker
+ * Phase 1: R2 audio upload support added
+ *
+ * SETUP INSTRUCTIONS:
+ * 1. Go to workers.cloudflare.com → Create Worker → paste this file
+ * 2. Name it "promocat-api"
+ * 3. Settings → Variables → KV Namespace Bindings → Add:
+ *      Variable name: PROMOCAT_KV
+ *      KV Namespace: (create one called "promocat")
+ * 4. Settings → Variables → R2 Bucket Bindings → Add:
+ *      Variable name: PROMOCAT_R2
+ *      R2 Bucket: (create one called "promocat-audio")
+ * 5. Settings → Variables → Environment Variables → Add:
+ *      INVITE_CODE  = (your secret invite code, e.g. "meowmeow2024")
+ *      JWT_SECRET   = (random string, e.g. "xk9zQp2rW8mT5vYn")
+ * 6. Deploy → Settings → Triggers → Add custom domain:
+ *      promocat-api.johnthepm.com
+ *
+ * STORAGE LIMITS (configurable below):
+ *   MAX_FILE_BYTES      — max size per upload  (default 500 MB)
+ *   MAX_USER_BYTES      — max total per user    (default 2 GB)
+ *   ALLOWED_MIME_TYPES  — accepted audio types
+ *
+ * ADMIN ENDPOINTS:
+ *   GET  /admin/users?secret=JWT_SECRET          — list all users
+ *   GET  /admin/storage?secret=JWT_SECRET        — storage usage per user
+ *   DELETE /admin/user/:username?secret=JWT_SECRET — remove a user + their files
+ */
+
+// ── Config ──────────────────────────────────────────────────────────────────
+const MAX_FILE_BYTES = 150 * 1024 * 1024; // 150MB absolute ceiling (Pro)
+
+// Per-role file size limits
+function getMaxFileBytes(role, username) {
+  if (username && username.toLowerCase() === 'johnadmin') return Infinity;
+  if (role === 'admin') return Infinity;
+  if (role === 'pro' || role === 'label') return 150 * 1024 * 1024; // 150 MB (pro / legacy label)
+  if (role === 'plus')  return  80 * 1024 * 1024; //  80 MB
+  return 50 * 1024 * 1024;                         //  50 MB (basic)
+}
+const MAX_USER_BYTES = 2  * 1024 * 1024 * 1024; // 2 GB — default (used as fallback)
+
+// Role-based storage limits
+function getStorageLimit(role, username) {
+  if (username && username.toLowerCase() === 'johnadmin') return Infinity;
+  if (role === 'admin') return Infinity;
+  if (role === 'pro' || role === 'label') return 1 * 1024 * 1024 * 1024; // 1 GB (pro / legacy label)
+  if (role === 'plus')  return 500 * 1024 * 1024;  // 500 MB
+  return 200 * 1024 * 1024;                         // 200 MB (basic)
+}
+
+function formatStorageLimit(role, username) {
+  const limit = getStorageLimit(role, username);
+  return limit === Infinity ? 'Unlimited' : formatBytes(limit);
+}
+
+const ALLOWED_MIME_TYPES = new Set([
+  'audio/mpeg',       // .mp3
+  'audio/mp3',
+  'audio/wav',        // .wav
+  'audio/x-wav',
+  'audio/wave',
+  'audio/flac',       // .flac
+  'audio/x-flac',
+  'audio/aiff',       // .aiff
+  'audio/x-aiff',
+  'audio/ogg',        // .ogg
+  'audio/mp4',        // .m4a / .mp4 audio
+  'audio/x-m4a',
+]);
+
+// ── CORS ─────────────────────────────────────────────────────────────────────
+function getCorsHeaders(request) {
+  const origin  = request.headers.get('Origin') || '';
+  const allowed = [
+    'https://thepromocat.com',
+    'https://www.thepromocat.com',
+  ];
+  // Allow any thepromocat.pages.dev preview URL
+  const allowedOrigin = allowed.includes(origin) || origin.endsWith('.thepromocat.pages.dev')
+    ? origin
+    : allowed[0];
+  return {
+    'Access-Control-Allow-Origin':  allowedOrigin,
+    'Access-Control-Allow-Methods': 'GET, POST, PUT, DELETE, OPTIONS',
+    'Access-Control-Allow-Headers': 'Content-Type, Authorization, X-File-Name, X-File-Size, X-File-Type',
+    'Vary': 'Origin',
+  };
+}
+
+const CORS_HEADERS = {
+  'Access-Control-Allow-Origin':  'https://thepromocat.com',
+  'Access-Control-Allow-Methods': 'GET, POST, PUT, DELETE, OPTIONS',
+  'Access-Control-Allow-Headers': 'Content-Type, Authorization, X-File-Name, X-File-Size, X-File-Type',
+};
+
+// ── Helpers ──────────────────────────────────────────────────────────────────
+
+function escHtml(s) {
+  return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+function json(data, status = 200, cors = CORS_HEADERS) {
+  return new Response(JSON.stringify(data), {
+    status,
+    headers: { 'Content-Type': 'application/json', ...cors },
+  });
+}
+
+function formatBytes(bytes) {
+  if (bytes < 1024)             return bytes + ' B';
+  if (bytes < 1024 * 1024)      return (bytes / 1024).toFixed(1) + ' KB';
+  if (bytes < 1024 ** 3)        return (bytes / 1024 / 1024).toFixed(1) + ' MB';
+  return (bytes / 1024 / 1024 / 1024).toFixed(2) + ' GB';
+}
+
+// ── JWT (HMAC-SHA256) ────────────────────────────────────────────────────────
+
+async function signToken(payload, secret) {
+  const header = btoa(JSON.stringify({ alg: 'HS256', typ: 'JWT' }));
+  const body   = btoa(JSON.stringify(payload));
+  const data   = header + '.' + body;
+  const key    = await crypto.subtle.importKey(
+    'raw', new TextEncoder().encode(secret),
+    { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']
+  );
+  const sig    = await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(data));
+  const sigB64 = btoa(String.fromCharCode(...new Uint8Array(sig)));
+  return data + '.' + sigB64;
+}
+
+async function verifyToken(token, secret) {
+  try {
+    const [header, body, sig] = token.split('.');
+    const data   = header + '.' + body;
+    const key    = await crypto.subtle.importKey(
+      'raw', new TextEncoder().encode(secret),
+      { name: 'HMAC', hash: 'SHA-256' }, false, ['verify']
+    );
+    const sigBuf = Uint8Array.from(atob(sig), c => c.charCodeAt(0));
+    const valid  = await crypto.subtle.verify('HMAC', key, sigBuf, new TextEncoder().encode(data));
+    if (!valid) return null;
+    const payload = JSON.parse(atob(body));
+    if (payload.exp && Date.now() > payload.exp) return null;
+    return payload;
+  } catch { return null; }
+}
+
+// ── Password hashing (SHA-256 + salt) ────────────────────────────────────────
+
+async function hashPassword(password, salt) {
+  const data = new TextEncoder().encode(salt + password);
+  const hash = await crypto.subtle.digest('SHA-256', data);
+  return btoa(String.fromCharCode(...new Uint8Array(hash)));
+}
+
+function randomSalt() {
+  return btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(16))));
+}
+
+function randomId() {
+  return crypto.randomUUID().replace(/-/g, '');
+}
+
+async function isAdminUser(user, env) {
+  if (!user) return false;
+  if (user.username.toLowerCase() === 'johnadmin') return true;
+  if (user.role === 'admin') return true;
+  // Fallback: check KV in case JWT role is stale
+  const userData = await loadUser(env, user.username);
+  return userData?.role === 'admin';
+}
+
+// ── Auth middleware ───────────────────────────────────────────────────────────
+
+async function getUser(request, env) {
+  const auth = request.headers.get('Authorization') || '';
+  if (!auth.startsWith('Bearer ')) return null;
+  const payload = await verifyToken(auth.slice(7), env.JWT_SECRET);
+  return payload || null; // { username, exp }
+}
+
+// ── User KV helpers ───────────────────────────────────────────────────────────
+
+async function loadUser(env, username) {
+  const raw = await env.PROMOCAT_KV.get('user:' + username.toLowerCase());
+  return raw ? JSON.parse(raw) : null;
+}
+
+async function saveUser(env, userData) {
+  await env.PROMOCAT_KV.put('user:' + userData.username.toLowerCase(), JSON.stringify(userData));
+}
+
+// ── Delete a user account and ALL their R2 files ──────────────────────────────
+async function deleteUserAndFiles(env, username) {
+  const u = username.toLowerCase();
+
+  // 1. Delete all R2 files — KV records are stored as "file:<username>/..."
+  const filePrefix = 'file:' + u + '/';
+  let cursor;
+  do {
+    const listed = await env.PROMOCAT_KV.list({ prefix: filePrefix, cursor });
+    for (const k of listed.keys) {
+      try {
+        const raw = await env.PROMOCAT_KV.get(k.name);
+        if (raw) {
+          const rec = JSON.parse(raw);
+          if (rec.key) await env.PROMOCAT_R2.delete(rec.key);
+        }
+        await env.PROMOCAT_KV.delete(k.name);
+      } catch(e) { /* keep going even if one fails */ }
+    }
+    cursor = listed.list_complete ? undefined : listed.cursor;
+  } while (cursor);
+
+  // 2. Delete storage counter, user record, notifications, pro code, scheduled deletes
+  await env.PROMOCAT_KV.delete('storage:' + u);
+  await env.PROMOCAT_KV.delete('user:'    + u);
+  await env.PROMOCAT_KV.delete('notif:'   + u);
+  await env.PROMOCAT_KV.delete('procode:' + u);
+
+  // 3. Remove this user from everyone else's following/contacts lists
+  const allUsers = await env.PROMOCAT_KV.list({ prefix: 'user:' });
+  for (const k of allUsers.keys) {
+    try {
+      const raw = await env.PROMOCAT_KV.get(k.name);
+      if (!raw) continue;
+      const userData = JSON.parse(raw);
+      let changed = false;
+      if (Array.isArray(userData.following)) {
+        const before = userData.following.length;
+        userData.following = userData.following.filter(f => f.username !== u);
+        if (userData.following.length !== before) changed = true;
+      }
+      if (Array.isArray(userData.contacts)) {
+        const before = userData.contacts.length;
+        userData.contacts = userData.contacts.filter(c => c.username !== u);
+        if (userData.contacts.length !== before) changed = true;
+      }
+      if (changed) await env.PROMOCAT_KV.put(k.name, JSON.stringify(userData));
+    } catch(e) { /* skip */ }
+  }
+}
+
+// ── Storage quota helpers ─────────────────────────────────────────────────────
+
+async function getUserStorageBytes(env, username) {
+  const raw = await env.PROMOCAT_KV.get('storage:' + username.toLowerCase());
+  return raw ? parseInt(raw, 10) : 0;
+}
+
+async function adjustUserStorage(env, username, delta) {
+  const current = await getUserStorageBytes(env, username);
+  const next    = Math.max(0, current + delta);
+  await env.PROMOCAT_KV.put('storage:' + username.toLowerCase(), String(next));
+  return next;
+}
+
+// ── Main handler ──────────────────────────────────────────────────────────────
+
+export default {
+  async fetch(request, env) {
+    const CORS = getCorsHeaders(request);
+
+    // CORS preflight
+    if (request.method === 'OPTIONS') {
+      return new Response(null, { headers: CORS });
+    }
+
+    const url  = new URL(request.url);
+    const path = url.pathname.replace(/\/$/, '');
+
+    // ════════════════════════════════════════════════════════════════════════
+    // POST /register
+    // Body: { username, password, inviteCode }
+    // ════════════════════════════════════════════════════════════════════════
+    if (path === '/register' && request.method === 'POST') {
+      const body = await request.json();
+      const { username, password } = body;
+      // Accept either field name; code is optional
+      const submittedCode = (body.promoCode || body.inviteCode || '').trim();
+
+      if (!username || !password)
+        return json({ error: 'Missing fields' }, 400, CORS);
+
+      // ── Promo code system (optional) ──
+      // If a code is provided, validate it and track usage.
+      // If no code is provided, registration proceeds normally.
+      let _inviteCreatedBy = null;
+
+      if (submittedCode) {
+        const codeLower = submittedCode.toLowerCase();
+        let codeValid = false;
+
+        if (codeLower === 'meowmeow') {
+          // Master admin code — always valid, no tracking needed
+          codeValid = true;
+          _inviteCreatedBy = 'admin';
+        } else {
+          // Check pro user codes: stored as procode:<username> = { code, owner, active }
+          const procodeList = await env.PROMOCAT_KV.list({ prefix: 'procode:' });
+          for (const k of procodeList.keys) {
+            const raw = await env.PROMOCAT_KV.get(k.name);
+            if (!raw) continue;
+            const pc = JSON.parse(raw);
+            if ((pc.code || '').toLowerCase() === codeLower && pc.active !== false) {
+              codeValid = true;
+              _inviteCreatedBy = pc.owner;
+              // Track usage count
+              pc.useCount = (pc.useCount || 0) + 1;
+              pc.lastUsed = Date.now();
+              await env.PROMOCAT_KV.put(k.name, JSON.stringify(pc));
+              break;
+            }
+          }
+        }
+
+        // Only reject if a code was entered but it's wrong
+        if (!codeValid)
+          return json({ error: 'Invalid promo code' }, 403, CORS);
+      }
+
+      if (username.length < 3 || username.length > 60 || !/^[a-zA-Z0-9_\-\.@+]+$/.test(username))
+        return json({ error: 'Username must be 3–60 chars (letters, numbers, @, ., _, -)' }, 400, CORS);
+
+      if (password.length < 6)
+        return json({ error: 'Password must be at least 6 characters' }, 400, CORS);
+
+      const userKey  = 'user:' + username.toLowerCase();
+      const existing = await env.PROMOCAT_KV.get(userKey);
+      if (existing) return json({ error: 'Username already taken' }, 409, CORS);
+
+      const salt     = randomSalt();
+      const pwHash   = await hashPassword(password, salt);
+      const userData = { username, salt, pwHash, createdAt: Date.now(), profiles: [],
+        invitedBy: _inviteCreatedBy || null };
+      await env.PROMOCAT_KV.put(userKey, JSON.stringify(userData));
+
+      // Notify johnadmin of new signup — write directly to KV (no helper dependency)
+      try {
+        const _adminNotifKey = 'notif:johnadmin';
+        const _existingRaw   = await env.PROMOCAT_KV.get(_adminNotifKey);
+        const _existing      = _existingRaw ? JSON.parse(_existingRaw) : [];
+        _existing.unshift({
+          id:        Math.random().toString(36).slice(2),
+          type:      'new_user',
+          from:      username,
+          title:     'New User Joined',
+          message:   '@' + username + ' just signed up' + (_inviteCreatedBy ? ' via @' + _inviteCreatedBy : ''),
+          newUser:   username,
+          usedCode:  submittedCode || null,
+          at:        Date.now(),
+          createdAt: Date.now(),
+          read:      false,
+        });
+        await env.PROMOCAT_KV.put(_adminNotifKey, JSON.stringify(_existing.slice(0, 100)));
+      } catch(e) {}
+
+      return json({ ok: true, message: 'Account created' }, 200, CORS);
+    }
+
+    // ════════════════════════════════════════════════════════════════════════
+    // POST /login
+    // Body: { username, password }
+    // ════════════════════════════════════════════════════════════════════════
+    if (path === '/login' && request.method === 'POST') {
+      const { username, password } = await request.json();
+      if (!username || !password) return json({ error: 'Missing credentials' }, 400, CORS);
+
+      const userData = await loadUser(env, username);
+      if (!userData)  return json({ error: 'Invalid username or password' }, 401, CORS);
+
+      const pwHash = await hashPassword(password, userData.salt);
+      if (pwHash !== userData.pwHash) return json({ error: 'Invalid username or password' }, 401, CORS);
+
+      // johnadmin is always the superadmin
+      const role = userData.username.toLowerCase() === 'johnadmin' ? 'admin' : (userData.role || 'user');
+
+      const token = await signToken(
+        { username: userData.username, role, exp: Date.now() + 30 * 24 * 60 * 60 * 1000 },
+        env.JWT_SECRET
+      );
+
+      return json({ ok: true, token, username: userData.username, role }, 200, CORS);
+    }
+
+    // ════════════════════════════════════════════════════════════════════════
+    // GET /verify
+    // ════════════════════════════════════════════════════════════════════════
+    if (path === '/verify' && request.method === 'GET') {
+      const user = await getUser(request, env);
+      if (!user) return json({ error: 'Invalid or expired token' }, 401, CORS);
+      // Always return admin for johnadmin
+      const role = user.username.toLowerCase() === 'johnadmin' ? 'admin' : (user.role || 'user');
+      return json({ ok: true, username: user.username, role }, 200, CORS);
+    }
+
+    // ════════════════════════════════════════════════════════════════════════
+    // GET /profiles  — get current user's profiles
+    // PUT /profiles  — save current user's profiles
+    // ════════════════════════════════════════════════════════════════════════
+    if (path === '/profiles') {
+      const user = await getUser(request, env);
+      if (!user) return json({ error: 'Unauthorised' }, 401, CORS);
+
+      const userData = await loadUser(env, user.username);
+      if (!userData)  return json({ error: 'User not found' }, 404, CORS);
+
+      if (request.method === 'GET') {
+        return json({ ok: true, profiles: userData.profiles || [] }, 200, CORS);
+      }
+
+      if (request.method === 'PUT') {
+        const { profiles } = await request.json();
+        if (!Array.isArray(profiles)) return json({ error: 'profiles must be an array' }, 400, CORS);
+        userData.profiles = profiles;
+        await saveUser(env, userData);
+        return json({ ok: true }, 200, CORS);
+      }
+    }
+
+    // ════════════════════════════════════════════════════════════════════════
+    // GET /vapid-public-key — return public VAPID key for client subscription
+    // ════════════════════════════════════════════════════════════════════════
+    if (path === '/vapid-public-key' && request.method === 'GET') {
+      const key = env.VAPID_PUBLIC_KEY || '';
+      return json({ ok: true, key }, 200, CORS);
+    }
+
+    // ════════════════════════════════════════════════════════════════════════
+    // POST /push-subscribe — save a push subscription for this user
+    // Body: { subscription }  (PushSubscription JSON)
+    // ════════════════════════════════════════════════════════════════════════
+    if (path === '/push-subscribe' && request.method === 'POST') {
+      const user = await getUser(request, env);
+      if (!user) return json({ error: 'Unauthorised' }, 401, CORS);
+      const { subscription } = await request.json();
+      if (!subscription?.endpoint) return json({ error: 'Invalid subscription' }, 400, CORS);
+      // Store subscription — one per user (latest device wins; could extend to array)
+      await env.PROMOCAT_KV.put('push:' + user.username.toLowerCase(), JSON.stringify(subscription));
+      return json({ ok: true }, 200, CORS);
+    }
+
+    // ════════════════════════════════════════════════════════════════════════
+    // DELETE /push-subscribe — remove push subscription (user unsubscribed)
+    // ════════════════════════════════════════════════════════════════════════
+    if (path === '/push-subscribe' && request.method === 'DELETE') {
+      const user = await getUser(request, env);
+      if (!user) return json({ error: 'Unauthorised' }, 401, CORS);
+      await env.PROMOCAT_KV.delete('push:' + user.username.toLowerCase());
+      return json({ ok: true }, 200, CORS);
+    }
+
+
+    // ════════════════════════════════════════════════════════════════════════
+    if (path === '/preferences') {
+      const user = await getUser(request, env);
+      if (!user) return json({ error: 'Unauthorised' }, 401, CORS);
+      const userData = await loadUser(env, user.username);
+      if (!userData) return json({ error: 'User not found' }, 404, CORS);
+
+      if (request.method === 'GET') {
+        return json({ ok: true, preferences: userData.preferences || {} }, 200, CORS);
+      }
+      if (request.method === 'PUT') {
+        const body = await request.json();
+        userData.preferences = { ...(userData.preferences || {}), ...body };
+        await saveUser(env, userData);
+        return json({ ok: true, preferences: userData.preferences }, 200, CORS);
+      }
+    }
+
+    // ════════════════════════════════════════════════════════════════════════
+    // GET /public-profiles — all profiles from all users (no auth needed)
+    // ════════════════════════════════════════════════════════════════════════
+    // ════════════════════════════════════════════════════════════════════════
+    // GET /user-profile/:username  — fetch a user's public profile (auth required)
+    // ════════════════════════════════════════════════════════════════════════
+    if (path.startsWith('/user-profile/') && request.method === 'GET') {
+      const viewer = await getUser(request, env);
+      if (!viewer) return json({ error: 'Unauthorised' }, 401, CORS);
+      const targetUsername = path.replace('/user-profile/', '').toLowerCase();
+      const userData = await loadUser(env, targetUsername);
+      if (!userData) return json({ error: 'User not found' }, 404, CORS);
+      // Return safe public fields only
+      return json({
+        ok:         true,
+        username:   userData.username,
+        profiles:   userData.profiles || [],
+        role:       userData.role || 'user',
+        joinedAt:   userData.createdAt || null,
+        trackCount: Array.isArray(userData.playlist) ? userData.playlist.length : 0,
+      }, 200, CORS);
+    }
+
+    if (path === '/public-profiles' && request.method === 'GET') {
+      const list = await env.PROMOCAT_KV.list({ prefix: 'user:' });
+      const allProfiles = [];
+      for (const key of list.keys) {
+        const raw = await env.PROMOCAT_KV.get(key.name);
+        if (raw) {
+          const userData = JSON.parse(raw);
+          (userData.profiles || []).forEach(p => {
+            allProfiles.push({ ...p, _owner: userData.username });
+          });
+        }
+      }
+      return json({ ok: true, profiles: allProfiles }, 200, CORS);
+    }
+
+    // ════════════════════════════════════════════════════════════════════════
+    // POST /upload
+    // Headers: Authorization: Bearer <token>
+    //          X-File-Name: filename.mp3
+    //          X-File-Size: 12345678   (bytes, for pre-flight quota check)
+    //          X-File-Type: audio/mpeg
+    //          Content-Type: application/octet-stream (raw body = file bytes)
+    //
+    // Returns: { ok, key, url, filename, mimeType, size, uploadedAt }
+    // ════════════════════════════════════════════════════════════════════════
+    if (path === '/upload' && request.method === 'POST') {
+      const user = await getUser(request, env);
+      if (!user) return json({ error: 'Unauthorised' }, 401, CORS);
+
+      // ── Validate headers ──
+      const fileName = request.headers.get('X-File-Name') || 'audio';
+      const fileSize = parseInt(request.headers.get('X-File-Size') || '0', 10);
+      const fileType = (request.headers.get('X-File-Type') || '').toLowerCase();
+
+      if (!ALLOWED_MIME_TYPES.has(fileType))
+        return json({ error: `File type not allowed: ${fileType}. Accepted: MP3, WAV, FLAC, AIFF, OGG, M4A` }, 415, CORS);
+
+      // ── Check user quota (role-based) ──
+      const userData2 = await loadUser(env, user.username);
+      const userRole2 = userData2?.role || user.role || 'user';
+      const maxFileBytes = getMaxFileBytes(userRole2, user.username);
+
+      if (fileSize > maxFileBytes)
+        return json({ error: `File too large: ${formatBytes(fileSize)}. Your ${userRole2} plan allows up to ${formatBytes(maxFileBytes)} per file.` }, 413, CORS);
+
+      const storageLimit = getStorageLimit(userRole2, user.username);
+      const currentUsage = await getUserStorageBytes(env, user.username);
+      if (storageLimit !== Infinity && currentUsage + fileSize > storageLimit)
+        return json({
+          error: `Storage quota exceeded. Used: ${formatBytes(currentUsage)}, Limit: ${formatStorageLimit(userRole2, user.username)}`,
+          used: currentUsage,
+          limit: storageLimit,
+        }, 413);
+
+      // ── Stream body to R2 ──
+      // Key format: <username>/<uuid>/<sanitised-filename>
+      const safeFileName = fileName.replace(/[^a-zA-Z0-9._-]/g, '_');
+      const key = `${user.username.toLowerCase()}/${randomId()}/${safeFileName}`;
+
+      try {
+        await env.PROMOCAT_R2.put(key, request.body, {
+          httpMetadata: {
+            contentType: fileType,
+            contentDisposition: `inline; filename="${safeFileName}"`,
+          },
+          customMetadata: {
+            owner:      user.username,
+            uploadedAt: String(Date.now()),
+            originalName: fileName,
+          },
+        });
+      } catch (err) {
+        return json({ error: 'Upload to storage failed: ' + err.message }, 500, CORS);
+      }
+
+      // ── Update quota ──
+      const newUsage = await adjustUserStorage(env, user.username, fileSize);
+
+      // ── Store file record in KV so we can list/delete later ──
+      const fileRecord = {
+        key,
+        filename:   fileName,
+        mimeType:   fileType,
+        size:       fileSize,
+        owner:      user.username,
+        uploadedAt: Date.now(),
+      };
+      await env.PROMOCAT_KV.put('file:' + key, JSON.stringify(fileRecord));
+
+      // ── Build the audio URL (served via GET /audio/:key) ──
+      const audioUrl = url.origin + '/audio/' + key;
+
+      return json({
+        ok:         true,
+        key,
+        url:        audioUrl,
+        filename:   fileName,
+        mimeType:   fileType,
+        size:       fileSize,
+        used:       newUsage,
+        limit:      storageLimit === Infinity ? -1 : storageLimit,
+        uploadedAt: fileRecord.uploadedAt,
+      }, 200, CORS);
+    }
+
+    // ════════════════════════════════════════════════════════════════════════
+    // ════════════════════════════════════════════════════════════════════════
+    // POST /upload-avatar — store profile photo in R2, return public URL
+    // GET  /avatar/:username — serve avatar from R2 (public)
+    // ════════════════════════════════════════════════════════════════════════
+    if (path === '/upload-avatar' && request.method === 'POST') {
+      const user = await getUser(request, env);
+      if (!user) return json({ error: 'Unauthorised' }, 401, CORS);
+      const fileType = (request.headers.get('X-File-Type') || 'image/jpeg').toLowerCase();
+      const allowed  = new Set(['image/jpeg','image/jpg','image/png','image/webp','image/gif']);
+      if (!allowed.has(fileType)) return json({ error: 'Only JPEG, PNG, WebP or GIF allowed' }, 415, CORS);
+      const key = 'avatars/' + user.username.toLowerCase() + '/avatar';
+      try {
+        await env.PROMOCAT_R2.put(key, request.body, { httpMetadata: { contentType: fileType } });
+      } catch(err) {
+        return json({ error: 'Upload failed: ' + err.message }, 500, CORS);
+      }
+      const avatarUrl = url.origin + '/avatar/' + user.username.toLowerCase();
+      // Save into preferences so it syncs to all devices
+      const userData = await loadUser(env, user.username);
+      if (userData) {
+        userData.preferences = { ...(userData.preferences || {}),
+          userProfile: { ...(userData.preferences?.userProfile || {}), photo: avatarUrl }
+        };
+        await saveUser(env, userData);
+      }
+      return json({ ok: true, url: avatarUrl }, 200, CORS);
+    }
+
+    // POST /upload-track-art — store track artwork in R2, return public URL
+    if (path === '/upload-track-art' && request.method === 'POST') {
+      const user = await getUser(request, env);
+      if (!user) return json({ error: 'Unauthorised' }, 401, CORS);
+      const fileType = (request.headers.get('X-File-Type') || 'image/jpeg').toLowerCase();
+      const allowed  = new Set(['image/jpeg','image/jpg','image/png','image/webp','image/gif']);
+      if (!allowed.has(fileType)) return json({ error: 'Only JPEG, PNG, WebP or GIF allowed' }, 415, CORS);
+      const ext = fileType === 'image/png' ? 'png' : fileType === 'image/webp' ? 'webp' : 'jpg';
+      const key = 'track-art/' + user.username.toLowerCase() + '/' + randomId() + '.' + ext;
+      try {
+        await env.PROMOCAT_R2.put(key, request.body, { httpMetadata: { contentType: fileType } });
+      } catch(err) {
+        return json({ error: 'Upload failed: ' + err.message }, 500, CORS);
+      }
+      const artUrl = url.origin + '/track-art/' + key;
+      return json({ ok: true, url: artUrl }, 200, CORS);
+    }
+
+    // GET /track-art/track-art/:username/:filename — serve track artwork from R2
+    if (path.startsWith('/track-art/') && request.method === 'GET') {
+      const key = path.replace('/track-art/', '');
+      const obj = await env.PROMOCAT_R2.get(key);
+      if (!obj) return json({ error: 'Not found' }, 404, CORS);
+      return new Response(obj.body, {
+        headers: { 'Content-Type': obj.httpMetadata?.contentType || 'image/jpeg', 'Cache-Control': 'public, max-age=31536000', ...CORS }
+      });
+    }
+
+    // POST /upload-gallery-photo — upload a gallery photo with a unique key
+    if (path === '/upload-gallery-photo' && request.method === 'POST') {
+      const user = await getUser(request, env);
+      if (!user) return json({ error: 'Unauthorised' }, 401, CORS);
+      const fileType = (request.headers.get('X-File-Type') || 'image/jpeg').toLowerCase();
+      const allowed  = new Set(['image/jpeg','image/jpg','image/png','image/webp','image/gif']);
+      if (!allowed.has(fileType)) return json({ error: 'Only JPEG, PNG, WebP or GIF allowed' }, 415, CORS);
+      if (fileType.startsWith('image/') && false) {} // type check done above
+      // Unique key per photo — timestamp + random
+      const ext = fileType === 'image/png' ? 'png' : fileType === 'image/webp' ? 'webp' : 'jpg';
+      const key = 'avatars/' + user.username.toLowerCase() + '/gallery/' + Date.now() + '_' + randomId() + '.' + ext;
+      try {
+        await env.PROMOCAT_R2.put(key, request.body, { httpMetadata: { contentType: fileType } });
+      } catch(err) {
+        return json({ error: 'Upload failed: ' + err.message }, 500, CORS);
+      }
+      const photoUrl = url.origin + '/gallery-photo/' + key;
+      return json({ ok: true, url: photoUrl }, 200, CORS);
+    }
+
+    // GET /gallery-photo/avatars/:username/gallery/:filename — serve gallery photo
+    if (path.startsWith('/gallery-photo/') && request.method === 'GET') {
+      const key = path.replace('/gallery-photo/', '');
+      const obj = await env.PROMOCAT_R2.get(key);
+      if (!obj) return json({ error: 'Not found' }, 404, CORS);
+      return new Response(obj.body, {
+        headers: { 'Content-Type': obj.httpMetadata?.contentType || 'image/jpeg', 'Cache-Control': 'public, max-age=31536000', ...CORS }
+      });
+    }
+
+    if (path.startsWith('/avatar/') && request.method === 'GET') {
+      const username = path.replace('/avatar/', '').toLowerCase();
+      const obj = await env.PROMOCAT_R2.get('avatars/' + username + '/avatar');
+      if (!obj) return new Response('Not found', { status: 404, headers: CORS });
+      const headers = new Headers(CORS);
+      headers.set('Content-Type', obj.httpMetadata?.contentType || 'image/jpeg');
+      headers.set('Cache-Control', 'public, max-age=3600');
+      return new Response(obj.body, { headers });
+    }
+
+    // ════════════════════════════════════════════════════════════════════════
+    // GET /audio/*  — serve audio from R2 with range request support
+    //
+    // No auth required — URLs are unguessable UUIDs.
+    // Add auth here later if you need private/permissioned streams.
+    // ════════════════════════════════════════════════════════════════════════
+    if (path.startsWith('/audio/') && request.method === 'GET') {
+      const key      = path.slice('/audio/'.length);
+      if (!key) return json({ error: 'Missing key' }, 400, CORS);
+      const isDownload = url.searchParams.get('download') === '1';
+
+      const object = await env.PROMOCAT_R2.get(key, {
+        range: request.headers.get('Range') ? request.headers : undefined,
+      });
+
+      if (!object) return json({ error: 'File not found' }, 404, CORS);
+
+      const headers = new Headers({
+        'Content-Type':  object.httpMetadata?.contentType || 'audio/mpeg',
+        'Accept-Ranges': 'bytes',
+        'Cache-Control': 'private, max-age=3600',
+        ...CORS,
+      });
+
+      if (isDownload) {
+        // Extract filename from key (e.g. file:john/abc123_mysong.mp3 → mysong.mp3)
+        const filename = key.split('/').pop() || 'track';
+        headers.set('Content-Disposition', `attachment; filename="${filename}"`);
+      }
+
+      if (object.range) {
+        const { offset, length } = object.range;
+        const total = object.size;
+        headers.set('Content-Range',  `bytes ${offset}-${offset + length - 1}/${total}`);
+        headers.set('Content-Length', String(length));
+        return new Response(object.body, { status: 206, headers });
+      }
+
+      headers.set('Content-Length', String(object.size));
+      return new Response(object.body, { status: 200, headers });
+    }
+
+    // ════════════════════════════════════════════════════════════════════════
+    // DELETE /audio/*  — delete a file from R2 (owner only)
+    // Header: Authorization: Bearer <token>
+    // ════════════════════════════════════════════════════════════════════════
+    if (path.startsWith('/audio/') && request.method === 'DELETE') {
+      const user = await getUser(request, env);
+      if (!user) return json({ error: 'Unauthorised' }, 401, CORS);
+
+      const key    = path.slice('/audio/'.length);
+      const recRaw = await env.PROMOCAT_KV.get('file:' + key);
+      if (!recRaw) return json({ error: 'File not found' }, 404, CORS);
+
+      const record = JSON.parse(recRaw);
+      if (record.owner.toLowerCase() !== user.username.toLowerCase())
+        return json({ error: 'Forbidden — you do not own this file' }, 403, CORS);
+
+      await env.PROMOCAT_R2.delete(key);
+      await env.PROMOCAT_KV.delete('file:' + key);
+      await adjustUserStorage(env, user.username, -record.size);
+
+      return json({ ok: true, freed: record.size }, 200, CORS);
+    }
+
+    // ════════════════════════════════════════════════════════════════════════
+    // POST /admin-remove-track — remove a track URL from ALL users' promo playlists
+    // Called when owner permanently deletes a track
+    // Body: { url, title }
+    // ════════════════════════════════════════════════════════════════════════
+    if (path === '/admin-remove-track' && request.method === 'POST') {
+      const user = await getUser(request, env);
+      if (!user) return json({ error: 'Unauthorised' }, 401, CORS);
+      const { url: trackUrl, title } = await request.json();
+      if (!trackUrl) return json({ error: 'url required' }, 400, CORS);
+
+      // Scan all users and remove this track from their promoPlaylists
+      const allUsers = await env.PROMOCAT_KV.list({ prefix: 'user:' });
+      let purged = 0;
+      for (const k of allUsers.keys) {
+        try {
+          const raw = await env.PROMOCAT_KV.get(k.name);
+          if (!raw) continue;
+          const userData = JSON.parse(raw);
+          if (!Array.isArray(userData.promoPlaylists)) continue;
+          const before = userData.promoPlaylists.length;
+          userData.promoPlaylists = userData.promoPlaylists.map(pl => ({
+            ...pl,
+            tracks: (pl.tracks || []).filter(t => t.url !== trackUrl)
+          }));
+          const after = userData.promoPlaylists.reduce((s, pl) => s + (pl.tracks||[]).length, 0);
+          if (after < before) {
+            await env.PROMOCAT_KV.put(k.name, JSON.stringify(userData));
+            purged++;
+          }
+        } catch(e) { /* skip bad records */ }
+      }
+      return json({ ok: true, purged }, 200, CORS);
+    }
+
+    // ════════════════════════════════════════════════════════════════════════
+    // POST /schedule-delete — schedule a file for deletion after N days
+    // Body: { url, title, deleteAt (timestamp ms) }
+    // ════════════════════════════════════════════════════════════════════════
+    if (path === '/schedule-delete' && request.method === 'POST') {
+      const user = await getUser(request, env);
+      if (!user) return json({ error: 'Unauthorised' }, 401, CORS);
+      const { url: trackUrl, title, deleteAt } = await request.json();
+      if (!trackUrl || !deleteAt) return json({ error: 'url and deleteAt required' }, 400, CORS);
+
+      // Store scheduled deletion record
+      const record = {
+        url: trackUrl,
+        title,
+        owner: user.username,
+        scheduledAt: Date.now(),
+        deleteAt,
+      };
+      // Key by owner+url hash for easy lookup
+      const key = 'scheduled-delete:' + user.username + ':' + btoa(trackUrl).replace(/[^a-zA-Z0-9]/g, '').slice(0, 32);
+      await env.PROMOCAT_KV.put(key, JSON.stringify(record), {
+        expiration: Math.floor(deleteAt / 1000) + 86400 // expire KV record 1 day after scheduled delete
+      });
+      return json({ ok: true, deleteAt }, 200, CORS);
+    }
+
+    // ════════════════════════════════════════════════════════════════════════
+    // ════════════════════════════════════════════════════════════════════════
+    // POST /recalc-storage  — recalculate storage from actual file: KV records
+    // Fixes inflated counts from orphaned/undeleted file records
+    // ════════════════════════════════════════════════════════════════════════
+    if (path === '/recalc-storage' && request.method === 'POST') {
+      const user = await getUser(request, env);
+      if (!user) return json({ error: 'Unauthorised' }, 401, CORS);
+      const uname = user.username.toLowerCase();
+      // Sum all file: records for this user
+      const prefix = 'file:' + uname + '/';
+      let cursor2, total = 0, count = 0;
+      do {
+        const listed = await env.PROMOCAT_KV.list({ prefix, cursor: cursor2 });
+        for (const k of listed.keys) {
+          try {
+            const raw = await env.PROMOCAT_KV.get(k.name);
+            if (raw) { const rec = JSON.parse(raw); total += rec.size || 0; count++; }
+          } catch(e) {}
+        }
+        cursor2 = listed.list_complete ? undefined : listed.cursor;
+      } while (cursor2);
+      // Write corrected value
+      await env.PROMOCAT_KV.put('storage:' + uname, String(total));
+      return json({ ok: true, recalculated: total, files: count, formatted: formatBytes(total) }, 200, CORS);
+    }
+
+    // GET /storage  — current user's storage usage
+    // Header: Authorization: Bearer <token>
+    // ════════════════════════════════════════════════════════════════════════
+    if (path === '/storage' && request.method === 'GET') {
+      const user = await getUser(request, env);
+      if (!user) return json({ error: 'Unauthorised' }, 401, CORS);
+
+      const used  = await getUserStorageBytes(env, user.username);
+      const uData = await loadUser(env, user.username);
+      const uRole = uData?.role || user.role || 'user';
+      const lim   = getStorageLimit(uRole, user.username);
+      return json({
+        ok:    true,
+        used,
+        limit: lim === Infinity ? -1 : lim,
+        usedFormatted:  formatBytes(used),
+        limitFormatted: formatStorageLimit(uRole, user.username),
+        pct: lim === Infinity ? 0 : Math.round((used / lim) * 100),
+      }, 200, CORS);
+    }
+
+    // ════════════════════════════════════════════════════════════════════════
+    // GET /label-staff — get staff list for a label account
+    // POST /label-staff — add/remove staff member
+    // ════════════════════════════════════════════════════════════════════════
+    if (path === '/label-staff' && request.method === 'GET') {
+      const user = await getUser(request, env);
+      if (!user) return json({ error: 'Unauthorised' }, 401, CORS);
+      const userData = await loadUser(env, user.username);
+      if (!userData) return json({ error: 'User not found' }, 404, CORS);
+      if (userData.role !== 'label' && userData.role !== 'admin')
+        return json({ error: 'Label accounts only' }, 403, CORS);
+      return json({ ok: true, staff: userData.labelStaff || [] }, 200, CORS);
+    }
+
+    if (path === '/label-staff' && request.method === 'POST') {
+      const user = await getUser(request, env);
+      if (!user) return json({ error: 'Unauthorised' }, 401, CORS);
+      const userData = await loadUser(env, user.username);
+      if (!userData) return json({ error: 'User not found' }, 404, CORS);
+      if (userData.role !== 'label' && userData.role !== 'admin')
+        return json({ error: 'Label accounts only' }, 403, CORS);
+      const { staffUsername, action } = await request.json();
+      if (!staffUsername) return json({ error: 'staffUsername required' }, 400, CORS);
+      const sName = staffUsername.toLowerCase().replace(/^@/, '');
+      // Verify user exists
+      const staffData = await loadUser(env, sName);
+      if (!staffData) return json({ error: 'User not found: ' + sName }, 404, CORS);
+      if (!Array.isArray(userData.labelStaff)) userData.labelStaff = [];
+      if (action === 'remove') {
+        userData.labelStaff = userData.labelStaff.filter(u => u.toLowerCase() !== sName);
+      } else {
+        if (!userData.labelStaff.map(u => u.toLowerCase()).includes(sName)) {
+          userData.labelStaff.push(sName);
+        }
+      }
+      await saveUser(env, userData);
+      // Notify the staff member
+      if (action !== 'remove') {
+        try {
+          await addNotification(env, sName, {
+            type:    'label_staff',
+            from:    user.username,
+            title:   'Added to Label',
+            message: `@${user.username} added you to their label staff`,
+          });
+        } catch(e) {}
+      }
+      return json({ ok: true, staff: userData.labelStaff }, 200, CORS);
+    }
+
+    // ════════════════════════════════════════════════════════════════════════
+    // ARTIST / LABEL ENTITY SYSTEM
+    // ════════════════════════════════════════════════════════════════════════
+
+    // GET /my-entities — list all entities current user owns or is a member of
+    if (path === '/my-entities' && request.method === 'GET') {
+      const user = await getUser(request, env);
+      if (!user) return json({ error: 'Unauthorised' }, 401, CORS);
+      const uname = user.username.toLowerCase();
+      const list = await env.PROMOCAT_KV.list({ prefix: 'entity:' });
+      const entities = [];
+      for (const k of list.keys) {
+        try {
+          const raw = await env.PROMOCAT_KV.get(k.name);
+          if (!raw) continue;
+          const e = JSON.parse(raw);
+          const isAdmin  = (e.admins  || []).map(u => u.toLowerCase()).includes(uname)
+                        || (e.createdBy || '').toLowerCase() === uname;
+          const isMember = (e.members || []).map(u => u.toLowerCase()).includes(uname);
+          if (isAdmin || isMember) entities.push({ ...e, isAdmin, isMember });
+        } catch(err) {}
+      }
+      return json({ ok: true, entities }, 200, CORS);
+    }
+
+    // POST /entity — create a new artist or label entity
+    if (path === '/entity' && request.method === 'POST') {
+      const user = await getUser(request, env);
+      if (!user) return json({ error: 'Unauthorised' }, 401, CORS);
+      const uname = user.username.toLowerCase();
+      const { type, name } = await request.json(); // type: 'artist' | 'label'
+      if (!type || !name) return json({ error: 'type and name required' }, 400, CORS);
+      if (type !== 'artist' && type !== 'label') return json({ error: 'type must be artist or label' }, 400, CORS);
+
+      // Check tier limits
+      const userData = await loadUser(env, uname);
+      const role = userData?.role || 'user';
+      const list = await env.PROMOCAT_KV.list({ prefix: 'entity:' });
+      let artistCount = 0, labelCount = 0;
+      for (const k of list.keys) {
+        try {
+          const raw = await env.PROMOCAT_KV.get(k.name);
+          if (!raw) continue;
+          const e = JSON.parse(raw);
+          if ((e.admins || []).map(u => u.toLowerCase()).includes(uname)
+              || (e.createdBy || '').toLowerCase() === uname) {
+            if (e.type === 'artist') artistCount++;
+            if (e.type === 'label')  labelCount++;
+          }
+        } catch(err) {}
+      }
+      const artistLimit = role === 'pro' || role === 'admin' ? Infinity : role === 'plus' ? 2 : 1;
+      const labelLimit  = role === 'pro' || role === 'admin' ? 3 : role === 'plus' ? 1 : 0;
+      if (type === 'artist' && artistCount >= artistLimit)
+        return json({ error: `Your plan allows ${artistLimit === Infinity ? 'unlimited' : artistLimit} artist profile(s)` }, 403, CORS);
+      if (type === 'label' && labelLimit === 0)
+        return json({ error: 'Label profiles require Plus or Pro' }, 403, CORS);
+      if (type === 'label' && labelCount >= labelLimit)
+        return json({ error: `Your plan allows ${labelLimit} label(s)` }, 403, CORS);
+
+      // Check name uniqueness
+      const entityId = type + ':' + name.toLowerCase().replace(/[^a-z0-9_\-]/g, '');
+      const existing = await env.PROMOCAT_KV.get('entity:' + entityId);
+      if (existing) return json({ error: 'That name is already taken' }, 409, CORS);
+
+      const entity = {
+        id:        entityId,
+        type,
+        name:      name.trim(),
+        admins:    [uname],
+        members:   [uname],
+        bio:       '',
+        photo:     '',
+        createdBy: uname,
+        createdAt: Date.now(),
+      };
+      await env.PROMOCAT_KV.put('entity:' + entityId, JSON.stringify(entity));
+      return json({ ok: true, entity }, 200, CORS);
+    }
+
+    // GET /entity/:id — fetch entity profile
+    if (path.startsWith('/entity/') && request.method === 'GET' && !path.includes('/member')) {
+      const entityId = path.replace('/entity/', '');
+      const raw = await env.PROMOCAT_KV.get('entity:' + entityId);
+      if (!raw) return json({ error: 'Entity not found' }, 404, CORS);
+      return json({ ok: true, entity: JSON.parse(raw) }, 200, CORS);
+    }
+
+    // PUT /entity/:id/profile — update entity profile fields (admin/manager only)
+    if (path.startsWith('/entity/') && path.endsWith('/profile') && request.method === 'PUT') {
+      const user = await getUser(request, env);
+      if (!user) return json({ error: 'Unauthorised' }, 401, CORS);
+      const entityId = path.replace('/entity/', '').replace('/profile', '');
+      const raw = await env.PROMOCAT_KV.get('entity:' + entityId);
+      if (!raw) return json({ error: 'Entity not found' }, 404, CORS);
+      const entity = JSON.parse(raw);
+      const uname  = user.username.toLowerCase();
+      const roles   = entity.memberRoles || {};
+      const isAdmin = (entity.admins || []).map(u=>u.toLowerCase()).includes(uname)
+                   || uname === (entity.createdBy||'').toLowerCase();
+      const role    = isAdmin ? 'admin' : (roles[uname] || null);
+      if (!role || role === 'staff') return json({ error: 'Admin or manager only' }, 403, CORS);
+      const updates = await request.json();
+      const allowed = ['photo','banner','tagline','location','bio','founded','links','contact'];
+      for (const key of allowed) {
+        if (updates[key] !== undefined) entity[key] = updates[key];
+      }
+      await env.PROMOCAT_KV.put('entity:' + entityId, JSON.stringify(entity));
+      return json({ ok: true, entity }, 200, CORS);
+    }
+
+    // POST /entity/:id/member — add or remove a member (admin only)
+    if (path.startsWith('/entity/') && path.endsWith('/member') && request.method === 'POST') {
+      const user = await getUser(request, env);
+      if (!user) return json({ error: 'Unauthorised' }, 401, CORS);
+      const entityId = path.replace('/entity/', '').replace('/member', '');
+      const raw = await env.PROMOCAT_KV.get('entity:' + entityId);
+      if (!raw) return json({ error: 'Entity not found' }, 404, CORS);
+      const entity = JSON.parse(raw);
+      const uname  = user.username.toLowerCase();
+      if (!(entity.admins || []).map(u => u.toLowerCase()).includes(uname))
+        return json({ error: 'Admin only' }, 403, CORS);
+      const body = await request.json();
+      const { memberUsername, action, role: memberRole } = body;
+      const mname = memberUsername?.toLowerCase()?.replace(/^@/, '');
+      if (!mname) return json({ error: 'memberUsername required' }, 400, CORS);
+      const memberData = await loadUser(env, mname);
+      if (!memberData) return json({ error: 'User not found: ' + mname }, 404, CORS);
+      if (!entity.memberRoles) entity.memberRoles = {};
+
+      if (action === 'remove') {
+        entity.members = (entity.members || []).filter(u => u.toLowerCase() !== mname);
+        entity.admins  = (entity.admins  || []).filter(u => u.toLowerCase() !== mname);
+        delete entity.memberRoles[mname];
+      } else {
+        if (!entity.members) entity.members = [];
+        if (!entity.members.map(u => u.toLowerCase()).includes(mname)) entity.members.push(mname);
+        // Store role (admin, manager, staff)
+        const assignedRole = memberRole || 'staff';
+        entity.memberRoles[mname] = assignedRole;
+        if (assignedRole === 'admin' && !entity.admins.map(u => u.toLowerCase()).includes(mname)) {
+          entity.admins.push(mname);
+        }
+        // Notify the new member
+        await addNotification(env, mname, {
+          type:    'entity_member',
+          from:    user.username,
+          title:   `Added to ${entity.type}: ${entity.name}`,
+          message: `@${user.username} added you as ${assignedRole} to ${entity.type} "${entity.name}"`,
+        });
+      }
+      await env.PROMOCAT_KV.put('entity:' + entityId, JSON.stringify(entity));
+      return json({ ok: true, entity }, 200, CORS);
+    }
+
+    // GET /eligible-entities/:targetUsername
+    // Returns entities/artist-profiles belonging to the TARGET that the sender can tag
+    // i.e. "I want to submit this track to johnadmin AS [artist/label]"
+    if (path.startsWith('/eligible-entities/') && request.method === 'GET') {
+      const user = await getUser(request, env);
+      if (!user) return json({ error: 'Unauthorised' }, 401, CORS);
+      const targetUsername = path.replace('/eligible-entities/', '').toLowerCase();
+      const uname = user.username.toLowerCase();
+
+      const eligible = [];
+      const seenIds = new Set();
+
+      // 1. Scan entity: KV — return entities where TARGET is admin/creator
+      //    (sender is tagging the target's label or artist entity)
+      const list = await env.PROMOCAT_KV.list({ prefix: 'entity:' });
+      for (const k of list.keys) {
+        try {
+          const raw = await env.PROMOCAT_KV.get(k.name);
+          if (!raw) continue;
+          const e = JSON.parse(raw);
+          const admins    = (e.admins  || []).map(u => u.toLowerCase());
+          const members   = (e.members || []).map(u => u.toLowerCase());
+          const createdBy = (e.createdBy || '').toLowerCase();
+          // Entity belongs to the target
+          const targetOwns = createdBy === targetUsername || admins.includes(targetUsername);
+          // Sender is either a member (direct) or just connected (open submission)
+          const senderCanSubmit = members.includes(uname) || uname === targetUsername;
+          if (targetOwns) {
+            eligible.push({ id: e.id, type: e.type, name: e.name });
+            seenIds.add(e.id);
+          }
+        } catch(err) {}
+      }
+
+      // 2. Legacy artist profiles stored on the TARGET's user object
+      const targetData = await loadUser(env, targetUsername);
+      for (const p of (targetData?.profiles || [])) {
+        if (!p.name) continue;
+        const derivedId = 'artist:' + p.name.toLowerCase().replace(/[^a-z0-9_\-]/g, '');
+        if (!seenIds.has(derivedId)) {
+          eligible.push({ id: derivedId, type: 'artist', name: p.name });
+          seenIds.add(derivedId);
+        }
+      }
+
+      return json({ ok: true, entities: eligible, debug: { uname, targetUsername, checked: list.keys.length, profiles: (targetData?.profiles||[]).length } }, 200, CORS);
+    }
+
+    // POST /entity-fanout — approve and fan out a track to all entity members
+    // Called by the entity admin/member after approving an entity drop request
+    if (path === '/entity-fanout' && request.method === 'POST') {
+      const user = await getUser(request, env);
+      if (!user) return json({ error: 'Unauthorised' }, 401, CORS);
+      const { entityId, trackData: trackDataStr, senderUsername } = await request.json();
+      if (!entityId || !trackDataStr) return json({ error: 'entityId and trackData required' }, 400, CORS);
+      const entityRaw = await env.PROMOCAT_KV.get('entity:' + entityId);
+      if (!entityRaw) return json({ error: 'Entity not found' }, 404, CORS);
+      const entity = JSON.parse(entityRaw);
+      const uname  = user.username.toLowerCase();
+      // Must be admin or member to approve
+      const admins  = (entity.admins  || []).map(u => u.toLowerCase());
+      const members = (entity.members || []).map(u => u.toLowerCase());
+      if (!admins.includes(uname) && !members.includes(uname))
+        return json({ error: 'Not a member of this entity' }, 403, CORS);
+
+      let track;
+      try {
+        // trackDataStr may be double-stringified — handle both cases
+        const parsed = JSON.parse(trackDataStr);
+        track = typeof parsed === 'string' ? JSON.parse(parsed) : parsed;
+      } catch(e) {
+        return json({ error: 'Invalid trackData: ' + e.message, received: typeof trackDataStr, len: (trackDataStr||'').length }, 400, CORS);
+      }
+
+      // Fan out to all members except the approver (they already have it)
+      let sent = 0;
+      for (const memberUsername of members) {
+        if (memberUsername === uname) continue; // skip approver
+        try {
+          const memberData = await loadUser(env, memberUsername);
+          if (!memberData) continue;
+          if (!Array.isArray(memberData.inbox)) memberData.inbox = [];
+          const fanTrack = {
+            ...track,
+            id:             randomId(),
+            entityId,
+            entityName:     entity.name,
+            entityType:     entity.type,
+            senderDisplay:  entity.name + ' Staff Promo',
+            senderUsername: senderUsername || track.senderUsername,
+            receivedAt:     Date.now(),
+            rating:         null,
+            feedback:       '',
+          };
+          memberData.inbox.push(fanTrack);
+          await saveUser(env, memberData);
+          await addNotification(env, memberUsername, {
+            type:    'track_drop',
+            from:    senderUsername || track.senderUsername,
+            title:   `New Track via ${entity.name}`,
+            message: `"${track.title}" was shared to ${entity.type} "${entity.name}"`,
+          });
+          sent++;
+        } catch(e) {}
+      }
+      // Notify original sender that it was approved and sent out
+      try {
+        await addNotification(env, senderUsername || track.senderUsername, {
+          type:    'entity_approved',
+          from:    user.username,
+          title:   `Track Approved — ${entity.name}`,
+          message: `"${track.title}" was approved and sent to ${sent} member(s) of "${entity.name}"`,
+        });
+      } catch(e) {}
+      return json({ ok: true, sent }, 200, CORS);
+    }
+
+    // POST /entity-deny — sender gets notified their drop was denied
+    if (path === '/entity-deny' && request.method === 'POST') {
+      const user = await getUser(request, env);
+      if (!user) return json({ error: 'Unauthorised' }, 401, CORS);
+      const { senderUsername, trackTitle, entityName } = await request.json();
+      if (senderUsername) {
+        await addNotification(env, senderUsername.toLowerCase(), {
+          type:    'entity_denied',
+          from:    user.username,
+          title:   'Drop Request Declined',
+          message: '"' + (trackTitle||'Track') + '" was not accepted for "' + (entityName||'the entity') + '"',
+        });
+      }
+      return json({ ok: true }, 200, CORS);
+    }
+
+    // POST /entity-remove-track — remove a track from all non-admin members' inboxes
+    if (path === '/entity-remove-track' && request.method === 'POST') {
+      const user = await getUser(request, env);
+      if (!user) return json({ error: 'Unauthorised' }, 401, CORS);
+      const { entityId, trackId } = await request.json();
+      if (!entityId || !trackId) return json({ error: 'entityId and trackId required' }, 400, CORS);
+      const entityRaw = await env.PROMOCAT_KV.get('entity:' + entityId);
+      if (!entityRaw) return json({ error: 'Entity not found' }, 404, CORS);
+      const entity = JSON.parse(entityRaw);
+      const uname  = user.username.toLowerCase();
+      if (!(entity.admins || []).map(u => u.toLowerCase()).includes(uname))
+        return json({ error: 'Admin only' }, 403, CORS);
+      const admins  = new Set((entity.admins  || []).map(u => u.toLowerCase()));
+      const members = (entity.members || []).map(u => u.toLowerCase());
+      let removed = 0;
+      for (const memberUsername of members) {
+        if (admins.has(memberUsername)) continue; // preserve in admin inboxes
+        try {
+          const memberData = await loadUser(env, memberUsername);
+          if (!memberData || !Array.isArray(memberData.inbox)) continue;
+          const before = memberData.inbox.length;
+          memberData.inbox = memberData.inbox.filter(t => t.id !== trackId && !(t.entityId === entityId && t.senderUsername === (entity.originalSender || '')));
+          if (memberData.inbox.length < before) {
+            await saveUser(env, memberData);
+            removed++;
+          }
+        } catch(e) {}
+      }
+      return json({ ok: true, removed }, 200, CORS);
+    }
+
+    // ════════════════════════════════════════════════════════════════════════
+    // GET /search-users?q= — search users by username (for entity member search)
+    // ════════════════════════════════════════════════════════════════════════
+    if (path === '/search-users' && request.method === 'GET') {
+      const user = await getUser(request, env);
+      if (!user) return json({ error: 'Unauthorised' }, 401, CORS);
+      const q = (url.searchParams.get('q') || '').toLowerCase().trim().replace(/^@/, '');
+      if (!q || q.length < 2) return json({ ok: true, users: [] }, 200, CORS);
+      // Search KV for users matching the query
+      const list = await env.PROMOCAT_KV.list({ prefix: 'user:' });
+      const results = [];
+      for (const k of list.keys) {
+        const uname = k.name.replace('user:', '');
+        if (!uname.includes(q)) continue;
+        if (uname === user.username.toLowerCase()) continue; // exclude self
+        try {
+          const raw = await env.PROMOCAT_KV.get(k.name);
+          if (!raw) continue;
+          const u = JSON.parse(raw);
+          results.push({
+            username:    uname,
+            displayName: u.preferences?.displayName || u.displayName || '',
+            photo:       u.preferences?.userProfile?.photo || '',
+          });
+          if (results.length >= 8) break;
+        } catch(e) {}
+      }
+      return json({ ok: true, users: results }, 200, CORS);
+    }
+
+    // ════════════════════════════════════════════════════════════════════════
+    // PUT /admin/user-skin — push a custom skin to a specific user's preferences
+    // Body: { username, skin }
+    // ════════════════════════════════════════════════════════════════════════
+    if (path === '/admin/user-skin' && request.method === 'PUT') {
+      const admin = await getUser(request, env);
+      if (!await isAdminUser(admin, env)) return json({ error: 'Forbidden' }, 403, CORS);
+      const { username, skin } = await request.json();
+      if (!username || !skin) return json({ error: 'username and skin required' }, 400, CORS);
+      const userData = await loadUser(env, username.toLowerCase());
+      if (!userData) return json({ error: 'User not found' }, 404, CORS);
+      // Merge into user's preferences
+      const prefsKey = 'prefs:' + username.toLowerCase();
+      let prefs = {};
+      try { prefs = JSON.parse(await env.PROMOCAT_KV.get(prefsKey) || '{}'); } catch(e) {}
+      prefs.theme = skin.name;
+      prefs.adminSkin = { ...skin, adminSkin: true };
+      await env.PROMOCAT_KV.put(prefsKey, JSON.stringify(prefs));
+      // Notify the user
+      await addNotification(env, username.toLowerCase(), {
+        type: 'skin_assigned',
+        message: 'Admin applied a custom skin "' + skin.name + '" to your app.',
+        from: admin.username,
+      });
+      return json({ ok: true }, 200, CORS);
+    }
+
+    // ════════════════════════════════════════════════════════════════════════
+    // PUT /admin/global-skin — push a skin to ALL users' preferences
+    // Body: { skin }
+    // ════════════════════════════════════════════════════════════════════════
+    if (path === '/admin/global-skin' && request.method === 'PUT') {
+      const admin = await getUser(request, env);
+      if (!await isAdminUser(admin, env)) return json({ error: 'Forbidden' }, 403, CORS);
+      const { skin } = await request.json();
+      if (!skin) return json({ error: 'skin required' }, 400, CORS);
+      // Store as global skin in a special KV key — clients pick it up on next sync
+      await env.PROMOCAT_KV.put('global:skin', JSON.stringify({ ...skin, adminSkin: true, updatedAt: Date.now() }));
+      return json({ ok: true }, 200, CORS);
+    }
+
+    // ════════════════════════════════════════════════════════════════════════
+    // POST /admin/migrate-profiles-to-entities
+    // One-time migration: convert all users' legacy artist profiles into
+    // proper entity: KV entries so they work with the full entity system.
+    // Safe to run multiple times — skips profiles that already have an entity.
+    // ════════════════════════════════════════════════════════════════════════
+    if (path === '/admin/migrate-profiles-to-entities' && request.method === 'POST') {
+      const admin = await getUser(request, env);
+      if (!await isAdminUser(admin, env)) return json({ error: 'Forbidden' }, 403, CORS);
+
+      const userList = await env.PROMOCAT_KV.list({ prefix: 'user:' });
+      let created = 0, skipped = 0, errors = 0;
+      const log = [];
+
+      for (const k of userList.keys) {
+        try {
+          const raw = await env.PROMOCAT_KV.get(k.name);
+          if (!raw) continue;
+          const userData = JSON.parse(raw);
+          const uname = userData.username?.toLowerCase();
+          if (!uname) continue;
+
+          for (const profile of (userData.profiles || [])) {
+            if (!profile.name) continue;
+            const entityId = 'artist:' + profile.name.toLowerCase().replace(/[^a-z0-9_\-]/g, '');
+            const kvKey    = 'entity:' + entityId;
+
+            // Skip if already exists
+            const existing = await env.PROMOCAT_KV.get(kvKey);
+            if (existing) {
+              skipped++;
+              continue;
+            }
+
+            const entity = {
+              id:        entityId,
+              type:      'artist',
+              name:      profile.name.trim(),
+              admins:    [uname],
+              members:   [uname],
+              bio:       profile.bio       || '',
+              photo:     profile.photo     || '',
+              tagline:   profile.tagline   || '',
+              location:  profile.location  || '',
+              createdBy: uname,
+              createdAt: Date.now(),
+              migratedFrom: 'profile',
+            };
+
+            await env.PROMOCAT_KV.put(kvKey, JSON.stringify(entity));
+            created++;
+            log.push({ user: uname, entity: entityId, name: profile.name });
+          }
+        } catch(e) {
+          errors++;
+        }
+      }
+
+      return json({ ok: true, created, skipped, errors, log }, 200, CORS);
+    }
+
+    // ════════════════════════════════════════════════════════════════════════
+    // GET /admin/entities — list all entity KV keys (admin only, for debugging)
+    if (path === '/admin/entities' && request.method === 'GET') {
+      const user = await getUser(request, env);
+      if (!user || user.role !== 'admin') return json({ error: 'Admin only' }, 403, CORS);
+      const list = await env.PROMOCAT_KV.list({ prefix: 'entity:' });
+      const entities = [];
+      for (const k of list.keys) {
+        try {
+          const raw = await env.PROMOCAT_KV.get(k.name);
+          if (raw) entities.push(JSON.parse(raw));
+        } catch(e) {}
+      }
+      return json({ ok: true, count: entities.length, entities }, 200, CORS);
+    }
+
+    // POST /remove-from-inboxes — when a track is deleted, remove from all connected users' inboxes
+    if (path === '/remove-from-inboxes' && request.method === 'POST') {
+      const user = await getUser(request, env);
+      if (!user) return json({ error: 'Unauthorised' }, 401, CORS);
+      const { url, trackId } = await request.json();
+      if (!url && !trackId) return json({ error: 'url or trackId required' }, 400, CORS);
+      // Get all connections for this user
+      const uname = user.username.toLowerCase();
+      const connList = await env.PROMOCAT_KV.list({ prefix: 'conn:' });
+      let removed = 0;
+      for (const k of connList.keys) {
+        if (!k.name.includes(uname)) continue;
+        try {
+          const connRaw = await env.PROMOCAT_KV.get(k.name);
+          if (!connRaw) continue;
+          const conn = JSON.parse(connRaw);
+          if (conn.status !== 'accepted') continue;
+          // Find the other user in the connection
+          const other = conn.from?.toLowerCase() === uname ? conn.to?.toLowerCase() : conn.from?.toLowerCase();
+          if (!other) continue;
+          const otherData = await loadUser(env, other);
+          if (!otherData || !Array.isArray(otherData.inbox)) continue;
+          const before = otherData.inbox.length;
+          otherData.inbox = otherData.inbox.filter(t => {
+            if (url && t.url === url) return false;
+            if (trackId && t.id === trackId) return false;
+            return true;
+          });
+          if (otherData.inbox.length < before) {
+            await saveUser(env, otherData);
+            removed += before - otherData.inbox.length;
+          }
+        } catch(e) {}
+      }
+      return json({ ok: true, removed }, 200, CORS);
+    }
+
+    // ════════════════════════════════════════════════════════════════════════
+    // GET /backup — get the last saved backup of the user's playlist
+    // POST /restore — restore playlist from backup
+    // ════════════════════════════════════════════════════════════════════════
+    if (path === '/backup' && request.method === 'GET') {
+      const user = await getUser(request, env);
+      if (!user) return json({ error: 'Unauthorised' }, 401, CORS);
+      const raw = await env.PROMOCAT_KV.get('backup:' + user.username.toLowerCase());
+      if (!raw) return json({ ok: false, error: 'No backup found' }, 404, CORS);
+      const backup = JSON.parse(raw);
+      return json({ ok: true, backup }, 200, CORS);
+    }
+
+    if (path === '/restore' && request.method === 'POST') {
+      const user = await getUser(request, env);
+      if (!user) return json({ error: 'Unauthorised' }, 401, CORS);
+      const raw = await env.PROMOCAT_KV.get('backup:' + user.username.toLowerCase());
+      if (!raw) return json({ ok: false, error: 'No backup found' }, 404, CORS);
+      const backup = JSON.parse(raw);
+      const userData = await loadUser(env, user.username);
+      if (!userData) return json({ error: 'User not found' }, 404, CORS);
+      userData.playlist       = backup.playlist       || [];
+      userData.promoPlaylists = backup.promoPlaylists || [];
+      await saveUser(env, userData);
+      return json({ ok: true, restored: backup.trackCount, savedAt: backup.savedAt }, 200, CORS);
+    }
+
+    // ════════════════════════════════════════════════════════════════════════
+    // GET /my-files  — list all files the current user has uploaded
+    // Header: Authorization: Bearer <token>
+    // ════════════════════════════════════════════════════════════════════════
+    if (path === '/my-files' && request.method === 'GET') {
+      const user = await getUser(request, env);
+      if (!user) return json({ error: 'Unauthorised' }, 401, CORS);
+
+      const prefix = `file:${user.username.toLowerCase()}/`;
+      const list   = await env.PROMOCAT_KV.list({ prefix });
+      const files  = [];
+      for (const k of list.keys) {
+        const raw = await env.PROMOCAT_KV.get(k.name);
+        if (raw) {
+          const rec = JSON.parse(raw);
+          files.push({ ...rec, url: url.origin + '/audio/' + rec.key });
+        }
+      }
+      files.sort((a, b) => b.uploadedAt - a.uploadedAt);
+      return json({ ok: true, files }, 200, CORS);
+    }
+
+    // ════════════════════════════════════════════════════════════════════════
+    // ════════════════════════════════════════════════════════════════════════
+    // POST /purge-orphan-files  — delete R2 files not referenced in user's playlist
+    // Scans file: KV records, compares against playlist URLs, deletes orphans
+    // ════════════════════════════════════════════════════════════════════════
+    if (path === '/purge-orphan-files' && request.method === 'POST') {
+      const user = await getUser(request, env);
+      if (!user) return json({ error: 'Unauthorised' }, 401, CORS);
+      const uname = user.username.toLowerCase();
+
+      // Load user's full playlist + inbox to build set of referenced URLs
+      const userData = await loadUser(env, uname);
+      if (!userData) return json({ error: 'User not found' }, 404, CORS);
+
+      const referencedUrls = new Set();
+      const referencedKeys = new Set();
+
+      // Collect all URLs from playlist
+      for (const t of (userData.playlist || [])) {
+        if (t.url) {
+          referencedUrls.add(t.url);
+          // Extract R2 key from URL formats
+          if (t.url.includes('/audio/')) {
+            referencedKeys.add(decodeURIComponent(t.url.split('/audio/')[1]?.split('?')[0] || ''));
+          }
+          if (t.url.startsWith('r2://')) {
+            referencedKeys.add(t.url.replace('r2://', ''));
+          }
+        }
+      }
+      // Also protect files referenced in inbox (sent/received tracks)
+      for (const t of (userData.inbox || [])) {
+        if (t.url) {
+          if (t.url.includes('/audio/')) referencedKeys.add(decodeURIComponent(t.url.split('/audio/')[1]?.split('?')[0] || ''));
+          if (t.url.startsWith('r2://')) referencedKeys.add(t.url.replace('r2://', ''));
+        }
+      }
+
+      // Scan all file: KV records for this user
+      const prefix = 'file:' + uname + '/';
+      let cursor2, deleted = 0, freedBytes = 0, skipped = 0;
+      const deletedFiles = [];
+
+      do {
+        const listed = await env.PROMOCAT_KV.list({ prefix, cursor: cursor2 });
+        for (const k of listed.keys) {
+          try {
+            const raw = await env.PROMOCAT_KV.get(k.name);
+            if (!raw) continue;
+            const rec = JSON.parse(raw);
+            const fileKey = rec.key || '';
+            // Check if this file is referenced in the playlist
+            const isReferenced = referencedKeys.has(fileKey)
+              || referencedUrls.has(rec.url || '')
+              || [...referencedUrls].some(u => u.includes(encodeURIComponent(fileKey)) || u.includes(fileKey));
+
+            if (!isReferenced) {
+              // Delete from R2
+              try { await env.PROMOCAT_R2.delete(fileKey); } catch(e) { /* best effort */ }
+              // Delete KV record
+              await env.PROMOCAT_KV.delete(k.name);
+              freedBytes += rec.size || 0;
+              deleted++;
+              deletedFiles.push(rec.filename || fileKey);
+            } else {
+              skipped++;
+            }
+          } catch(e) { /* skip bad records */ }
+        }
+        cursor2 = listed.list_complete ? undefined : listed.cursor;
+      } while (cursor2);
+
+      // Update storage counter
+      if (freedBytes > 0) {
+        const usedRaw = await env.PROMOCAT_KV.get('storage:' + uname);
+        const used = usedRaw ? parseInt(usedRaw) : 0;
+        await env.PROMOCAT_KV.put('storage:' + uname, String(Math.max(0, used - freedBytes)));
+      }
+
+      return json({ ok: true, deleted, skipped, freedBytes, freed: formatBytes(freedBytes), deletedFiles }, 200, CORS);
+    }
+
+    // ADMIN: GET /admin/users  — list all users
+    // Accepts: Bearer token (admin role) OR ?secret=JWT_SECRET
+    // ════════════════════════════════════════════════════════════════════════
+    if (path === '/admin/users' && request.method === 'GET') {
+      const secretOk = url.searchParams.get('secret') === env.JWT_SECRET;
+      const tokenUser = await getUser(request, env);
+      const tokenOk   = tokenUser && (tokenUser.username.toLowerCase() === 'johnadmin' || tokenUser.role === 'admin');
+      if (!secretOk && !tokenOk) return json({ error: 'Forbidden' }, 403, CORS);
+
+      // Count connections per user (conn: keys are alphabetically sorted pairs)
+      const connKeys = await env.PROMOCAT_KV.list({ prefix: 'conn:' });
+      const connCounts = {};
+      for (const k of connKeys.keys) {
+        try {
+          const raw = await env.PROMOCAT_KV.get(k.name);
+          if (!raw) continue;
+          const conn = JSON.parse(raw);
+          if (conn.status !== 'accepted') continue;
+          const parts = k.name.split(':'); // conn:alpha:beta
+          if (parts[1]) connCounts[parts[1]] = (connCounts[parts[1]] || 0) + 1;
+          if (parts[2]) connCounts[parts[2]] = (connCounts[parts[2]] || 0) + 1;
+        } catch(e) {}
+      }
+
+      const list  = await env.PROMOCAT_KV.list({ prefix: 'user:' });
+      const users = [];
+      for (const k of list.keys) {
+        try {
+          const raw = await env.PROMOCAT_KV.get(k.name);
+          if (!raw) continue;
+          const u = JSON.parse(raw);
+          const { username, createdAt, profiles, role, invitedBy, playlist } = u;
+          if (!username) continue;
+          let used = 0;
+          try { used = await getUserStorageBytes(env, username); } catch(e) {}
+          let stats = {};
+          try {
+            const statsRaw = await env.PROMOCAT_KV.get('stats:' + username.toLowerCase());
+            if (statsRaw) stats = JSON.parse(statsRaw);
+          } catch(e) {}
+          users.push({
+            username, createdAt,
+            role: role || 'user',
+            photo: u.preferences?.userProfile?.photo || ((profiles || [])[0] || {}).photo || '',
+            name:  ((profiles || [])[0] || {}).name  || '',
+            profileCount: (profiles || []).length,
+            trackCount: (playlist || []).length,
+            storageUsed: used,
+            storageFormatted: formatBytes(used),
+            invitedBy: invitedBy || null,
+            connectionCount: connCounts[username.toLowerCase()] || 0,
+            playsReceived: stats.playsReceived || 0,
+            minutesPlayed: Math.round((stats.secondsPlayed || 0) / 60),
+            downloads: stats.downloads || 0,
+            lastActive: stats.lastActive || null,
+          });
+        } catch(e) { /* skip malformed user record */ }
+      }
+      return json({ ok: true, users }, 200, CORS);
+    }
+
+    // ════════════════════════════════════════════════════════════════════════
+    // GET /admin/metrics — platform-wide stats (admin only)
+    // ════════════════════════════════════════════════════════════════════════
+    if (path === '/admin/metrics' && request.method === 'GET') {
+      const tokenUser = await getUser(request, env);
+      const secretOk  = url.searchParams.get('secret') === env.JWT_SECRET;
+      const tokenOk   = tokenUser && (tokenUser.username.toLowerCase() === 'johnadmin' || tokenUser.role === 'admin');
+      if (!secretOk && !tokenOk) return json({ error: 'Forbidden' }, 403, CORS);
+
+      let totalUsers = 0, totalTracks = 0, totalStorageBytes = 0;
+      let totalPlays = 0, totalMinutes = 0, totalDownloads = 0;
+      let proUsers = 0, adminUsers = 0;
+      const signupsLast7 = [], signupsLast30 = [];
+      const now = Date.now();
+
+      const userList = await env.PROMOCAT_KV.list({ prefix: 'user:' });
+      for (const k of userList.keys) {
+        const raw = await env.PROMOCAT_KV.get(k.name);
+        if (!raw) continue;
+        const u = JSON.parse(raw);
+        totalUsers++;
+        totalTracks += (u.playlist || []).length;
+        if (u.role === 'pro')   proUsers++;
+        if (u.role === 'admin') adminUsers++;
+        const used = await getUserStorageBytes(env, u.username);
+        totalStorageBytes += used;
+        if (u.createdAt && now - u.createdAt < 7  * 86400000) signupsLast7.push(u.username);
+        if (u.createdAt && now - u.createdAt < 30 * 86400000) signupsLast30.push(u.username);
+        const statsRaw = await env.PROMOCAT_KV.get('stats:' + (u.username||'').toLowerCase());
+        if (statsRaw) {
+          const s = JSON.parse(statsRaw);
+          totalPlays     += s.playsReceived || 0;
+          totalMinutes   += Math.round((s.secondsPlayed || 0) / 60);
+          totalDownloads += s.downloads || 0;
+        }
+      }
+
+      const connKeys = await env.PROMOCAT_KV.list({ prefix: 'conn:' });
+      let totalConnections = 0;
+      for (const k of connKeys.keys) {
+        const raw = await env.PROMOCAT_KV.get(k.name);
+        if (raw && JSON.parse(raw).status === 'accepted') totalConnections++;
+      }
+
+      return json({ ok: true, metrics: {
+        totalUsers, proUsers, adminUsers,
+        totalTracks, totalStorageBytes, totalStorageFormatted: formatBytes(totalStorageBytes),
+        totalConnections,
+        totalPlays, totalMinutes, totalDownloads,
+        signupsLast7: signupsLast7.length,
+        signupsLast30: signupsLast30.length,
+        generatedAt: now,
+      }}, 200, CORS);
+    }
+
+    // ════════════════════════════════════════════════════════════════════════
+    // GET /my-stats — return current user's stats including per-track plays
+    if (path === '/my-stats' && request.method === 'GET') {
+      const user = await getUser(request, env);
+      if (!user) return json({ error: 'Unauthorised' }, 401, CORS);
+      const raw = await env.PROMOCAT_KV.get('stats:' + user.username.toLowerCase());
+      const stats = raw ? JSON.parse(raw) : { playsReceived: 0, topTracks: {} };
+      return json({ ok: true, stats }, 200, CORS);
+    }
+
+    // POST /track-event — record a play, download, or rating event
+    // Body: { type, ownerUsername, trackTitle, durationSeconds }
+    // ════════════════════════════════════════════════════════════════════════
+    if (path === '/track-event' && request.method === 'POST') {
+      try {
+        const body = await request.json();
+        const { type, ownerUsername, trackTitle, durationSeconds, listenerUsername } = body;
+        if (!ownerUsername) return json({ ok: false }, 200, CORS);
+
+        // Don't count owner playing their own tracks
+        const isOwner = listenerUsername &&
+          listenerUsername.toLowerCase() === ownerUsername.toLowerCase();
+
+        const statsKey = 'stats:' + ownerUsername.toLowerCase();
+        const raw  = await env.PROMOCAT_KV.get(statsKey);
+        const stats = raw ? JSON.parse(raw) : {
+          playsReceived: 0, secondsPlayed: 0, downloads: 0, lastActive: null, topTracks: {}
+        };
+
+        if (type === 'play' && !isOwner) {
+          stats.playsReceived = (stats.playsReceived || 0) + 1;
+          stats.lastActive    = Date.now();
+          if (trackTitle) {
+            if (!stats.topTracks) stats.topTracks = {};
+            // Support both legacy (number) and new (object) format
+            const cur = stats.topTracks[trackTitle];
+            const trackStat = (cur && typeof cur === 'object') ? cur : { plays: (typeof cur === 'number' ? cur : 0), listeners: [] };
+            trackStat.plays = (trackStat.plays || 0) + 1;
+            // Log listener — avoid duplicates, cap at 100 per track
+            if (listenerUsername && !trackStat.listeners.includes(listenerUsername)) {
+              trackStat.listeners.unshift(listenerUsername);
+              if (trackStat.listeners.length > 100) trackStat.listeners.pop();
+            }
+            stats.topTracks[trackTitle] = trackStat;
+          }
+        }
+        if (type === 'progress' && durationSeconds > 0 && !isOwner) {
+          stats.secondsPlayed = (stats.secondsPlayed || 0) + durationSeconds;
+          stats.lastActive    = Date.now();
+        }
+        if (type === 'download') {
+          stats.downloads  = (stats.downloads || 0) + 1;
+          stats.lastActive = Date.now();
+        }
+
+        await env.PROMOCAT_KV.put(statsKey, JSON.stringify(stats));
+        return json({ ok: true }, 200, CORS);
+      } catch(e) {
+        return json({ ok: false }, 200, CORS);
+      }
+    }
+
+    // ════════════════════════════════════════════════════════════════════════
+    // ADMIN: GET /admin/storage?secret=JWT_SECRET
+    // ════════════════════════════════════════════════════════════════════════
+    if (path === '/admin/storage' && request.method === 'GET') {
+      if (url.searchParams.get('secret') !== env.JWT_SECRET)
+        return json({ error: 'Forbidden' }, 403, CORS);
+
+      const list  = await env.PROMOCAT_KV.list({ prefix: 'storage:' });
+      const rows  = [];
+      let   total = 0;
+      for (const k of list.keys) {
+        const raw  = await env.PROMOCAT_KV.get(k.name);
+        const used = raw ? parseInt(raw, 10) : 0;
+        total += used;
+        rows.push({ username: k.name.replace('storage:', ''), used, formatted: formatBytes(used) });
+      }
+      rows.sort((a, b) => b.used - a.used);
+      return json({ ok: true, total, totalFormatted: formatBytes(total), users: rows }, 200, CORS);
+    }
+
+    // ════════════════════════════════════════════════════════════════════════
+    // ADMIN: DELETE /admin/user/:username
+    // Deletes user account + ALL their R2 files
+    // ════════════════════════════════════════════════════════════════════════
+    if (path.startsWith('/admin/user/') && request.method === 'DELETE') {
+      const secretOk  = url.searchParams.get('secret') === env.JWT_SECRET;
+      const tokenUser = await getUser(request, env);
+      const tokenOk   = tokenUser && (tokenUser.username.toLowerCase() === 'johnadmin' || tokenUser.role === 'admin');
+      if (!secretOk && !tokenOk) return json({ error: 'Forbidden' }, 403, CORS);
+
+      const targetUser = path.replace('/admin/user/', '').toLowerCase();
+      await deleteUserAndFiles(env, targetUser);
+      return json({ ok: true, deleted: targetUser }, 200, CORS);
+    }
+
+    // ════════════════════════════════════════════════════════════════════════
+    // DELETE /my-account — user deletes their own account + all files
+    // ════════════════════════════════════════════════════════════════════════
+    if (path === '/my-account' && request.method === 'DELETE') {
+      const user = await getUser(request, env);
+      if (!user) return json({ error: 'Unauthorised' }, 401, CORS);
+      await deleteUserAndFiles(env, user.username.toLowerCase());
+      return json({ ok: true }, 200, CORS);
+    }
+
+    // ════════════════════════════════════════════════════════════════════════
+    // POST /admin/reset-password — admin resets a user's password
+    // Body: { username, newPassword }
+    // ════════════════════════════════════════════════════════════════════════
+    if (path === '/admin/reset-password' && request.method === 'POST') {
+      const admin = await getUser(request, env);
+      if (!await isAdminUser(admin, env)) return json({ error: 'Forbidden' }, 403, CORS);
+      const { username, newPassword } = await request.json();
+      if (!username || !newPassword || newPassword.length < 6)
+        return json({ error: 'username and newPassword (6+ chars) required' }, 400, CORS);
+      const userData = await loadUser(env, username.toLowerCase());
+      if (!userData) return json({ error: 'User not found' }, 404, CORS);
+      // Hash new password
+      const enc = new TextEncoder();
+      const hashBuf = await crypto.subtle.digest('SHA-256', enc.encode(newPassword + username.toLowerCase()));
+      userData.passwordHash = Array.from(new Uint8Array(hashBuf)).map(b=>b.toString(16).padStart(2,'0')).join('');
+      await saveUser(env, userData);
+      return json({ ok: true }, 200, CORS);
+    }
+
+    // ════════════════════════════════════════════════════════════════════════
+    // POST /admin/set-role — admin grants/revokes pro or admin status
+    // Body: { username, role: 'user'|'pro'|'admin' }
+    // ════════════════════════════════════════════════════════════════════════
+    if (path === '/admin/set-role' && request.method === 'POST') {
+      const admin = await getUser(request, env);
+      if (!await isAdminUser(admin, env)) return json({ error: 'Forbidden' }, 403, CORS);
+      const { username, role } = await request.json();
+      if (!username || !['user','plus','pro','admin'].includes(role))
+        return json({ error: 'username and role (user/plus/pro/admin) required' }, 400, CORS);
+      const userData = await loadUser(env, username.toLowerCase());
+      if (!userData) return json({ error: 'User not found' }, 404, CORS);
+      userData.role = role;
+      await saveUser(env, userData);
+      // Notify user of role change
+      await addNotification(env, username.toLowerCase(), {
+        type: 'role_change',
+        message: 'Your account has been upgraded to ' + role.toUpperCase() + ' by an admin.',
+        from: admin.username,
+      });
+      return json({ ok: true }, 200, CORS);
+    }
+
+    // ════════════════════════════════════════════════════════════════════════
+    // POST /admin/mass-message — send a notification to all users
+    // Body: { message }
+    // ════════════════════════════════════════════════════════════════════════
+    if (path === '/admin/mass-message' && request.method === 'POST') {
+      const admin = await getUser(request, env);
+      if (!admin) return json({ error: 'Unauthorised' }, 401, CORS);
+      // Check role from KV (authoritative) — JWT role may be stale
+      const adminData = await loadUser(env, admin.username);
+      const isAdmin = admin.username.toLowerCase() === 'johnadmin'
+        || admin.role === 'admin'
+        || adminData?.role === 'admin';
+      if (!isAdmin) return json({ error: 'Forbidden' }, 403, CORS);
+      const { message } = await request.json();
+      if (!message) return json({ error: 'message required' }, 400, CORS);
+      // Get all users
+      const allKeys = await env.PROMOCAT_KV.list({ prefix: 'user:' });
+      let sent = 0;
+      for (const k of allKeys.keys) {
+        const username = k.name.replace('user:', '');
+        if (username === admin.username) continue; // don't message yourself
+        await addNotification(env, username, {
+          type: 'announcement',
+          message: '📢 From Admin: ' + message,
+          from: admin.username,
+        });
+        sent++;
+      }
+      return json({ ok: true, sent }, 200, CORS);
+    }
+
+
+    // ════════════════════════════════════════════════════════════════════════
+    // POST /share  — create a shareable public playlist link
+    // Body: { name, tracks: [...] }
+    // Returns: { ok, slug }
+    // ════════════════════════════════════════════════════════════════════════
+    if (path === '/share' && request.method === 'POST') {
+      const user = await getUser(request, env);
+      if (!user) return json({ error: 'Unauthorised' }, 401, CORS);
+      const { name, tracks } = await request.json();
+      if (!Array.isArray(tracks) || !tracks.length) return json({ error: 'tracks required' }, 400, CORS);
+      const slug = randomId() + randomId(); // 32-char unguessable slug
+      const payload = {
+        slug,
+        name:      name || 'Shared Playlist',
+        owner:     user.username,
+        createdAt: Date.now(),
+        tracks:    tracks.map(t => ({
+          url:          t.url        || '',
+          title:        t.title      || 'Unknown',
+          artist:       t.artist     || '',
+          album:        t.album      || '',
+          year:         t.year       || '',
+          bpm:          t.bpm        || 0,
+          genre:        t.genre      || '',
+          artUrl:       t.artUrl     || '',
+          wavLink:      t.wavLink    || '',
+          mp3Link:      t.mp3Link    || '',
+          downloadable: !!t.downloadable,
+          permission:   t.permission || 'stream',
+          buyLink:      t.buyLink    || '',
+          waveform:     Array.isArray(t.waveform) ? t.waveform : [],
+        })),
+      };
+      await env.PROMOCAT_KV.put('share:' + slug, JSON.stringify(payload), { expirationTtl: 60 * 60 * 24 * 365 }); // 1 year
+      return json({ ok: true, slug }, 200, CORS);
+    }
+
+    // ════════════════════════════════════════════════════════════════════════
+    // GET /waveform-proxy?url=<encoded>  — proxy external audio for waveform analysis
+    // Auth required. Bypasses CORS for cross-origin audio URLs.
+    // ════════════════════════════════════════════════════════════════════════
+    if (path === '/waveform-proxy' && request.method === 'GET') {
+      const user = await getUser(request, env);
+      if (!user) return json({ error: 'Unauthorised' }, 401, CORS);
+      const targetUrl = url.searchParams.get('url');
+      if (!targetUrl) return json({ error: 'Missing url param' }, 400, CORS);
+      // Only proxy http/https URLs
+      if (!targetUrl.startsWith('http://') && !targetUrl.startsWith('https://'))
+        return json({ error: 'Invalid URL' }, 400, CORS);
+      try {
+        const resp = await fetch(targetUrl, { headers: { 'Range': 'bytes=0-4194303' } }); // max 4MB for waveform
+        if (!resp.ok) return json({ error: 'Remote fetch failed: ' + resp.status }, 502, CORS);
+        const body = await resp.arrayBuffer();
+        return new Response(body, {
+          status: 200,
+          headers: {
+            ...CORS,
+            'Content-Type': resp.headers.get('Content-Type') || 'audio/mpeg',
+            'Cache-Control': 'public, max-age=3600',
+          },
+        });
+      } catch(e) {
+        return json({ error: 'Proxy error: ' + e.message }, 502, CORS);
+      }
+    }
+
+    // ════════════════════════════════════════════════════════════════════════
+    // PUT /share/:slug/skin  — update the skin on an existing share (owner only)
+    if (path.startsWith('/share/') && path.endsWith('/skin') && request.method === 'PUT') {
+      const user = await getUser(request, env);
+      if (!user) return json({ error: 'Unauthorised' }, 401, CORS);
+      const slug = path.replace('/share/', '').replace('/skin', '');
+      const raw  = await env.PROMOCAT_KV.get('share:' + slug);
+      if (!raw) return json({ error: 'Share not found' }, 404, CORS);
+      const data = JSON.parse(raw);
+      if (data.owner?.toLowerCase() !== user.username.toLowerCase()) return json({ error: 'Forbidden' }, 403, CORS);
+      const { skin } = await request.json();
+      data.skin = skin || null;
+      await env.PROMOCAT_KV.put('share:' + slug, JSON.stringify(data), { expirationTtl: 60 * 60 * 24 * 365 });
+      return json({ ok: true }, 200, CORS);
+    }
+
+    // GET /share/:slug  — fetch a shared playlist by slug (no auth required)
+    // ════════════════════════════════════════════════════════════════════════
+    if (path.startsWith('/share/') && request.method === 'GET') {
+      const slug = path.replace('/share/', '');
+      if (!slug) return json({ error: 'Missing slug' }, 400, CORS);
+      const raw = await env.PROMOCAT_KV.get('share:' + slug);
+      if (!raw) return json({ error: 'Playlist not found' }, 404, CORS);
+      const data = JSON.parse(raw);
+      return json({ ok: true, name: data.name, tracks: data.tracks, skin: data.skin || null }, 200, CORS);
+    }
+
+    // ════════════════════════════════════════════════════════════════════════
+    // GET /embed/:slug — standalone embeddable player HTML page
+    // ════════════════════════════════════════════════════════════════════════
+    if (path.startsWith('/embed/') && request.method === 'GET') {
+      const slug = path.replace('/embed/', '');
+      if (!slug) return new Response('Not found', { status: 404 });
+      const raw = await env.PROMOCAT_KV.get('share:' + slug);
+      if (!raw) return new Response('Playlist not found', { status: 404 });
+      const data = JSON.parse(raw);
+      const tracks = (data.tracks || []).slice(0, 50);
+      const skin   = data.skin || {};
+      const bg     = skin.bodyBg  || '#030e06';
+      const winBg  = skin.winBg   || '#061410';
+      const accent = skin.orange  || '#ff8c42';
+      const green  = skin.lcdGreen || '#44dd88';
+      const font   = skin.font    || 'Inter,sans-serif';
+      const logo   = skin.logo    || '';
+      const title  = data.name    || 'PromoCat';
+
+      const trackListHtml = tracks.map((t, i) => `
+        <div class="track" data-idx="${i}" onclick="loadTrack(${i})" style="display:flex;align-items:center;gap:10px;padding:8px 12px;cursor:pointer;border-bottom:1px solid rgba(255,255,255,.06);transition:background .15s;">
+          <div class="tnum" style="font-size:11px;color:${accent};width:18px;text-align:right;flex-shrink:0;">${i+1}</div>
+          ${t.artUrl ? `<img src="${t.artUrl}" style="width:32px;height:32px;object-fit:cover;border-radius:3px;flex-shrink:0;">` : `<div style="width:32px;height:32px;background:rgba(255,255,255,.05);border-radius:3px;flex-shrink:0;display:flex;align-items:center;justify-content:center;color:${accent};font-size:14px;">♪</div>`}
+          <div style="flex:1;min-width:0;">
+            <div class="ttitle" style="font-size:13px;font-weight:600;color:${green};overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escHtml(t.title||'Untitled')}</div>
+            <div style="font-size:11px;color:${accent};opacity:.8;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escHtml(t.artist||'')}${t.bpm ? ' · ' + t.bpm + ' BPM' : ''}</div>
+          </div>
+        </div>`).join('');
+
+      const catSvg = `<svg viewBox="0 0 60 45" xmlns="http://www.w3.org/2000/svg" id="cat" style="width:58px;height:44px;filter:drop-shadow(0 0 7px rgba(255,140,66,.55));">
+        <polygon points="6,18 1,2 18,12" fill="#3a3a3a" stroke="#555" stroke-width=".5"/>
+        <polygon points="54,18 59,2 42,12" fill="#3a3a3a" stroke="#555" stroke-width=".5"/>
+        <polygon points="8,17 4,6 16,13" fill="#cc7799"/>
+        <polygon points="52,17 56,6 44,13" fill="#cc7799"/>
+        <ellipse cx="30" cy="26" rx="22" ry="19" fill="#4a4a4a" stroke="#2e2e2e" stroke-width="1"/>
+        <path d="M20,14 Q30,10 40,14" stroke="#2e2e2e" stroke-width="1.5" fill="none" opacity=".6"/>
+        <ellipse cx="21" cy="22" rx="5" ry="6" fill="#1a1a1a"/>
+        <ellipse cx="39" cy="22" rx="5" ry="6" fill="#1a1a1a"/>
+        <ellipse cx="21" cy="22" rx="3" ry="5.5" fill="#111"/>
+        <ellipse cx="39" cy="22" rx="3" ry="5.5" fill="#111"/>
+        <circle cx="23" cy="20" r="1.5" fill="#ddd" opacity=".9"/>
+        <circle cx="41" cy="20" r="1.5" fill="#ddd" opacity=".9"/>
+        <polygon points="30,28 27.5,31 32.5,31" fill="#cc7799"/>
+        <path id="mouth" d="M27.5,33.5 Q30,37 32.5,33.5" stroke="#aaa" stroke-width="1.4" fill="none" stroke-linecap="round"/>
+        <line x1="10" y1="26" x2="2" y2="24" stroke="#888" stroke-width="1"/><line x1="10" y1="28" x2="2" y2="28" stroke="#888" stroke-width="1"/>
+        <line x1="50" y1="26" x2="58" y2="24" stroke="#888" stroke-width="1"/><line x1="50" y1="28" x2="58" y2="28" stroke="#888" stroke-width="1"/>
+      </svg>`;
+
+      const html = `<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>${escHtml(title)} — PromoCat</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Righteous&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0;}
+body{background:${bg};font-family:${font};color:${green};height:100vh;display:flex;flex-direction:column;overflow:hidden;}
+#cat-deco{display:flex;justify-content:center;align-items:center;gap:10px;padding:8px 14px 6px;flex-shrink:0;background:${winBg};border-bottom:1px solid rgba(255,255,255,.06);}
+#cat-title-wrap{display:flex;flex-direction:column;line-height:1.1;}
+#cat-the{font-family:'Righteous',cursive;font-size:10px;color:${accent};opacity:.8;letter-spacing:1px;}
+#cat-name{font-family:'Righteous',cursive;font-size:26px;color:${accent};letter-spacing:2px;text-shadow:0 0 8px rgba(255,140,66,.5);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:200px;}
+#cat-sub{font-size:9px;color:rgba(255,255,255,.25);letter-spacing:.5px;margin-top:2px;}
+#lcd{background:#020e08;border:1px solid rgba(68,221,136,.2);border-radius:3px;margin:0 10px;padding:6px 10px;flex-shrink:0;}
+#lcd-title{font-size:12px;font-weight:700;color:${green};overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+#lcd-artist{font-size:10px;color:${accent};opacity:.7;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-top:2px;}
+#lcd-meta{font-size:10px;color:${green};opacity:.5;margin-top:2px;}
+#controls-bar{background:${winBg};padding:8px 14px;border-bottom:1px solid rgba(255,255,255,.06);flex-shrink:0;}
+#seek{height:4px;background:rgba(255,255,255,.1);border-radius:2px;cursor:pointer;margin-bottom:8px;position:relative;}
+#seek-fill{height:100%;background:${accent};border-radius:2px;width:0;transition:width .1s;pointer-events:none;}
+#btns{display:flex;align-items:center;justify-content:center;gap:12px;}
+button{background:none;border:1px solid ${accent}44;color:${accent};border-radius:50%;width:30px;height:30px;cursor:pointer;font-size:13px;display:flex;align-items:center;justify-content:center;transition:all .15s;}
+button:hover{background:${accent}22;}
+#btn-play{width:40px;height:40px;font-size:18px;border-color:${accent};}
+#time-row{display:flex;justify-content:space-between;font-size:10px;color:${accent};opacity:.5;margin-top:5px;}
+#tracklist{flex:1;overflow-y:auto;min-height:0;}
+#tracklist::-webkit-scrollbar{width:3px;}
+#tracklist::-webkit-scrollbar-thumb{background:rgba(255,255,255,.1);border-radius:2px;}
+.track{display:flex;align-items:center;gap:8px;padding:7px 12px;cursor:pointer;border-bottom:1px solid rgba(255,255,255,.05);transition:background .12s;}
+.track:hover{background:rgba(255,255,255,.04);}
+.track.active{background:rgba(68,221,136,.06);}
+.track.active .ttitle{color:${accent};}
+audio{display:none;}
+@keyframes bob{0%,100%{transform:translateY(0) rotate(0deg)}25%{transform:translateY(-4px) rotate(-1.5deg)}75%{transform:translateY(-2px) rotate(1deg)}}
+.bobbing{animation:bob var(--bob-dur,0.5s) ease-in-out infinite;}
+</style>
+</head>
+<body>
+<div id="cat-deco">
+  ${logo ? `<img src="${logo}" style="max-height:44px;max-width:160px;object-fit:contain;">` : catSvg}
+  <div id="cat-title-wrap">
+    <span id="cat-the">THE</span>
+    <span id="cat-name">${escHtml(title)}</span>
+    <span id="cat-sub">PROMOCAT</span>
+  </div>
+</div>
+<div id="lcd" style="margin:6px 10px;">
+  <div id="lcd-title">Select a track to play</div>
+  <div id="lcd-artist"></div>
+  <div id="lcd-meta"></div>
+</div>
+<div id="controls-bar">
+  <div id="seek" onclick="seekTo(event)"><div id="seek-fill"></div></div>
+  <div id="time-row"><span id="t-cur">0:00</span><span id="t-dur">0:00</span></div>
+  <div id="btns">
+    <button onclick="prevTrack()">⏮</button>
+    <button id="btn-play" onclick="togglePlay()">▶</button>
+    <button onclick="nextTrack()">⏭</button>
+  </div>
+</div>
+<div id="tracklist">${trackListHtml}</div>
+<audio id="audio"></audio>
+<script>
+const tracks=${JSON.stringify(tracks.map(t=>({url:t.url,title:t.title||'Untitled',artist:t.artist||'',bpm:t.bpm||0,key:t.key||''})))};
+const audio=document.getElementById('audio');
+let cur=-1,playing=false,bobTimer=null;
+function fmt(s){s=Math.floor(s||0);return Math.floor(s/60)+':'+(s%60<10?'0':'')+s%60;}
+function loadTrack(i,autoplay){
+  cur=i;const t=tracks[i];
+  audio.src=t.url;
+  document.getElementById('lcd-title').textContent=t.title;
+  document.getElementById('lcd-artist').textContent=t.artist;
+  document.getElementById('lcd-meta').textContent=[t.bpm?t.bpm+' BPM':'',t.key||''].filter(Boolean).join(' · ');
+  document.querySelectorAll('.track').forEach((el,j)=>el.classList.toggle('active',j===i));
+  if(autoplay){audio.play().catch(()=>{});playing=true;document.getElementById('btn-play').textContent='⏸';startBob(t.bpm);}
+}
+function startBob(bpm){
+  const cat=document.querySelector('#cat-deco svg,#cat-deco img');
+  if(!cat)return;
+  if(bpm>0){const dur=(60/bpm).toFixed(3)+'s';cat.style.setProperty('--bob-dur',dur);cat.classList.add('bobbing');}
+  else{cat.classList.add('bobbing');}
+}
+function stopBob(){const cat=document.querySelector('#cat-deco svg,#cat-deco img');if(cat)cat.classList.remove('bobbing');}
+function togglePlay(){
+  if(cur<0){loadTrack(0,true);return;}
+  if(audio.paused){audio.play().catch(()=>{});playing=true;document.getElementById('btn-play').textContent='⏸';startBob(cur>=0?tracks[cur].bpm:0);}
+  else{audio.pause();playing=false;document.getElementById('btn-play').textContent='▶';stopBob();}
+}
+function nextTrack(){loadTrack((cur+1)%tracks.length,playing);}
+function prevTrack(){loadTrack((cur-1+tracks.length)%tracks.length,playing);}
+function seekTo(e){if(!audio.duration)return;const r=e.currentTarget.getBoundingClientRect();audio.currentTime=((e.clientX-r.left)/r.width)*audio.duration;}
+audio.addEventListener('timeupdate',()=>{
+  const pct=audio.duration?(audio.currentTime/audio.duration*100):0;
+  document.getElementById('seek-fill').style.width=pct+'%';
+  document.getElementById('t-cur').textContent=fmt(audio.currentTime);
+  document.getElementById('t-dur').textContent=fmt(audio.duration);
+});
+audio.addEventListener('ended',()=>nextTrack());
+</script>
+</body>
+</html>`;
+      return new Response(html, {
+        headers: {
+          'Content-Type': 'text/html; charset=utf-8',
+          'X-Frame-Options': 'ALLOWALL',
+          'Access-Control-Allow-Origin': '*',
+        }
+      });
+    }
+
+    // ════════════════════════════════════════════════════════════════════════
+    // POST /admin/force-connect/:username — instantly accept a mutual connection
+    // Admin only. Creates an accepted connection between admin and target user.
+    // ════════════════════════════════════════════════════════════════════════
+    if (path.startsWith('/admin/force-connect/') && request.method === 'POST') {
+      const admin = await getUser(request, env);
+      if (!admin) return json({ error: 'Unauthorised' }, 401, CORS);
+      const adminData = await loadUser(env, admin.username);
+      const isAdmin = admin.username.toLowerCase() === 'johnadmin'
+        || admin.role === 'admin'
+        || adminData?.role === 'admin';
+      if (!isAdmin) return json({ error: 'Forbidden' }, 403, CORS);
+
+      const targetUsername = path.replace('/admin/force-connect/', '').toLowerCase();
+      if (targetUsername === admin.username.toLowerCase())
+        return json({ error: 'Cannot connect to yourself' }, 400, CORS);
+
+      const targetData = await loadUser(env, targetUsername);
+      if (!targetData) return json({ error: 'User not found' }, 404, CORS);
+
+      // Create or overwrite connection as accepted
+      const connKey = connectionKey(admin.username.toLowerCase(), targetUsername);
+      const existing = await env.PROMOCAT_KV.get(connKey);
+      const conn = existing ? JSON.parse(existing) : {
+        users:     [admin.username.toLowerCase(), targetUsername].sort(),
+        from:      admin.username.toLowerCase(),
+        to:        targetUsername,
+        createdAt: Date.now(),
+      };
+      // Ensure from/to always set (fix existing records missing these fields)
+      if (!conn.from) conn.from = admin.username.toLowerCase();
+      if (!conn.to)   conn.to   = targetUsername;
+      conn.status     = 'accepted';
+      conn.acceptedAt = Date.now();
+      conn.forcedBy   = admin.username;
+      await env.PROMOCAT_KV.put(connKey, JSON.stringify(conn));
+
+      // Add each other to contacts
+      await addToContacts(env, admin.username, targetUsername);
+      await addToContacts(env, targetUsername, admin.username);
+
+      // Notify the target
+      await addNotification(env, targetUsername, {
+        type:    'connection_accepted',
+        from:    admin.username,
+        message: '🤝 You are now connected with @' + admin.username + '! You can drop tracks to each other.',
+      });
+
+      return json({ ok: true, message: 'Connected with @' + targetUsername }, 200, CORS);
+    }
+
+    // ════════════════════════════════════════════════════════════════════════
+    // GET /search-users?q=term  — search users by username or display name
+    // Auth required
+    // Returns: { ok, results: [{ username, name, tagline, profilePhoto }] }
+    // ════════════════════════════════════════════════════════════════════════
+    if (path === '/search-users' && request.method === 'GET') {
+      const user = await getUser(request, env);
+      if (!user) return json({ error: 'Unauthorised' }, 401, CORS);
+
+      const q = (url.searchParams.get('q') || '').toLowerCase().trim();
+      if (q.length < 2) return json({ ok: true, results: [] }, 200, CORS);
+
+      const list    = await env.PROMOCAT_KV.list({ prefix: 'user:' });
+      const results = [];
+      for (const k of list.keys) {
+        const raw = await env.PROMOCAT_KV.get(k.name);
+        if (!raw) continue;
+        const u = JSON.parse(raw);
+        if (u.username.toLowerCase() === user.username.toLowerCase()) continue; // exclude self
+        // Match on username or display name from first profile
+        const profile     = (u.profiles || [])[0] || {};
+        const displayName = profile.name || u.username;
+        const tagline     = profile.tagline || '';
+        if (u.username.toLowerCase().includes(q) || displayName.toLowerCase().includes(q)) {
+          results.push({
+            username:     u.username,
+            name:         displayName,
+            displayName,
+            tagline,
+            profilePhoto: profile.photo || '',
+          });
+        }
+        if (results.length >= 20) break;
+      }
+      return json({ ok: true, results }, 200, CORS);
+    }
+
+    // ════════════════════════════════════════════════════════════════════════
+    // POST /request-access/:username  — send a connection request
+    // Auth required
+    // ════════════════════════════════════════════════════════════════════════
+    if (path.startsWith('/request-access/') && request.method === 'POST') {
+      const user = await getUser(request, env);
+      if (!user) return json({ error: 'Unauthorised' }, 401, CORS);
+
+      const targetUsername = path.replace('/request-access/', '').toLowerCase();
+      if (targetUsername === user.username.toLowerCase())
+        return json({ error: 'Cannot connect with yourself' }, 400, CORS);
+
+      // Check target user exists
+      const targetRaw = await env.PROMOCAT_KV.get('user:' + targetUsername);
+      if (!targetRaw) return json({ error: 'User not found' }, 404, CORS);
+
+      // Check for existing request/connection
+      const connKey = connectionKey(user.username, targetUsername);
+      const existing = await env.PROMOCAT_KV.get(connKey);
+      if (existing) {
+        const conn = JSON.parse(existing);
+        if (conn.status === 'accepted')  return json({ error: 'Already connected' }, 409, CORS);
+        if (conn.status === 'pending')   return json({ error: 'Request already sent' }, 409, CORS);
+      }
+
+      // Store the connection request
+      const conn = {
+        from:      user.username,
+        to:        targetUsername,
+        status:    'pending',
+        createdAt: Date.now(),
+      };
+      await env.PROMOCAT_KV.put(connKey, JSON.stringify(conn));
+
+      // Add notification for the target user
+      await addNotification(env, targetUsername, {
+        type:    'connection_request',
+        from:    user.username,
+        message: '@' + user.username + ' wants to connect with you',
+      });
+
+      return json({ ok: true, message: 'Connection request sent' }, 200, CORS);
+    }
+
+    // ════════════════════════════════════════════════════════════════════════
+    // GET /follow-requests  — get incoming connection requests for current user
+    // Returns: { ok, followers: [{ username, status, note, createdAt }] }
+    // ════════════════════════════════════════════════════════════════════════
+    if (path === '/follow-requests' && request.method === 'GET') {
+      const user = await getUser(request, env);
+      if (!user) return json({ error: 'Unauthorised' }, 401, CORS);
+
+      const followers = await getConnectionsForUser(env, user.username, 'incoming');
+      return json({ ok: true, followers }, 200, CORS);
+    }
+
+    // ════════════════════════════════════════════════════════════════════════
+    // PUT /follow-request/:username  — accept or decline a connection request
+    // Body: { action: 'accept' | 'decline' }
+    // ════════════════════════════════════════════════════════════════════════
+    if (path.startsWith('/follow-request/') && request.method === 'PUT') {
+      const user = await getUser(request, env);
+      if (!user) return json({ error: 'Unauthorised' }, 401, CORS);
+
+      const fromUsername = path.replace('/follow-request/', '').toLowerCase();
+      const { action }   = await request.json();
+
+      if (!['accept', 'decline'].includes(action))
+        return json({ error: 'action must be accept or decline' }, 400, CORS);
+
+      const connKey = connectionKey(fromUsername, user.username);
+      const raw     = await env.PROMOCAT_KV.get(connKey);
+      if (!raw) return json({ error: 'Request not found' }, 404, CORS);
+
+      const conn = JSON.parse(raw);
+      if (conn.status !== 'pending') return json({ error: 'Request already handled' }, 409, CORS);
+
+      if (action === 'accept') {
+        conn.status     = 'accepted';
+        conn.acceptedAt = Date.now();
+        await env.PROMOCAT_KV.put(connKey, JSON.stringify(conn));
+
+        // Auto-add both users to each other's contacts
+        await addToContacts(env, user.username, fromUsername);
+        await addToContacts(env, fromUsername, user.username);
+
+        // Notify the requester
+        await addNotification(env, fromUsername, {
+          type:    'connection_accepted',
+          from:    user.username,
+          message: '@' + user.username + ' accepted your connection request! You can now drop tracks to each other.',
+        });
+        return json({ ok: true, message: 'Connected with @' + fromUsername }, 200, CORS);
+      } else {
+        // Decline — delete the request
+        await env.PROMOCAT_KV.delete(connKey);
+        return json({ ok: true, message: 'Request declined' }, 200, CORS);
+      }
+    }
+
+    // ════════════════════════════════════════════════════════════════════════
+    // DELETE /follow-request/:username  — disconnect from a user
+    // ════════════════════════════════════════════════════════════════════════
+    if (path.startsWith('/follow-request/') && request.method === 'DELETE') {
+      const user = await getUser(request, env);
+      if (!user) return json({ error: 'Unauthorised' }, 401, CORS);
+
+      const otherUsername = path.replace('/follow-request/', '').toLowerCase();
+      // Try both key directions
+      const k1 = connectionKey(user.username, otherUsername);
+      const k2 = connectionKey(otherUsername, user.username);
+      await env.PROMOCAT_KV.delete(k1);
+      await env.PROMOCAT_KV.delete(k2);
+      return json({ ok: true }, 200, CORS);
+    }
+
+    // ════════════════════════════════════════════════════════════════════════
+    // GET /following  — get outgoing connections (who current user has requested)
+    // Returns: { ok, following: [{ username, name, status }] }
+    // ════════════════════════════════════════════════════════════════════════
+    if (path === '/following' && request.method === 'GET') {
+      const user = await getUser(request, env);
+      if (!user) return json({ error: 'Unauthorised' }, 401, CORS);
+
+      const following = await getConnectionsForUser(env, user.username, 'outgoing');
+      return json({ ok: true, following }, 200, CORS);
+    }
+
+    // ════════════════════════════════════════════════════════════════════════
+    // POST /submit-track/:username  — drop a track into someone's inbox
+    // Auth required. Target must be connected.
+    // Body: { url, title, artist, album, year, bpm, genre, note }
+    // ════════════════════════════════════════════════════════════════════════
+    if (path.startsWith('/submit-track/') && request.method === 'POST') {
+      const user = await getUser(request, env);
+      if (!user) return json({ error: 'Unauthorised' }, 401, CORS);
+
+      const targetUsername = path.replace('/submit-track/', '').toLowerCase();
+
+      // Verify connection — connectionKey sorts alphabetically so k1 === k2 always
+      const connCheckKey = connectionKey(user.username, targetUsername);
+      const connRaw      = await env.PROMOCAT_KV.get(connCheckKey);
+
+      if (!connRaw) {
+        // Debug: list all conn: keys to help diagnose
+        const allConns = await env.PROMOCAT_KV.list({ prefix: 'conn:' });
+        const keys = allConns.keys.map(k => k.name).join(', ');
+        return json({ error: 'Not connected — no connection record found', debug: { key: connCheckKey, allConnKeys: keys } }, 403, CORS);
+      }
+
+      const conn = JSON.parse(connRaw);
+      if (conn.status !== 'accepted')
+        return json({ error: 'Connection request still pending — both users must accept first', debug: { status: conn.status } }, 403, CORS);
+
+      const body = await request.json();
+      const { url, title, artist, album, year, bpm, genre, artUrl, note, permission, wavLink, mp3Link, downloadable, entityTag } = body;
+      if (!url || !title) return json({ error: 'url and title required' }, 400, CORS);
+
+      // If entityTag is provided, validate it and check target is a member
+      let taggedEntity = null;
+      if (entityTag) {
+        try {
+          const entityRaw = await env.PROMOCAT_KV.get('entity:' + entityTag);
+          if (entityRaw) {
+            const ent = JSON.parse(entityRaw);
+            const members = (ent.members || []).map(u => u.toLowerCase());
+            if (members.includes(targetUsername)) taggedEntity = ent;
+          }
+        } catch(e) {}
+      }
+
+      // Load target user — check if they're a label (fan-out to staff)
+      const targetData = await loadUser(env, targetUsername);
+      if (!targetData) return json({ error: 'User not found' }, 404, CORS);
+
+      // Build list of recipients: always includes target, plus staff if label
+      const recipients = [{ username: targetUsername, data: targetData }];
+      if (targetData.role === 'label' && Array.isArray(targetData.labelStaff) && targetData.labelStaff.length) {
+        for (const staffUsername of targetData.labelStaff) {
+          try {
+            const staffData = await loadUser(env, staffUsername.toLowerCase());
+            if (staffData) recipients.push({ username: staffUsername.toLowerCase(), data: staffData });
+          } catch(e) {}
+        }
+      }
+
+      if (!Array.isArray(targetData.inbox)) targetData.inbox = [];
+      const track = {
+        id:             randomId(),
+        url,
+        title,
+        artist:         artist || user.username,
+        album:          album  || '',
+        year:           year   || '',
+        bpm:            bpm    || '',
+        genre:          genre  || '',
+        artUrl:         artUrl || '',
+        note:           note   || '',
+        permission:     permission || 'stream',
+        downloadable:   !!downloadable,
+        wavLink:        permission === 'download' || permission === 'free' ? (wavLink || '') : '',
+        mp3Link:        permission === 'download' || permission === 'free' ? (mp3Link || '') : '',
+        senderUsername: user.username,
+        senderPhoto:    user.preferences?.userProfile?.photo || '',
+        senderDisplay:  user.displayName || user.username,
+        source:         'follower',
+        receivedAt:     Date.now(),
+        rating:         null,
+        feedback:       '',
+      };
+      // ── DUPLICATE CHECK ──
+      // A drop is a duplicate if the same sender already has a track in the inbox
+      // matching on: URL (exact) OR (title + artist normalized match)
+      if (!Array.isArray(targetData.inbox)) targetData.inbox = [];
+      const normalise = s => (s || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+      const normTitle  = normalise(title);
+      const normArtist = normalise(artist || user.username);
+      const duplicate = targetData.inbox.find(t => {
+        if (t.senderUsername?.toLowerCase() !== user.username.toLowerCase()) return false;
+        // Exact URL match
+        if (t.url && t.url === url) return true;
+        // Title + artist match (catches re-uploads of same track)
+        if (normTitle && normalise(t.title) === normTitle && normalise(t.artist) === normArtist) return true;
+        return false;
+      });
+      if (duplicate) {
+        return json({
+          ok:        false,
+          duplicate: true,
+          error:     `You already dropped "${title}" to @${targetUsername}`,
+          existingId: duplicate.id,
+        }, 409, CORS);
+      }
+
+      // Deliver to target inbox
+      targetData.inbox.push(track);
+      await saveUser(env, targetData);
+
+      // Notify target
+      try {
+        await addNotification(env, targetUsername, {
+          type:    taggedEntity ? 'entity_drop_request' : 'track_drop',
+          from:    user.username,
+          title:   taggedEntity ? `Entity Drop Request — ${taggedEntity.name}` : 'New Track in Inbox',
+          message: taggedEntity
+            ? `@${user.username} wants to submit "${title}" to ${taggedEntity.type} "${taggedEntity.name}" — tap to Allow or Deny`
+            : `${user.displayName || user.username} dropped "${title}"`,
+          entityId:  taggedEntity?.id || null,
+          trackId:   track.id,
+          trackData: taggedEntity ? JSON.stringify(track) : null,
+        });
+      } catch(e) {}
+
+      // Log to sender's sent history
+      const senderData = await loadUser(env, user.username);
+      if (senderData) {
+        if (!Array.isArray(senderData.sentTracks)) senderData.sentTracks = [];
+        senderData.sentTracks.unshift({
+          id:         track.id,
+          to:         targetUsername,
+          toDisplay:  (targetData.profiles?.[0]?.name) || targetUsername,
+          title,
+          artist:     artist || user.username,
+          permission: permission || 'stream',
+          sentAt:     Date.now(),
+          rating:     null,
+          feedback:   '',
+        });
+        senderData.sentTracks = senderData.sentTracks.slice(0, 200); // cap at 200
+        await saveUser(env, senderData);
+      }
+
+      // Notify the target
+      await addNotification(env, targetUsername, {
+        type:    'track_drop',
+        from:    user.username,
+        message: '@' + user.username + ' dropped "' + title + '" into your inbox!',
+        trackId: track.id,
+      });
+
+      return json({ ok: true, trackId: track.id }, 200, CORS);
+    }
+
+    // ════════════════════════════════════════════════════════════════════════
+    // GET /sent-tracks  — list tracks the current user has sent
+    // ════════════════════════════════════════════════════════════════════════
+    if (path === '/sent-tracks' && request.method === 'GET') {
+      const user = await getUser(request, env);
+      if (!user) return json({ error: 'Unauthorised' }, 401, CORS);
+      const userData = await loadUser(env, user.username);
+      return json({ ok: true, sentTracks: userData?.sentTracks || [] }, 200, CORS);
+    }
+
+    // ════════════════════════════════════════════════════════════════════════
+    // PUT /inbox-feedback/:trackId  — leave feedback on an inbox track
+    // Auth required
+    // Body: { rating: 1-5, feedback: string }
+    // ════════════════════════════════════════════════════════════════════════
+    if (path.startsWith('/inbox-feedback/') && request.method === 'PUT') {
+      const user = await getUser(request, env);
+      if (!user) return json({ error: 'Unauthorised' }, 401, CORS);
+
+      const trackId  = path.replace('/inbox-feedback/', '');
+      const { rating, feedback } = await request.json();
+
+      const userData = await loadUser(env, user.username);
+      if (!userData) return json({ error: 'User not found' }, 404, CORS);
+
+      const inbox = userData.inbox || [];
+      const track = inbox.find(t => t.id === trackId);
+      if (!track) return json({ error: 'Track not found in inbox' }, 404, CORS);
+
+      track.rating   = rating   || track.rating;
+      track.feedback = feedback || track.feedback;
+      userData.inbox = inbox;
+      await saveUser(env, userData);
+
+      // Notify the sender with the feedback
+      if (track.senderUsername) {
+        const stars = rating ? '★'.repeat(rating) + '☆'.repeat(5 - rating) : '';
+        await addNotification(env, track.senderUsername, {
+          type:    'feedback',
+          from:    user.username,
+          message: '@' + user.username + ' rated "' + track.title + '" ' + stars + (feedback ? ': ' + feedback : ''),
+          trackId,
+        });
+
+        // Also store feedback in sender's playlist track so they can see aggregate
+        const senderData = await loadUser(env, track.senderUsername);
+        if (senderData && Array.isArray(senderData.playlist)) {
+          // Find the track by URL+title match (trackId not stored in sender playlist)
+          // Match by URL first (most reliable), then fall back to title-only
+          const senderTrack = senderData.playlist.find(pt => pt.url === track.url)
+                           || senderData.playlist.find(pt => pt.title === track.title && pt.artist === track.artist)
+                           || senderData.playlist.find(pt => pt.title === track.title);
+          if (senderTrack) {
+            if (!Array.isArray(senderTrack.feedbacks)) senderTrack.feedbacks = [];
+            // Avoid duplicate feedback from same user
+            const existing = senderTrack.feedbacks.findIndex(fb => fb.from === user.username);
+            const entry = { from: user.username, rating: rating || 0, feedback: feedback || '', at: Date.now() };
+            if (existing >= 0) senderTrack.feedbacks[existing] = entry;
+            else senderTrack.feedbacks.push(entry);
+            // Update aggregate rating (average of all feedbacks with a rating)
+            const rated = senderTrack.feedbacks.filter(fb => fb.rating > 0);
+            if (rated.length) {
+              senderTrack.avgRating = Math.round((rated.reduce((s,fb) => s + fb.rating, 0) / rated.length) * 10) / 10;
+              senderTrack.ratingCount = rated.length;
+            }
+          }
+          // Also mirror rating into sentTracks so the sent panel shows feedback
+          if (Array.isArray(senderData.sentTracks)) {
+            const sentEntry = senderData.sentTracks.find(s => s.id === trackId);
+            if (sentEntry) {
+              sentEntry.rating   = rating   || sentEntry.rating;
+              sentEntry.feedback = feedback || sentEntry.feedback;
+            }
+          }
+          await saveUser(env, senderData);
+        }
+      }
+
+      return json({ ok: true }, 200, CORS);
+    }
+
+    // ════════════════════════════════════════════════════════════════════════
+    // GET /playlist  — get current user's full playlist + inbox + contacts
+    // PUT /playlist  — save current user's playlist + inbox + contacts
+    // Auth required
+    // ════════════════════════════════════════════════════════════════════════
+    if (path === '/playlist') {
+      const user = await getUser(request, env);
+      if (!user) return json({ error: 'Unauthorised' }, 401, CORS);
+
+      const userData = await loadUser(env, user.username);
+      if (!userData) return json({ error: 'User not found' }, 404, CORS);
+
+      if (request.method === 'GET') {
+        // Auto-repair: if user has accepted connections but empty contacts, rebuild
+        if ((!userData.contacts || userData.contacts.length === 0)) {
+          await rebuildContactsFromConnections(env, user.username);
+          const refreshed = await loadUser(env, user.username);
+          if (refreshed) userData.contacts = refreshed.contacts || [];
+        }
+        return json({
+          ok:             true,
+          playlist:       userData.playlist       || [],
+          promoPlaylists: userData.promoPlaylists || [],
+          contacts:       userData.contacts       || [],
+          inbox:          userData.inbox          || [],
+        }, 200, CORS);
+      }
+
+      if (request.method === 'PUT') {
+        const body = await request.json();
+
+        // ── SAFETY GUARD: never overwrite existing tracks with empty array ──
+        const existingTracks = userData.playlist || [];
+        const incomingTracks = body.playlist || [];
+        if (existingTracks.length > 0 && incomingTracks.length === 0) {
+          // Client sent empty playlist but server has tracks — refuse the wipe
+          console.error('BLOCKED empty playlist save for', user.username, '— server has', existingTracks.length, 'tracks');
+          return json({ ok: true, blocked: true, reason: 'empty_playlist_guard' }, 200, CORS);
+        }
+
+        // ── AUTO-BACKUP: before overwriting, save last known good state ──
+        if (existingTracks.length > 0) {
+          try {
+            const backup = {
+              playlist:       userData.playlist,
+              promoPlaylists: userData.promoPlaylists || [],
+              savedAt:        Date.now(),
+              trackCount:     existingTracks.length,
+            };
+            await env.PROMOCAT_KV.put(
+              'backup:' + user.username.toLowerCase(),
+              JSON.stringify(backup),
+              { expirationTtl: 60 * 60 * 24 * 30 } // keep 30 days
+            );
+          } catch(e) { /* backup failure is non-fatal */ }
+        }
+
+        if (body.playlist       !== undefined) userData.playlist       = body.playlist;
+        if (body.promoPlaylists !== undefined) userData.promoPlaylists = body.promoPlaylists;
+        // Merge contacts: keep server-side user contacts (from accepted connections)
+        // that may not be in the client's local copy yet, avoiding race-condition overwrites
+        if (body.contacts !== undefined) {
+          const serverContacts = userData.contacts || [];
+          const incoming       = body.contacts     || [];
+          // Start from incoming (client's version), then add any server-only user contacts
+          const merged = [...incoming];
+          for (const sc of serverContacts) {
+            if (sc.username && !merged.some(c => c.username === sc.username)) {
+              merged.push(sc); // preserve server-added connection contacts
+            }
+          }
+          userData.contacts = merged;
+        }
+        if (body.inbox !== undefined) userData.inbox = body.inbox;
+        await saveUser(env, userData);
+        return json({ ok: true }, 200, CORS);
+      }
+    }
+
+    // ════════════════════════════════════════════════════════════════════════
+    // GET /notifications   — get current user's notifications
+    // PUT /notifications/read  — mark all as read
+    // DELETE /notifications    — clear all notifications
+    // Also supports /my-notifications (alias used by some frontend calls)
+    // ════════════════════════════════════════════════════════════════════════
+    if ((path === '/notifications' || path === '/my-notifications') && request.method === 'GET') {
+      const user = await getUser(request, env);
+      if (!user) return json({ error: 'Unauthorised' }, 401, CORS);
+
+      const notifs = await getNotifications(env, user.username);
+      const unread = notifs.filter(n => !n.read).length;
+      return json({ ok: true, notifications: notifs, unread }, 200, CORS);
+    }
+
+    if (path === '/notifications/read' && request.method === 'PUT') {
+      const user = await getUser(request, env);
+      if (!user) return json({ error: 'Unauthorised' }, 401, CORS);
+      await markNotificationsRead(env, user.username);
+      return json({ ok: true }, 200, CORS);
+    }
+
+    if ((path === '/notifications' || path === '/my-notifications') &&
+        (request.method === 'DELETE' || request.method === 'PUT')) {
+      const user = await getUser(request, env);
+      if (!user) return json({ error: 'Unauthorised' }, 401, CORS);
+      if (request.method === 'DELETE') {
+        await env.PROMOCAT_KV.delete('notif:' + user.username.toLowerCase());
+      } else {
+        // PUT /my-notifications = mark as read (alias)
+        await markNotificationsRead(env, user.username);
+      }
+      return json({ ok: true }, 200, CORS);
+    }
+
+    // ════════════════════════════════════════════════════════════════════════
+    // ════════════════════════════════════════════════════════════════════════
+    // GET  /invites  — list pro codes (admin sees all, pro sees own)
+    // POST /invites  — set/update a pro user's invite code
+    // DELETE /invites/:code — deactivate a pro code (admin only)
+    // ════════════════════════════════════════════════════════════════════════
+    if (path === '/invites' && request.method === 'GET') {
+      const user = await getUser(request, env);
+      if (!user) return json({ error: 'Unauthorised' }, 401, CORS);
+      // Use KV as authoritative role source — JWT role can be stale
+      const inviteGetData = await loadUser(env, user.username);
+      const inviteGetRole = inviteGetData?.role || user.role || 'user';
+      const inviteGetIsAdmin = user.username.toLowerCase() === 'johnadmin' || inviteGetRole === 'admin';
+
+      const codes = [];
+      if (inviteGetIsAdmin) {
+        // Admin sees master code + all pro codes
+        codes.push({ code: 'meowmeow', owner: 'admin', type: 'master', useCount: '∞', active: true });
+        const list = await env.PROMOCAT_KV.list({ prefix: 'procode:' });
+        for (const k of list.keys) {
+          const raw = await env.PROMOCAT_KV.get(k.name);
+          if (raw) codes.push({ ...JSON.parse(raw), type: 'pro' });
+        }
+      } else if (inviteGetRole === 'pro') {
+        // Pro user sees their own code only
+        const raw = await env.PROMOCAT_KV.get('procode:' + user.username);
+        if (raw) codes.push({ ...JSON.parse(raw), type: 'pro' });
+      }
+      return json({ ok: true, codes }, 200, CORS);
+    }
+
+    if (path === '/invites' && request.method === 'POST') {
+      const user = await getUser(request, env);
+      if (!user) return json({ error: 'Unauthorised' }, 401, CORS);
+      // Always check KV for authoritative role — JWT role can be stale
+      const inviteUserData = await loadUser(env, user.username);
+      const inviteRole = inviteUserData?.role || user.role || 'user';
+      const inviteIsAdmin = user.username.toLowerCase() === 'johnadmin' || inviteRole === 'admin';
+      if (!inviteIsAdmin && inviteRole !== 'pro')
+        return json({ error: 'Pro or Admin account required to create invite codes' }, 403, CORS);
+
+      const { code } = await request.json();
+      if (!code || code.length < 4 || code.length > 30)
+        return json({ error: 'Code must be 4–30 characters' }, 400, CORS);
+      if (code.toLowerCase() === 'meowmeow')
+        return json({ error: 'Cannot use the master code' }, 400, CORS);
+      // Check code isn't already taken by another user
+      const allCodes = await env.PROMOCAT_KV.list({ prefix: 'procode:' });
+      for (const k of allCodes.keys) {
+        const raw = await env.PROMOCAT_KV.get(k.name);
+        if (!raw) continue;
+        const pc = JSON.parse(raw);
+        if ((pc.code||'').toLowerCase() === code.toLowerCase() && pc.owner !== user.username)
+          return json({ error: 'Code already in use by another user' }, 409, CORS);
+      }
+      const procode = { code: code.toLowerCase(), owner: user.username, createdAt: Date.now(), active: true, useCount: 0 };
+      await env.PROMOCAT_KV.put('procode:' + user.username, JSON.stringify(procode));
+      return json({ ok: true, code: procode.code }, 200, CORS);
+    }
+
+    if (path.startsWith('/invites/') && request.method === 'DELETE') {
+      const user = await getUser(request, env);
+      if (!await isAdminUser(user, env)) return json({ error: 'Forbidden' }, 403, CORS);
+      const owner = path.replace('/invites/', '');
+      await env.PROMOCAT_KV.delete('procode:' + owner);
+      return json({ ok: true }, 200, CORS);
+    }
+
+    // ════════════════════════════════════════════════════════════════════════
+    // POST /add-follower-to-promo  — add a connected user to contacts list
+    // Body: { followerUsername }
+    // ════════════════════════════════════════════════════════════════════════
+    if (path === '/add-follower-to-promo' && request.method === 'POST') {
+      const user = await getUser(request, env);
+      if (!user) return json({ error: 'Unauthorised' }, 401, CORS);
+
+      const { followerUsername } = await request.json();
+      if (!followerUsername) return json({ error: 'followerUsername required' }, 400, CORS);
+
+      const userData = await loadUser(env, user.username);
+      if (!userData) return json({ error: 'User not found' }, 404, CORS);
+
+      // Get their display name from their profile
+      const followerData = await loadUser(env, followerUsername);
+      const profile      = followerData ? ((followerData.profiles || [])[0] || {}) : {};
+      const name         = profile.name || followerUsername;
+
+      if (!Array.isArray(userData.contacts)) userData.contacts = [];
+      const alreadyAdded = userData.contacts.some(c => c.username === followerUsername);
+      if (!alreadyAdded) {
+        userData.contacts.push({
+          username: followerUsername,
+          name,
+          email:    followerUsername,
+          source:   'user',
+          addedAt:  Date.now(),
+        });
+        await saveUser(env, userData);
+      }
+
+      return json({ ok: true, contacts: userData.contacts }, 200, CORS);
+    }
+
+    // ════════════════════════════════════════════════════════════════════════
+    // POST /admin/grant-role?secret=JWT_SECRET
+    // Body: { username, role }
+    // ════════════════════════════════════════════════════════════════════════
+    if (path === '/admin/grant-role' && request.method === 'POST') {
+      if (url.searchParams.get('secret') !== env.JWT_SECRET)
+        return json({ error: 'Forbidden' }, 403, CORS);
+      const { username, role } = await request.json();
+      const userData = await loadUser(env, username);
+      if (!userData) return json({ error: 'User not found' }, 404, CORS);
+      userData.role = role || 'admin';
+      await saveUser(env, userData);
+      return json({ ok: true, username, role: userData.role }, 200, CORS);
+    }
+
+    // ════════════════════════════════════════════════════════════════════════
+    // GET /connections  — get ALL accepted connections for current user
+    // Returns both directions — who you requested AND who requested you
+    // ════════════════════════════════════════════════════════════════════════
+    if (path === '/connections' && request.method === 'GET') {
+      const user = await getUser(request, env);
+      if (!user) return json({ error: 'Unauthorised' }, 401, CORS);
+      const all      = await getConnectionsForUser(env, user.username, 'both');
+      const accepted = all.filter(c => c.status === 'accepted');
+      return json({ ok: true, connections: accepted }, 200, CORS);
+    }
+
+
+    // ════════════════════════════════════════════════════════════════════════
+    // POST /chat/:username  — send a message to a connected user
+    // GET  /chat/:username  — get conversation history with a user
+    // GET  /chat-list       — get all conversations (for inbox list)
+    // Auth required. Both users must be connected.
+    // Messages stored as: chat:<userA>:<userB> (alphabetical) → { messages: [...] }
+    // ════════════════════════════════════════════════════════════════════════
+
+    if (path === '/chat-list' && request.method === 'GET') {
+      const user = await getUser(request, env);
+      if (!user) return json({ error: 'Unauthorised' }, 401, CORS);
+
+      // Get all accepted connections
+      const connections = await getConnectionsForUser(env, user.username, 'both');
+      const accepted    = connections.filter(c => c.status === 'accepted');
+
+      const convos = [];
+      for (const conn of accepted) {
+        const chatKey  = chatRoomKey(user.username, conn.username);
+        const raw      = await env.PROMOCAT_KV.get(chatKey);
+        const room     = raw ? JSON.parse(raw) : { messages: [] };
+        const msgs     = room.messages || [];
+        const lastMsg  = msgs.length ? msgs[msgs.length - 1] : null;
+        const unread   = msgs.filter(m => m.to === user.username && !m.read).length;
+        // Use displayName from preferences if set, otherwise username
+        const otherUserRaw = await env.PROMOCAT_KV.get('user:' + conn.username.toLowerCase());
+        const otherUser    = otherUserRaw ? JSON.parse(otherUserRaw) : {};
+        const chatDisplayName = otherUser.preferences?.displayName
+          || otherUser.preferences?.userProfile?.displayName
+          || conn.username;
+        const chatPhoto = otherUser.preferences?.userProfile?.photo
+          || ((otherUser.profiles || [])[0] || {}).photo || '';
+        convos.push({
+          username:    conn.username,
+          displayName: chatDisplayName,
+          photo:       chatPhoto,
+          lastMessage: lastMsg,
+          unread,
+        });
+      }
+      // Sort by last message time, most recent first
+      convos.sort((a, b) => {
+        const ta = a.lastMessage?.at || 0;
+        const tb = b.lastMessage?.at || 0;
+        return tb - ta;
+      });
+      return json({ ok: true, convos }, 200, CORS);
+    }
+
+    if (path.startsWith('/chat/') && request.method === 'GET') {
+      const user = await getUser(request, env);
+      if (!user) return json({ error: 'Unauthorised' }, 401, CORS);
+
+      const otherUsername = path.replace('/chat/', '').toLowerCase();
+      const chatKey = chatRoomKey(user.username, otherUsername);
+      const raw     = await env.PROMOCAT_KV.get(chatKey);
+      const room    = raw ? JSON.parse(raw) : { messages: [] };
+
+      // Mark messages TO current user as read
+      let changed = false;
+      (room.messages || []).forEach(m => {
+        if (m.to === user.username && !m.read) { m.read = true; changed = true; }
+      });
+      if (changed) await env.PROMOCAT_KV.put(chatKey, JSON.stringify(room));
+
+      return json({ ok: true, messages: room.messages || [] }, 200, CORS);
+    }
+
+    if (path.startsWith('/chat/') && request.method === 'POST') {
+      const user = await getUser(request, env);
+      if (!user) return json({ error: 'Unauthorised' }, 401, CORS);
+
+      const otherUsername = path.replace('/chat/', '').toLowerCase();
+
+      // Verify connection
+      const connKey = connectionKey(user.username, otherUsername);
+      const connRaw = await env.PROMOCAT_KV.get(connKey);
+      if (!connRaw) return json({ error: 'Not connected' }, 403, CORS);
+      const conn = JSON.parse(connRaw);
+      if (conn.status !== 'accepted') return json({ error: 'Connection not accepted' }, 403, CORS);
+
+      const body = await request.json();
+      const text  = (body.text || '').trim().slice(0, 2000);
+      if (!text) return json({ error: 'Message cannot be empty' }, 400, CORS);
+
+      const chatKey = chatRoomKey(user.username, otherUsername);
+      const raw     = await env.PROMOCAT_KV.get(chatKey);
+      const room    = raw ? JSON.parse(raw) : { messages: [] };
+      if (!Array.isArray(room.messages)) room.messages = [];
+
+      const msg = {
+        id:   randomId(),
+        from: user.username,
+        to:   otherUsername,
+        text,
+        at:   Date.now(),
+        read: false,
+      };
+      room.messages.push(msg);
+
+      // Keep last 200 messages per conversation
+      if (room.messages.length > 200) room.messages = room.messages.slice(-200);
+
+      await env.PROMOCAT_KV.put(chatKey, JSON.stringify(room));
+
+      // Notify recipient
+      await addNotification(env, otherUsername, {
+        type:    'chat',
+        from:    user.username,
+        message: '@' + user.username + ': ' + text.slice(0, 80) + (text.length > 80 ? '…' : ''),
+      });
+
+      return json({ ok: true, message: msg }, 200, CORS);
+    }
+
+    return json({ error: 'Not found' }, 404, CORS);
+  },
+};
+
+// ════════════════════════════════════════════════════════════════════════════
+// HELPER FUNCTIONS — Social / Connections
+// ════════════════════════════════════════════════════════════════════════════
+
+// Canonical connection key — always alphabetically ordered so A→B and B→A map to same key
+function connectionKey(a, b) {
+  const [x, y] = [a.toLowerCase(), b.toLowerCase()].sort();
+  return 'conn:' + x + ':' + y;
+}
+
+// Canonical chat room key — alphabetically sorted so A↔B is always the same key
+function chatRoomKey(a, b) {
+  const [x, y] = [a.toLowerCase(), b.toLowerCase()].sort();
+  return 'chat:' + x + ':' + y;
+}
+
+// Rebuild contacts for a user from their accepted connections (idempotent repair)
+async function rebuildContactsFromConnections(env, username) {
+  const connections = await getConnectionsForUser(env, username, 'both');
+  const accepted    = connections.filter(c => c.status === 'accepted');
+  for (const conn of accepted) {
+    await addToContacts(env, username, conn.username);
+  }
+}
+
+// Get all connections for a user filtered by direction
+async function getConnectionsForUser(env, username, direction) {
+  const uname = username.toLowerCase();
+  const list  = await env.PROMOCAT_KV.list({ prefix: 'conn:' });
+  const results = [];
+
+  for (const k of list.keys) {
+    try {
+      const raw = await env.PROMOCAT_KV.get(k.name);
+      if (!raw) continue;
+      const conn = JSON.parse(raw);
+
+      // Skip truly malformed records
+      if (!conn) continue;
+
+      // Handle both formats: {from, to} and {users: [sorted array]}
+      let connFrom = conn.from, connTo = conn.to;
+      if ((!connFrom || !connTo) && Array.isArray(conn.users) && conn.users.length === 2) {
+        connFrom = conn.users[0];
+        connTo   = conn.users[1];
+      }
+      if (!connFrom || !connTo) continue;
+
+      const isFrom = connFrom.toLowerCase() === uname;
+      const isTo   = connTo.toLowerCase()   === uname;
+      if (!isFrom && !isTo) continue;
+
+      const otherUsername = isFrom ? connTo : connFrom;
+      if (!otherUsername) continue;
+
+      if (direction === 'outgoing' && !isFrom) continue;
+      if (direction === 'incoming' && !isTo)   continue;
+      // 'both' = no filter
+
+      // Get other user's display name
+      const otherData = await env.PROMOCAT_KV.get('user:' + otherUsername.toLowerCase());
+      const other     = otherData ? JSON.parse(otherData) : {};
+      const profile   = (other.profiles || [])[0] || {};
+      const name      = profile.name || otherUsername;
+      const photo     = other.preferences?.userProfile?.photo || profile.photo || '';
+
+      results.push({
+        username:  otherUsername,
+        name,
+        role:      other.role || 'user',
+        photo,
+        status:    conn.status,
+        createdAt: conn.createdAt,
+        note:      conn.note || '',
+      });
+    } catch(e) { /* skip malformed connection record */ }
+  }
+
+  return results;
+}
+
+// Notification helpers
+async function getNotifications(env, username) {
+  const raw = await env.PROMOCAT_KV.get('notif:' + username.toLowerCase());
+  return raw ? JSON.parse(raw) : [];
+}
+
+async function addNotification(env, username, notif) {
+  const notifs = await getNotifications(env, username);
+  const now = Date.now();
+  notifs.unshift({
+    id:        randomId(),
+    ...notif,
+    at:        now,
+    createdAt: now,
+    read:      false,
+  });
+  const trimmed = notifs.slice(0, 100);
+  await env.PROMOCAT_KV.put('notif:' + username.toLowerCase(), JSON.stringify(trimmed));
+
+  // Send push notification if user has a subscription
+  try {
+    await sendPushNotification(env, username, {
+      title: 'PromoCat',
+      body:  notif.message || notif.body || 'You have a new notification',
+      icon:  '/favicon.png',
+      badge: '/favicon.png',
+      tag:   notif.type || 'promocat-notif',
+    });
+  } catch(e) { /* push failure should never break notification saving */ }
+}
+
+async function sendPushNotification(env, username, payload) {
+  if (!env.VAPID_PUBLIC_KEY || !env.VAPID_PRIVATE_KEY) return; // not configured
+
+  const subRaw = await env.PROMOCAT_KV.get('push:' + username.toLowerCase());
+  if (!subRaw) return; // user not subscribed
+
+  const subscription = JSON.parse(subRaw);
+
+  // Build VAPID JWT
+  const vapidJwt = await buildVapidJwt(
+    subscription.endpoint,
+    env.VAPID_PUBLIC_KEY,
+    env.VAPID_PRIVATE_KEY,
+    env.VAPID_SUBJECT || 'mailto:admin@thepromocat.com'
+  );
+
+  const body = JSON.stringify(payload);
+  const res = await fetch(subscription.endpoint, {
+    method:  'POST',
+    headers: {
+      'Content-Type':  'application/octet-stream',
+      'Authorization': vapidJwt,
+      'Content-Encoding': 'aes128gcm',
+      'TTL': '86400',
+    },
+    body: await encryptPushPayload(body, subscription),
+  });
+
+  if (res.status === 410 || res.status === 404) {
+    // Subscription expired — remove it
+    await env.PROMOCAT_KV.delete('push:' + username.toLowerCase());
+  }
+}
+
+// Build a VAPID Authorization header JWT using Web Crypto
+async function buildVapidJwt(endpoint, publicKeyB64, privateKeyB64, subject) {
+  const endpointUrl = new URL(endpoint);
+  const audience    = endpointUrl.protocol + '//' + endpointUrl.host;
+  const exp         = Math.floor(Date.now() / 1000) + 12 * 3600;
+
+  const header  = urlBase64(JSON.stringify({ typ: 'JWT', alg: 'ES256' }));
+  const payload = urlBase64(JSON.stringify({ aud: audience, exp, sub: subject }));
+  const data    = header + '.' + payload;
+
+  const privateKeyDer = base64ToBuffer(privateKeyB64);
+  const key = await crypto.subtle.importKey(
+    'pkcs8', privateKeyDer,
+    { name: 'ECDSA', namedCurve: 'P-256' },
+    false, ['sign']
+  );
+  const sig = await crypto.subtle.sign(
+    { name: 'ECDSA', hash: 'SHA-256' },
+    key,
+    new TextEncoder().encode(data)
+  );
+  const jwt = data + '.' + urlBase64Buf(sig);
+  return `vapid t=${jwt},k=${publicKeyB64}`;
+}
+
+// Minimal AES-128-GCM push payload encryption (RFC 8291)
+async function encryptPushPayload(plaintext, subscription) {
+  const keys     = subscription.keys || {};
+  const authB64  = keys.auth   || '';
+  const p256B64  = keys.p256dh || '';
+  if (!authB64 || !p256B64) return new TextEncoder().encode(plaintext);
+
+  const auth    = base64ToBuffer(authB64);
+  const p256dh  = base64ToBuffer(p256B64);
+
+  // Generate ephemeral key pair
+  const ephemeral = await crypto.subtle.generateKey({ name: 'ECDH', namedCurve: 'P-256' }, true, ['deriveKey', 'deriveBits']);
+  const ephPub    = await crypto.subtle.exportKey('raw', ephemeral.publicKey);
+  const serverPub = await crypto.subtle.importKey('raw', p256dh, { name: 'ECDH', namedCurve: 'P-256' }, false, []);
+
+  const sharedBits = await crypto.subtle.deriveBits({ name: 'ECDH', public: serverPub }, ephemeral.privateKey, 256);
+
+  const salt = crypto.getRandomValues(new Uint8Array(16));
+
+  // PRK-key from HKDF
+  const ikm = concat(new Uint8Array(sharedBits), concat(new Uint8Array(auth), concat(new Uint8Array(ephPub), p256dh)));
+  const prkKey = await crypto.subtle.importKey('raw', ikm, 'HKDF', false, ['deriveKey']);
+  const contentKey = await crypto.subtle.deriveKey(
+    { name: 'HKDF', hash: 'SHA-256', salt, info: new TextEncoder().encode('Content-Encoding: aes128gcm\0') },
+    prkKey, { name: 'AES-GCM', length: 128 }, false, ['encrypt']
+  );
+  const nonce = await crypto.subtle.deriveBits(
+    { name: 'HKDF', hash: 'SHA-256', salt, info: new TextEncoder().encode('Content-Encoding: nonce\0') },
+    prkKey, 96
+  );
+
+  const ptBuf  = new TextEncoder().encode(plaintext + '\x02');
+  const cipher = await crypto.subtle.encrypt({ name: 'AES-GCM', iv: new Uint8Array(nonce) }, contentKey, ptBuf);
+
+  // Build record — 16-byte salt + 4-byte rs + 1-byte keyid len + ephPub + ciphertext
+  const rs   = 4096;
+  const head = new Uint8Array(21 + ephPub.byteLength);
+  head.set(salt, 0);
+  new DataView(head.buffer).setUint32(16, rs, false);
+  head[20] = ephPub.byteLength;
+  head.set(new Uint8Array(ephPub), 21);
+  return concat(head, new Uint8Array(cipher));
+}
+
+function urlBase64(str) {
+  return btoa(str).replace(/\+/g,'-').replace(/\//g,'_').replace(/=/g,'');
+}
+function urlBase64Buf(buf) {
+  return btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=/g,'');
+}
+function base64ToBuffer(b64) {
+  const s = atob(b64.replace(/-/g,'+').replace(/_/g,'/'));
+  return Uint8Array.from(s, c => c.charCodeAt(0)).buffer;
+}
+function concat(...bufs) {
+  const len = bufs.reduce((s, b) => s + b.byteLength, 0);
+  const out = new Uint8Array(len); let off = 0;
+  for (const b of bufs) { out.set(b instanceof Uint8Array ? b : new Uint8Array(b), off); off += b.byteLength; }
+  return out;
+}
+
+async function markNotificationsRead(env, username) {
+  const notifs = await getNotifications(env, username);
+  notifs.forEach(n => { n.read = true; });
+  await env.PROMOCAT_KV.put('notif:' + username.toLowerCase(), JSON.stringify(notifs));
+}
+
+// Add a user to another user's contacts list (idempotent)
+async function addToContacts(env, ownerUsername, contactUsername) {
+  const ownerData = await loadUser(env, ownerUsername);
+  if (!ownerData) return;
+
+  const contactData = await loadUser(env, contactUsername);
+  const profile     = contactData ? ((contactData.profiles || [])[0] || {}) : {};
+  const name        = profile.name || contactUsername;
+
+  if (!Array.isArray(ownerData.contacts)) ownerData.contacts = [];
+  const alreadyAdded = ownerData.contacts.some(c => c.username === contactUsername);
+  if (!alreadyAdded) {
+    ownerData.contacts.push({
+      username:  contactUsername,
+      name,
+      email:     contactUsername,
+      source:    'user',
+      addedAt:   Date.now(),
+    });
+    await saveUser(env, ownerData);
+  }
+}
+

@@ -1,0 +1,1143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>PromoCat</title>
+<meta name="description" content="Listen on PromoCat">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Righteous&family=Inter:wght@300;400;500;600;700&family=Faster+One&family=Bangers&display=swap" rel="stylesheet">
+
+<style>
+/* ── CSS VARS (default theme — overridden by skin) ── */
+:root {
+  --cat-orange:  #ff8c42;
+  --lcd-green:   #00ff88;
+  --win-bg:      #0a1a10;
+  --panel-bg:    #0d1e14;
+  --lcd-bg:      #020e08;
+  --btn-bg:      #0e3020;
+  --border-lo:   #004422;
+  --border-hi:   #66ffaa;
+  --text-muted:  #336633;
+  --body-bg:     #061410;
+  --wave-color:  #ff8c42;
+  --wave-bg:     #010804;
+  --title-grad:  linear-gradient(180deg,#0a1e14 0%,#061410 100%);
+  --skin-title-font:    'Righteous', cursive;
+  --skin-lcd-font:      'Inter', sans-serif;
+  --skin-playlist-font: 'Inter', sans-serif;
+  --skin-body-font:     'Inter', sans-serif;
+  --lcd-title-color:    var(--lcd-green);
+  --tbtn-bg:   var(--btn-bg);
+  --tbtn-icon: var(--lcd-green);
+  --pl-bg:     transparent;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { height: 100%; }
+
+body {
+  background: var(--body-bg);
+  font-family: 'Inter', sans-serif;
+  color: var(--lcd-green);
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+/* ── CAT HEADER ── */
+@keyframes slide-in-left {
+  0%   { transform: translateX(-120px); opacity: 0; }
+  60%  { transform: translateX(10px);   opacity: 1; }
+  80%  { transform: translateX(-4px);   opacity: 1; }
+  100% { transform: translateX(0);      opacity: 1; }
+}
+@keyframes bpm-pulse {
+  0%,100% { opacity:.7; }
+  50%     { opacity:1; text-shadow:0 0 10px var(--cat-orange), 0 0 4px #fff; }
+}
+.cat-deco {
+  background: var(--title-grad);
+  border-bottom: 1px solid var(--border-lo);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 10px;
+  padding: 14px 16px 12px;
+  position: relative;
+  overflow: visible;
+  flex-shrink: 0;
+  min-height: 80px;
+}
+.cat-svg-wrap {
+  display: inline-flex;
+  will-change: transform;
+  position: relative;
+  z-index: 1;
+}
+.cat-svg {
+  width: 68px; height: 52px;
+  filter: drop-shadow(0 0 7px rgba(255,140,66,.55));
+}
+.cat-svg.bobbing {
+  filter: drop-shadow(0 0 12px rgba(255,180,80,.85)) drop-shadow(0 0 4px rgba(255,255,100,.3));
+}
+.promocat-text-wrap {
+  position: relative;
+  display: inline-block;
+  line-height: 1;
+  z-index: 2;
+}
+.promocat-the {
+  font-family: 'Righteous', cursive;
+  font-size: 13px;
+  color: var(--cat-orange);
+  position: absolute;
+  top: -10px; left: -6px;
+  letter-spacing: 1px;
+  opacity: .85;
+  text-shadow: 0 0 6px rgba(68,221,136,.5);
+}
+.promocat-text {
+  font-family: var(--skin-title-font);
+  font-size: 38px;
+  font-weight: 400;
+  color: var(--cat-orange);
+  letter-spacing: 3px;
+  text-shadow: 0 0 10px rgba(255,140,66,.6), 1px 1px 0 #441100;
+  white-space: nowrap;
+  animation: slide-in-left 0.7s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.playlist-name-bar {
+  background: var(--win-bg);
+  border-bottom: 1px solid var(--border-lo);
+  padding: 6px 16px;
+  font-family: 'Inter', sans-serif;
+  font-size: 13px;
+  color: var(--lcd-green);
+  opacity: .75;
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  flex-shrink: 0;
+}
+/* SKA mode */
+body.ska-mode .cat-deco {
+  background-image: repeating-conic-gradient(#222 0% 25%, #eee 0% 50%) !important;
+  background-size: 40px 40px !important;
+}
+body.ska-mode .promocat-text {
+  font-family: 'Faster One', cursive !important;
+  color: #ffffff !important;
+  -webkit-text-stroke: 3px #000;
+  paint-order: stroke fill;
+  text-shadow: none !important;
+}
+body.ska-mode #cat-headphones { display: none !important; }
+body.ska-mode #cat-fedora     { display: block !important; }
+.join-btn {
+  background: var(--cat-orange);
+  color: #000;
+  font-family: 'Inter', sans-serif;
+  font-weight: 700;
+  font-size: 12px;
+  letter-spacing: .5px;
+  border: none;
+  border-radius: 4px;
+  padding: 7px 14px;
+  cursor: pointer;
+  white-space: nowrap;
+  text-decoration: none;
+  display: inline-block;
+  flex-shrink: 0;
+  transition: opacity .15s;
+}
+.join-btn:hover { opacity: .85; }
+
+/* ── PLAYER AREA ── */
+.player-wrap {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  max-width: 900px;
+  width: 100%;
+  margin: 0 auto;
+  padding: 16px 16px 0;
+}
+
+/* ── LCD ── */
+.lcd {
+  background: var(--lcd-bg);
+  border: 1px solid var(--border-lo);
+  border-radius: 4px;
+  padding: 12px 16px;
+  margin-bottom: 12px;
+  min-height: 68px;
+  position: relative;
+}
+.lcd-title {
+  font-family: var(--skin-lcd-font);
+  font-size: 18px;
+  font-weight: 600;
+  color: var(--lcd-title-color);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  margin-bottom: 4px;
+}
+.lcd-meta {
+  font-family: var(--skin-lcd-font);
+  font-size: 13px;
+  color: var(--text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.lcd-time {
+  position: absolute;
+  top: 12px; right: 14px;
+  font-family: 'Inter', sans-serif;
+  font-size: 12px;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ── WAVEFORM ── */
+.waveform-wrap {
+  position: relative;
+  height: 64px;
+  background: var(--wave-bg);
+  border: 1px solid var(--border-lo);
+  border-radius: 4px;
+  margin-bottom: 10px;
+  cursor: pointer;
+  overflow: hidden;
+}
+#waveform-canvas {
+  position: absolute; inset: 0;
+  width: 100%; height: 100%;
+}
+.seek-overlay {
+  position: absolute; inset: 0;
+  background: transparent;
+  cursor: pointer;
+}
+.progress-bar {
+  position: absolute;
+  top: 0; left: 0; bottom: 0;
+  width: 0%;
+  background: rgba(255,140,66,.12);
+  pointer-events: none;
+  transition: width .1s linear;
+}
+
+/* ── SEEK TRACK ── */
+.seek-track {
+  height: 4px;
+  background: var(--border-lo);
+  border-radius: 2px;
+  margin-bottom: 14px;
+  position: relative;
+  cursor: pointer;
+}
+.seek-fill {
+  height: 100%;
+  background: var(--cat-orange);
+  border-radius: 2px;
+  width: 0%;
+  pointer-events: none;
+}
+
+/* ── TRANSPORT ── */
+.transport {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin-bottom: 16px;
+  flex-wrap: wrap;
+}
+.tbtn {
+  width: 44px; height: 40px;
+  background: var(--btn-bg);
+  border: 1px solid var(--border-lo);
+  color: var(--lcd-green);
+  border-radius: 4px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 16px;
+  transition: background .12s, border-color .12s;
+  flex-shrink: 0;
+}
+.tbtn:hover { background: rgba(68,221,136,.12); border-color: var(--border-hi); }
+.tbtn.play-btn { width: 54px; height: 44px; font-size: 20px; }
+.tbtn.active { color: var(--cat-orange); border-color: var(--cat-orange); }
+.vol-wrap {
+  display: flex; align-items: center; gap: 8px;
+  margin-left: 8px;
+}
+.vol-icon { font-size: 14px; color: var(--text-muted); }
+input[type=range] {
+  -webkit-appearance: none;
+  height: 4px; border-radius: 2px;
+  background: var(--border-lo);
+  outline: none; cursor: pointer; width: 80px;
+}
+input[type=range]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 12px; height: 12px; border-radius: 50%;
+  background: var(--cat-orange);
+}
+
+/* ── TRACK LIST ── */
+.track-list {
+  flex: 1;
+  overflow-y: auto;
+  border: 1px solid var(--border-lo);
+  border-bottom: none;
+  border-radius: 4px 4px 0 0;
+}
+.track-list::-webkit-scrollbar { width: 4px; }
+.track-list::-webkit-scrollbar-track { background: transparent; }
+.track-list::-webkit-scrollbar-thumb { background: var(--border-lo); border-radius: 2px; }
+
+.track-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 14px;
+  border-bottom: 1px solid var(--border-lo);
+  cursor: pointer;
+  transition: background .1s;
+}
+.track-row:hover { background: rgba(68,221,136,.05); }
+.track-row.playing {
+  background: rgba(68,221,136,.08);
+  border-left: 3px solid var(--lcd-green);
+  padding-left: 11px;
+}
+.track-num {
+  font-family: 'Inter', sans-serif;
+  font-size: 11px;
+  color: var(--text-muted);
+  min-width: 20px;
+  text-align: right;
+  flex-shrink: 0;
+}
+.track-row.playing .track-num { color: var(--lcd-green); }
+.track-info { flex: 1; min-width: 0; }
+.track-title {
+  font-family: var(--skin-playlist-font);
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--lcd-green);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.track-row.playing .track-title { color: #88ffaa; }
+.track-sub {
+  font-family: var(--skin-body-font);
+  font-size: 12px;
+  color: var(--text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  margin-top: 1px;
+}
+.track-dur {
+  font-family: 'Inter', sans-serif;
+  font-size: 12px;
+  color: var(--text-muted);
+  flex-shrink: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ── FOOTER ── */
+.footer {
+  background: var(--title-grad);
+  border-top: 1px solid var(--border-lo);
+  padding: 12px 20px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-shrink: 0;
+}
+.footer-brand {
+  font-family: 'Inter', sans-serif;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+.footer-brand a {
+  color: var(--cat-orange);
+  text-decoration: none;
+  font-weight: 600;
+}
+.footer-brand a:hover { text-decoration: underline; }
+.download-btn {
+  display: none;
+  font-family: 'Inter', sans-serif;
+  font-size: 12px;
+  color: #88ddff;
+  background: none;
+  border: 1px solid rgba(136,204,255,.3);
+  border-radius: 3px;
+  padding: 5px 12px;
+  cursor: pointer;
+  text-decoration: none;
+}
+.download-btn.visible { display: inline-block; }
+.download-btn:hover { border-color: #88ddff; }
+
+/* ── SIGN UP MODAL ── */
+#signup-modal {
+  display: none;
+  position: fixed; inset: 0; z-index: 100;
+  background: rgba(0,0,0,.85);
+  backdrop-filter: blur(6px);
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+#signup-modal.open { display: flex; }
+.modal-box {
+  background: var(--panel-bg);
+  border: 1px solid var(--border-hi);
+  border-radius: 8px;
+  padding: 32px 28px;
+  max-width: 400px;
+  width: 100%;
+  text-align: center;
+}
+.modal-box .modal-cat { font-size: 40px; margin-bottom: 12px; }
+.modal-box h2 {
+  font-family: var(--skin-title-font);
+  font-size: 26px;
+  color: var(--cat-orange);
+  margin-bottom: 10px;
+}
+.modal-box p {
+  font-family: 'Inter', sans-serif;
+  font-size: 14px;
+  color: var(--text-muted);
+  line-height: 1.6;
+  margin-bottom: 24px;
+}
+.modal-box .modal-actions { display: flex; gap: 10px; flex-direction: column; }
+.modal-cta {
+  background: var(--cat-orange);
+  color: #000;
+  font-family: 'Inter', sans-serif;
+  font-weight: 700;
+  font-size: 14px;
+  border: none;
+  border-radius: 4px;
+  padding: 12px;
+  cursor: pointer;
+  text-decoration: none;
+  display: block;
+  transition: opacity .15s;
+}
+.modal-cta:hover { opacity: .88; }
+.modal-dismiss {
+  background: none;
+  border: 1px solid var(--border-lo);
+  color: var(--text-muted);
+  font-family: 'Inter', sans-serif;
+  font-size: 13px;
+  border-radius: 4px;
+  padding: 10px;
+  cursor: pointer;
+  transition: border-color .15s;
+}
+.modal-dismiss:hover { border-color: var(--border-hi); color: var(--lcd-green); }
+
+/* ── LOADING / ERROR ── */
+.loading-screen {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  flex: 1;
+  gap: 16px;
+  color: var(--text-muted);
+  font-family: 'Inter', sans-serif;
+  font-size: 14px;
+}
+.loading-screen .spinner {
+  width: 32px; height: 32px;
+  border: 2px solid var(--border-lo);
+  border-top-color: var(--cat-orange);
+  border-radius: 50%;
+  animation: spin .8s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* ── SKA mode ── */
+body.ska-mode .top-band {
+  background-image: repeating-conic-gradient(#222 0% 25%, #eee 0% 50%) !important;
+  background-size: 40px 40px !important;
+}
+body.ska-mode .brand { color: #fff; -webkit-text-stroke: 2px #000; font-family: 'Faster One', cursive !important; }
+
+@media (max-width: 600px) {
+  .top-band { padding: 10px 14px; }
+  .brand { font-size: 18px; }
+  .player-wrap { padding: 12px 12px 0; }
+  .lcd-title { font-size: 15px; }
+  .transport { gap: 6px; }
+  .tbtn { width: 38px; height: 36px; font-size: 14px; }
+  .tbtn.play-btn { width: 46px; height: 40px; font-size: 18px; }
+  .vol-wrap { display: none; }
+}
+</style>
+</head>
+<body>
+
+<!-- Cat Header -->
+<div class="cat-deco" id="cat-deco">
+  <span class="promocat-text-wrap">
+    <span class="promocat-the">The</span>
+    <span class="promocat-text" id="brand-text">PromoCat</span>
+    <span id="skin-artist-subtitle" style="display:none;font-family:Righteous,cursive;font-size:11px;color:var(--cat-orange);letter-spacing:2px;opacity:.85;text-align:center;width:100%;margin-top:-2px;"></span>
+  </span>
+  <span class="cat-svg-wrap"><svg class="cat-svg" viewBox="0 0 60 45" xmlns="http://www.w3.org/2000/svg">
+            <polygon points="6,18 1,2 18,12" fill="#3a3a3a" stroke="#555555" stroke-width=".5"/>
+            <polygon points="54,18 59,2 42,12" fill="#3a3a3a" stroke="#555555" stroke-width=".5"/>
+            <!-- Ears inner (pink stays for contrast) -->
+            <polygon points="8,17 4,6 16,13" fill="#cc7799"/>
+            <polygon points="52,17 56,6 44,13" fill="#cc7799"/>
+            <!-- Head -->
+            <ellipse cx="30" cy="26" rx="22" ry="19" fill="#4a4a4a" stroke="#2e2e2e" stroke-width="1"/>
+            <!-- Stripes — slightly darker gray -->
+            <path d="M20,14 Q30,10 40,14" stroke="#2e2e2e" stroke-width="1.5" fill="none" opacity=".6"/>
+            <path d="M22,11 Q30,7 38,11" stroke="#2e2e2e" stroke-width="1" fill="none" opacity=".4"/>
+            <!-- Eyes outer -->
+            <ellipse id="eye-l-outer" cx="21" cy="22" rx="5" ry="6" fill="#1a1a1a"/>
+            <ellipse id="eye-r-outer" cx="39" cy="22" rx="5" ry="6" fill="#1a1a1a"/>
+            <!-- Pupils -->
+            <ellipse id="eye-l-pupil" cx="21" cy="22" rx="3" ry="5.5" fill="#111111"/>
+            <ellipse id="eye-r-pupil" cx="39" cy="22" rx="3" ry="5.5" fill="#111111"/>
+            <!-- Eye shine -->
+            <circle id="shine-l" cx="23" cy="20" r="1.5" fill="#dddddd" opacity=".9"/>
+            <circle id="shine-r" cx="41" cy="20" r="1.5" fill="#dddddd" opacity=".9"/>
+            <circle cx="22" cy="21" r=".7" fill="white" opacity=".7"/>
+            <circle cx="40" cy="21" r=".7" fill="white" opacity=".7"/>
+            <!-- Eyelids (squint overlays — animated by JS class + CSS) -->
+            <rect id="eyelid-l"     x="16" y="16" width="10" height="7" rx="1" fill="#4a4a4a" style="transform-box:fill-box;transform-origin:top center;transform:scaleY(0);"/>
+            <rect id="eyelid-r"     x="34" y="16" width="10" height="7" rx="1" fill="#4a4a4a" style="transform-box:fill-box;transform-origin:top center;transform:scaleY(0);"/>
+            <!-- Bottom eyelids — rise up from bottom (angry/intense squint) -->
+            <rect id="eyelid-bl"    x="16" y="22" width="10" height="7" rx="1" fill="#4a4a4a" style="transform-box:fill-box;transform-origin:bottom center;transform:scaleY(0);"/>
+            <rect id="eyelid-br"    x="34" y="22" width="10" height="7" rx="1" fill="#4a4a4a" style="transform-box:fill-box;transform-origin:bottom center;transform:scaleY(0);"/>
+            <!-- Nose -->
+            <polygon points="30,28 27.5,31 32.5,31" fill="#cc7799"/>
+            <!-- Mouth — dynamic via JS -->
+            <path id="mouth-main"  d="M27.5,33.5 Q30,37 32.5,33.5" stroke="#aaaaaa" stroke-width="1.4" fill="none" stroke-linecap="round"/>
+            <path id="mouth-left"  d="M24,32.5 Q26,32 27.5,33.5"   stroke="#aaaaaa" stroke-width="1.1" fill="none" stroke-linecap="round"/>
+            <path id="mouth-right" d="M36,32.5 Q34,32 32.5,33.5"   stroke="#aaaaaa" stroke-width="1.1" fill="none" stroke-linecap="round"/>
+            <!-- Teeth / rave grin group -->
+            <g id="rave-grin" opacity="0">
+              <!-- Big wide grin outline — goes low and wide -->
+              <path id="grin-main"  d="M23,33 Q30,40.5 37,33" stroke="#cccccc" stroke-width="1.6" fill="none" stroke-linecap="round"/>
+              <path id="grin-left"  d="M20,31 Q22,31 23,33"   stroke="#cccccc" stroke-width="1.3" fill="none" stroke-linecap="round"/>
+              <path id="grin-right" d="M40,31 Q38,31 37,33"   stroke="#cccccc" stroke-width="1.3" fill="none" stroke-linecap="round"/>
+              <!-- Teeth row — white filled blocks inside the grin -->
+              <path d="M23,33 L24.5,31 L26,33 L27.5,31 L29,33 L30.5,31 L32,33 L33.5,31 L35,33 L36.5,31 L37,33"
+                    fill="#eeeeee" stroke="none" opacity=".95"/>
+              <!-- Tooth dividers -->
+              <line x1="24.5" y1="31.2" x2="24.5" y2="33" stroke="#555555" stroke-width=".4"/>
+              <line x1="26"   y1="31.2" x2="26"   y2="33" stroke="#555555" stroke-width=".4"/>
+              <line x1="27.5" y1="31.2" x2="27.5" y2="33" stroke="#555555" stroke-width=".4"/>
+              <line x1="29"   y1="31.2" x2="29"   y2="33" stroke="#555555" stroke-width=".4"/>
+              <line x1="30.5" y1="31.2" x2="30.5" y2="33" stroke="#555555" stroke-width=".4"/>
+              <line x1="32"   y1="31.2" x2="32"   y2="33" stroke="#555555" stroke-width=".4"/>
+              <line x1="33.5" y1="31.2" x2="33.5" y2="33" stroke="#555555" stroke-width=".4"/>
+              <line x1="35"   y1="31.2" x2="35"   y2="33" stroke="#555555" stroke-width=".4"/>
+              <line x1="36.5" y1="31.2" x2="36.5" y2="33" stroke="#555555" stroke-width=".4"/>
+            </g>
+            <!-- Normal teeth for high BPM non-rave -->
+            <path id="mouth-teeth" d="M28.5,34 L29.5,32.5 L30.5,34 L31.5,32.5 L32.5,34" stroke="#dddddd" stroke-width=".8" fill="none" stroke-linecap="round" opacity="0"/>
+            <!-- SUNGLASSES — shown in rave mode via CSS -->
+            <g id="cat-shades" opacity="0">
+              <!-- Dark lens fill left -->
+              <ellipse cx="21" cy="22" rx="6.5" ry="7" fill="#111111" opacity=".95"/>
+              <!-- Dark lens fill right -->
+              <ellipse cx="39" cy="22" rx="6.5" ry="7" fill="#111111" opacity=".95"/>
+              <!-- Lens sheen left -->
+              <ellipse cx="21" cy="20" rx="3.5" ry="2.5" fill="rgba(255,255,255,.07)"/>
+              <!-- Lens sheen right -->
+              <ellipse cx="39" cy="20" rx="3.5" ry="2.5" fill="rgba(255,255,255,.07)"/>
+              <!-- Neon frame left lens -->
+              <ellipse id="shade-frame-l" cx="21" cy="22" rx="6.5" ry="7" fill="none" stroke="#ff00ff" stroke-width="1.4"/>
+              <!-- Neon frame right lens -->
+              <ellipse id="shade-frame-r" cx="39" cy="22" rx="6.5" ry="7" fill="none" stroke="#ff00ff" stroke-width="1.4"/>
+              <!-- Bridge connecting the two lenses -->
+              <path id="shade-bridge" d="M27.5,21 Q30,19.5 32.5,21" fill="none" stroke="#ff00ff" stroke-width="1.4" stroke-linecap="round"/>
+              <!-- Left temple arm -->
+              <line id="shade-arm-l" x1="14.5" y1="20" x2="7" y2="19" stroke="#ff00ff" stroke-width="1.2" stroke-linecap="round"/>
+              <!-- Right temple arm -->
+              <line id="shade-arm-r" x1="45.5" y1="20" x2="53" y2="19" stroke="#ff00ff" stroke-width="1.2" stroke-linecap="round"/>
+              <!-- Star reflections on lenses -->
+              <text x="17.5" y="24.5" font-size="4" fill="#ffffff" opacity=".5" text-anchor="middle">✦</text>
+              <text x="35.5" y="24.5" font-size="4" fill="#ffffff" opacity=".5" text-anchor="middle">✦</text>
+            </g>
+            <!-- Whiskers -->
+            <line x1="7" y1="30" x2="24" y2="31" stroke="#888888" stroke-width=".7" opacity=".75"/>
+            <line x1="7" y1="33" x2="24" y2="32" stroke="#888888" stroke-width=".7" opacity=".65"/>
+            <line x1="7" y1="27" x2="24" y2="30" stroke="#888888" stroke-width=".7" opacity=".55"/>
+            <line x1="53" y1="30" x2="36" y2="31" stroke="#888888" stroke-width=".7" opacity=".75"/>
+            <line x1="53" y1="33" x2="36" y2="32" stroke="#888888" stroke-width=".7" opacity=".65"/>
+            <line x1="53" y1="27" x2="36" y2="30" stroke="#888888" stroke-width=".7" opacity=".55"/>
+
+            <!-- ── HEADPHONES ── -->
+            <g id="cat-headphones">
+            <!-- Headband arc over the top of head -->
+            <path d="M9,22 Q10,4 30,3 Q50,4 51,22"
+                  fill="none" stroke="#222222" stroke-width="3.5" stroke-linecap="round"/>
+            <!-- Headband highlight -->
+            <path d="M9,22 Q10,4 30,3 Q50,4 51,22"
+                  fill="none" stroke="#555555" stroke-width="1.2" stroke-linecap="round" opacity=".6"/>
+
+            <!-- Left ear cup body -->
+            <rect x="2" y="12" width="11" height="14" rx="3.5" fill="#222222" stroke="#111111" stroke-width=".8"/>
+            <!-- Left ear cup padding (inner) -->
+            <rect x="3.5" y="13.5" width="8" height="11" rx="2.5" fill="#1a1a2e" stroke="none"/>
+            <!-- Left ear cup speaker dot -->
+            <circle cx="7.5" cy="19" r="2.5" fill="none" stroke="var(--cat-orange)" stroke-width=".8" opacity=".8"/>
+            <circle cx="7.5" cy="19" r="1" fill="var(--cat-orange)" opacity=".6"/>
+            <!-- Left cup accent line -->
+            <line x1="3.5" y1="17" x2="11.5" y2="17" stroke="#333" stroke-width=".5"/>
+
+            <!-- Right ear cup body -->
+            <rect x="47" y="12" width="11" height="14" rx="3.5" fill="#222222" stroke="#111111" stroke-width=".8"/>
+            <!-- Right ear cup padding (inner) -->
+            <rect x="48.5" y="13.5" width="8" height="11" rx="2.5" fill="#1a1a2e" stroke="none"/>
+            <!-- Right ear cup speaker dot -->
+            <circle cx="52.5" cy="19" r="2.5" fill="none" stroke="var(--cat-orange)" stroke-width=".8" opacity=".8"/>
+            <circle cx="52.5" cy="19" r="1" fill="var(--cat-orange)" opacity=".6"/>
+            <!-- Right cup accent line -->
+            <line x1="48.5" y1="17" x2="56.5" y2="17" stroke="#333" stroke-width=".5"/>
+
+            <!-- Cable drop from left cup -->\n            <path d=\"M7.5,26 Q7,37 10,40\" fill=\"none\" stroke=\"#333333\" stroke-width=\"1\" stroke-linecap=\"round\" opacity=\".7\"/>
+
+            </g><!-- /cat-headphones -->
+
+            <!-- ── MOHAWK (punk mode only) ── -->
+            <g id="cat-mohawk" display="none">
+              <!-- Mohawk spike base — wide at skull, narrow at tip -->
+              <!-- Centre spike — tallest -->
+              <polygon points="27,10 30,10 30.5,-2 29.5,-2" fill="#ff2244"/>
+              <polygon points="28,10 32,10 31.5,0 28.5,0" fill="#ff2244"/>
+              <!-- Left spikes — progressively shorter -->
+              <polygon points="22,11 26,10 25.5,2 22.5,3" fill="#cc0033"/>
+              <polygon points="17,13 22,11 21,5 17.5,6" fill="#aa0022"/>
+              <!-- Right spikes -->
+              <polygon points="34,10 38,11 38.5,5 34.5,2" fill="#cc0033"/>
+              <polygon points="38,11 43,13 42.5,6 38.5,5" fill="#aa0022"/>
+              <!-- Mohawk highlights — lighter edge on each spike -->
+              <line x1="29.5" y1="10" x2="30" y2="-2"  stroke="#ff8899" stroke-width=".6" opacity=".7"/>
+              <line x1="25"   y1="10" x2="25" y2="2"   stroke="#ff6677" stroke-width=".5" opacity=".6"/>
+              <line x1="35"   y1="10" x2="35.5" y2="2" stroke="#ff6677" stroke-width=".5" opacity=".6"/>
+              <!-- Safety pin on left ear -->
+              <line x1="6" y1="20" x2="10" y2="28" stroke="#cccccc" stroke-width="1.2" stroke-linecap="round"/>
+              <circle cx="6" cy="20" r="1.5" fill="none" stroke="#cccccc" stroke-width=".8"/>
+              <!-- Safety pin on right ear -->
+              <line x1="54" y1="20" x2="50" y2="28" stroke="#cccccc" stroke-width="1.2" stroke-linecap="round"/>
+              <circle cx="54" cy="20" r="1.5" fill="none" stroke="#cccccc" stroke-width=".8"/>
+              <!-- Nose ring -->
+              <ellipse cx="30" cy="29.5" rx="2" ry="1.2" fill="none" stroke="#cccccc" stroke-width=".9"/>
+            </g><!-- /cat-mohawk -->
+            <!-- ── FEDORA HAT (ska mode) ── -->
+            <g id="cat-fedora" display="none">
+              <!-- Hat image positioned to cover ears and sit on head -->
+              <image href="data:image/webp;base64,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" x="-6" y="-4" width="72" height="28" preserveAspectRatio="xMidYMid meet"/>
+            </g><!-- /cat-fedora -->
+
+          </svg></span>
+  <a href="https://thepromocat.com/#register" target="_blank" class="join-btn" style="position:absolute;top:10px;right:14px;z-index:10;">Join PromoCat</a>
+</div>
+<div class="playlist-name-bar">
+  <span id="playlist-name"></span>
+</div>
+
+<!-- Main player -->
+<div class="player-wrap" id="player-wrap" style="display:none;">
+
+  <!-- LCD -->
+  <div class="lcd">
+    <div class="lcd-title" id="lcd-title">—</div>
+    <div class="lcd-meta" id="lcd-meta">—</div>
+    <div class="lcd-time" id="lcd-time">0:00 / 0:00</div>
+  </div>
+
+  <!-- Waveform -->
+  <div class="waveform-wrap" id="waveform-wrap">
+    <canvas id="waveform-canvas"></canvas>
+    <div class="progress-bar" id="progress-bar"></div>
+    <div class="seek-overlay" id="seek-overlay"></div>
+  </div>
+
+  <!-- Seek bar -->
+  <div class="seek-track" id="seek-track">
+    <div class="seek-fill" id="seek-fill"></div>
+  </div>
+
+  <!-- Transport -->
+  <div class="transport">
+    <button class="tbtn" id="btn-prev" title="Previous" onclick="prevTrack()">⏮</button>
+    <button class="tbtn play-btn" id="btn-play" title="Play" onclick="togglePlay()">▶</button>
+    <button class="tbtn" id="btn-next" title="Next" onclick="nextTrack()">⏭</button>
+    <div class="vol-wrap">
+      <span class="vol-icon">🔊</span>
+      <input type="range" id="vol" min="0" max="1" step="0.01" value="1" oninput="audio.volume=this.value">
+    </div>
+  </div>
+
+  <!-- Track list -->
+  <div class="track-list" id="track-list"></div>
+
+</div>
+
+<!-- Loading -->
+<div class="loading-screen" id="loading-screen">
+  <div class="spinner"></div>
+  <span>Loading playlist…</span>
+</div>
+
+<!-- Footer -->
+<div class="footer">
+  <div class="footer-brand">
+    Powered by <a href="https://thepromocat.com" target="_blank">PromoCat</a>
+    &nbsp;·&nbsp;
+    <a href="https://thepromocat.com" target="_blank">Upload your own music</a>
+  </div>
+  <a id="dl-btn" class="download-btn" href="#" download>⬇ Download</a>
+</div>
+
+<!-- Sign-up modal -->
+<div id="signup-modal">
+  <div class="modal-box">
+    <div class="modal-cat">🐱</div>
+    <h2 id="modal-title">Like what you hear?</h2>
+    <p>Join PromoCat to upload your own music, build playlists, connect with artists and labels, and send tracks directly to each other's inboxes.</p>
+    <div class="modal-actions">
+      <a href="https://thepromocat.com/#register" target="_blank" class="modal-cta">Create a Free Account</a>
+      <button class="modal-dismiss" onclick="dismissModal()">Keep Listening →</button>
+    </div>
+  </div>
+</div>
+
+<audio id="audio" preload="metadata"></audio>
+
+<script>
+const API_BASE = 'https://api.thepromocat.com';
+
+const audio     = document.getElementById('audio');
+const btnPlay   = document.getElementById('btn-play');
+const lcdTitle  = document.getElementById('lcd-title');
+const lcdMeta   = document.getElementById('lcd-meta');
+const lcdTime   = document.getElementById('lcd-time');
+const seekFill  = document.getElementById('seek-fill');
+const progBar   = document.getElementById('progress-bar');
+const trackList = document.getElementById('track-list');
+
+let playlist    = [];
+let curIdx      = 0;
+let waveformPeaks = [];
+let modalShown  = false;
+let modalTimer  = null;
+
+// ── CAT ANIMATION ──────────────────────────────────────────────────────
+let _bobInterval = null;
+
+function startBobbing(bpm) {
+  const cat = document.querySelector('.cat-svg');
+  if (!cat) return;
+  cat.classList.add('bobbing');
+  const dur = (60 / bpm).toFixed(3);
+  cat.style.setProperty('--bob-dur', dur + 's');
+  document.documentElement.style.setProperty('--bob-dur', dur + 's');
+  clearInterval(_bobInterval);
+  const half = (60000 / bpm) / 2;
+  let up = true;
+  cat.style.transition = `transform ${(half/1000).toFixed(3)}s ease-in-out`;
+  _bobInterval = setInterval(() => {
+    cat.style.transform = up ? 'translateY(-6px)' : 'translateY(0)';
+    up = !up;
+  }, half);
+}
+
+function stopBobbing() {
+  clearInterval(_bobInterval);
+  const cat = document.querySelector('.cat-svg');
+  if (!cat) return;
+  cat.classList.remove('bobbing');
+  cat.style.transform = '';
+  cat.style.transition = '';
+}
+
+function setEyeSquint(bpm) {
+  const tl = document.getElementById('eyelid-l');
+  const tr = document.getElementById('eyelid-r');
+  const bl = document.getElementById('eyelid-bl');
+  const br = document.getElementById('eyelid-br');
+  if (!tl || !tr) return;
+  tl.style.transform = 'scaleY(0)';
+  tr.style.transform = 'scaleY(0)';
+  if (bl) bl.style.transform = 'scaleY(0)';
+  if (br) br.style.transform = 'scaleY(0)';
+  if (bpm === -1) {
+    tl.style.transition = 'transform 1.2s ease';
+    tr.style.transition = 'transform 1.2s ease';
+    tl.style.transform = 'scaleY(1)';
+    tr.style.transform = 'scaleY(1)';
+    const sl = document.getElementById('shine-l');
+    const sr = document.getElementById('shine-r');
+    if (sl) sl.style.opacity = '0';
+    if (sr) sr.style.opacity = '0';
+    return;
+  }
+  const sl = document.getElementById('shine-l');
+  const sr = document.getElementById('shine-r');
+  if (sl) { sl.style.transition = 'opacity .4s'; sl.style.opacity = '.9'; }
+  if (sr) { sr.style.transition = 'opacity .4s'; sr.style.opacity = '.9'; }
+  tl.style.transition = 'transform .3s';
+  tr.style.transition = 'transform .3s';
+  if (!bpm || bpm <= 0) return;
+  if (bpm < 90)       { tl.style.transform = 'scaleY(0.55)'; tr.style.transform = 'scaleY(0.55)'; }
+  else if (bpm < 136) { /* open */ }
+  else if (bpm < 166) { if (bl) bl.style.transform = 'scaleY(0.5)'; if (br) br.style.transform = 'scaleY(0.5)'; }
+  else if (bpm < 191) { tl.style.transform = 'scaleY(0.35)'; tr.style.transform = 'scaleY(0.35)'; if (bl) bl.style.transform = 'scaleY(0.65)'; if (br) br.style.transform = 'scaleY(0.65)'; }
+  else                { tl.style.transform = 'scaleY(1)'; tr.style.transform = 'scaleY(1)'; if (bl) bl.style.transform = 'scaleY(1)'; if (br) br.style.transform = 'scaleY(1)'; }
+}
+
+function setCatMouth(bpm) {
+  const main  = document.getElementById('mouth-main');
+  const left  = document.getElementById('mouth-left');
+  const right = document.getElementById('mouth-right');
+  const teeth = document.getElementById('mouth-teeth');
+  if (!main) return;
+  if (!bpm || bpm < 40) {
+    main.setAttribute('d', 'M27.5,33.5 Q30,37 32.5,33.5');
+    left.setAttribute('d', 'M24,32.5 Q26,32 27.5,33.5');
+    right.setAttribute('d','M36,32.5 Q34,32 32.5,33.5');
+    main.setAttribute('stroke','#888888');
+    if (teeth) teeth.setAttribute('opacity','0');
+    return;
+  }
+  const t = Math.min(1, Math.max(0, (bpm - 40) / 260));
+  if (t < 0.25) {
+    main.setAttribute('d', 'M27.5,33.5 Q30,37 32.5,33.5');
+    main.setAttribute('stroke','#aaaaaa');
+    if (teeth) teeth.setAttribute('opacity','0');
+  } else if (t < 0.5) {
+    main.setAttribute('d', 'M27.5,34 Q30,34.5 32.5,34');
+    main.setAttribute('stroke','#888888');
+    if (teeth) teeth.setAttribute('opacity','0');
+  } else if (t < 0.75) {
+    main.setAttribute('d', 'M27.5,35.5 Q30,33 32.5,35.5');
+    main.setAttribute('stroke','#666666');
+    if (teeth) teeth.setAttribute('opacity','0');
+  } else {
+    main.setAttribute('d', 'M26,36 Q30,31 34,36');
+    main.setAttribute('stroke','#555555');
+    if (teeth) teeth.setAttribute('opacity','1');
+  }
+}
+
+function updateCatForTrack(t) {
+  if (!t) { stopBobbing(); setEyeSquint(0); setCatMouth(0); return; }
+  const bpm = t.bpm || 0;
+  const genre = (t.genre || '').toLowerCase();
+  const isPeaceful = genre.includes('ambient') || genre.includes('chill');
+  if (bpm >= 40 && bpm <= 300) {
+    startBobbing(bpm);
+    setEyeSquint(isPeaceful ? -1 : bpm);
+    setCatMouth(bpm);
+  } else {
+    stopBobbing();
+    setEyeSquint(isPeaceful ? -1 : 0);
+    setCatMouth(0);
+  }
+}
+
+// Fade cat in
+document.addEventListener('DOMContentLoaded', () => {
+  const cat = document.querySelector('.cat-svg');
+  if (cat) { cat.style.opacity = '0'; setTimeout(() => { cat.style.transition = 'opacity 0.6s'; cat.style.opacity = '1'; }, 200); }
+});
+
+// ── LOAD PLAYLIST FROM HASH ───────────────────────────────────────────
+async function init() {
+  const hash = window.location.hash;
+  if (!hash.startsWith('#p=')) {
+    showError('No playlist found. Check the link and try again.');
+    return;
+  }
+  const slug = hash.replace('#p=', '');
+  try {
+    const res  = await fetch(API_BASE + '/share/' + slug);
+    const data = await res.json();
+    if (!data.ok || !Array.isArray(data.tracks) || !data.tracks.length) {
+      showError('Playlist not found or is empty.');
+      return;
+    }
+    document.title = (data.name || 'Playlist') + ' — PromoCat';
+    document.getElementById('playlist-name').textContent = data.name || '';
+    document.getElementById('modal-title').textContent = data.name ? '"' + data.name + '"' : 'Like what you hear?';
+    playlist = data.tracks;
+    if (data.skin) {
+      applySkin(data.skin);
+      // Force body bg directly as a fallback
+      if (data.skin.bodyBg) document.body.style.background = data.skin.bodyBg;
+    }
+    document.getElementById('loading-screen').style.display = 'none';
+    document.getElementById('player-wrap').style.display    = 'flex';
+    renderList();
+    loadTrack(0, false);
+    // Show signup modal after 45 seconds
+    modalTimer = setTimeout(showModal, 45000);
+  } catch(e) {
+    showError('Could not load playlist. Please try again.');
+  }
+}
+
+// ── APPLY SKIN ─────────────────────────────────────────────────────────
+function applySkin(skin) {
+  if (!skin) return;
+  const r = document.documentElement.style;
+  const s = document.body.style;
+
+  // Core palette
+  if (skin.orange)    r.setProperty('--cat-orange',  skin.orange);
+  if (skin.lcdGreen)  r.setProperty('--lcd-green',   skin.lcdGreen);
+  if (skin.winBg)     r.setProperty('--win-bg',       skin.winBg);
+  if (skin.panelBg)   r.setProperty('--panel-bg',     skin.panelBg || skin.winBg);
+  if (skin.lcdBg)     r.setProperty('--lcd-bg',       skin.lcdBg);
+  if (skin.btnBg)     r.setProperty('--btn-bg',       skin.btnBg);
+  if (skin.borderLo)  r.setProperty('--border-lo',    skin.borderLo);
+  if (skin.borderHi)  r.setProperty('--border-hi',    skin.borderHi);
+  if (skin.bodyBg)  { r.setProperty('--body-bg', skin.bodyBg); document.body.style.background = skin.bodyBg; }
+  if (skin.waveColor) r.setProperty('--wave-color',   skin.waveColor);
+  if (skin.waveBg)    r.setProperty('--wave-bg',       skin.waveBg);
+  if (skin.plBg)      r.setProperty('--pl-bg',         skin.plBg);
+
+  // Title gradient
+  const gradTop = skin.winBg  || '#0a1a10';
+  const gradBot = skin.bodyBg || skin.winBg || '#061410';
+  r.setProperty('--title-grad', `linear-gradient(180deg,${gradTop} 0%,${gradBot} 100%)`);
+
+  // Fonts
+  if (skin.font)         r.setProperty('--skin-title-font',    skin.font + ', Righteous, cursive');
+  if (skin.lcdFont)      r.setProperty('--skin-lcd-font',      skin.lcdFont + ', Inter, sans-serif');
+  if (skin.playlistFont) r.setProperty('--skin-playlist-font', skin.playlistFont + ', Inter, sans-serif');
+  if (skin.bodyFont)     r.setProperty('--skin-body-font',     skin.bodyFont + ', Inter, sans-serif');
+
+  // Extra colors
+  if (skin.titleColor)    { document.querySelectorAll('.brand').forEach(el => el.style.color = skin.titleColor); }
+  if (skin.lcdTitleColor) r.setProperty('--lcd-title-color', skin.lcdTitleColor);
+  if (skin.tbtnBg)        r.setProperty('--tbtn-bg',   skin.tbtnBg);
+  if (skin.tbtnIcon)      r.setProperty('--tbtn-icon', skin.tbtnIcon);
+
+  // Transport button overrides
+  if (skin.tbtnBg || skin.tbtnIcon) {
+    document.querySelectorAll('.tbtn').forEach(b => {
+      if (skin.tbtnBg)   b.style.background    = skin.tbtnBg;
+      if (skin.tbtnIcon) b.style.color         = skin.tbtnIcon;
+      if (skin.tbtnBg)   b.style.borderColor   = skin.borderLo || '';
+    });
+  }
+
+  // App title + brand text
+  const brandEl = document.getElementById('brand-text');
+  if (skin.appTitle && brandEl) brandEl.textContent = skin.appTitle;
+  // Subtitle
+  const subEl = document.getElementById('skin-artist-subtitle');
+  if (skin.subtitle && subEl) { subEl.textContent = skin.subtitle; subEl.style.display = 'block'; }
+
+  // Background image on body
+  if (skin.bgImage) {
+    const opacity  = (skin.bgOpacity ?? 60) / 100;
+    const sizeStr  = skin.bgSize === 100 ? 'cover' : (skin.bgSize || 100) + '%';
+    document.body.style.backgroundImage  = `url(${skin.bgImage})`;
+    document.body.style.backgroundSize   = sizeStr;
+    document.body.style.backgroundPosition = 'center';
+    document.body.style.backgroundRepeat = 'no-repeat';
+    document.body.style.backgroundAttachment = 'fixed';
+    // Apply semi-transparent overlay via pseudo or a wrapper div
+    let overlay = document.getElementById('skin-bg-overlay');
+    if (!overlay) {
+      overlay = document.createElement('div');
+      overlay.id = 'skin-bg-overlay';
+      overlay.style.cssText = 'position:fixed;inset:0;z-index:-1;pointer-events:none;';
+      document.body.appendChild(overlay);
+    }
+    overlay.style.background = `url(${skin.bgImage}) center/cover no-repeat fixed`;
+    overlay.style.opacity = opacity;
+  }
+
+  // Cat hue rotation (not relevant for player.html but harmless)
+  if (skin.catHue) r.setProperty('--cat-hue', skin.catHue + 'deg');
+
+  // Special modes
+  if (skin.ska) document.body.classList.add('ska-mode');
+
+  // Redraw waveform with new colors
+  const pct = audio.duration ? audio.currentTime / audio.duration : 0;
+  drawWaveform(pct);
+}
+
+// ── LOAD TRACK ─────────────────────────────────────────────────────────
+function loadTrack(idx, autoplay) {
+  if (idx < 0 || idx >= playlist.length) return;
+  curIdx = idx;
+  const t = playlist[idx];
+  lcdTitle.textContent = t.title    || 'Unknown';
+  lcdMeta.textContent  = [t.artist, t.album].filter(Boolean).join(' · ') || '—';
+  updateTimeDisplay(0, 0);
+  // Resolve r2:// URLs
+  const url = t.url ? t.url.replace(/^r2:\/\//, 'https://pub-' + (t.r2pubid || '') + '.r2.dev/') : t.url;
+  audio.src = t.url || '';
+  audio.load();
+  if (autoplay !== false) audio.play().catch(() => {});
+  updateCatForTrack(t);
+  renderList();
+  // Download button
+  const dlBtn = document.getElementById('dl-btn');
+  const canDl = t.permission === 'download' || t.permission === 'free' || t.downloadable;
+  dlBtn.classList.toggle('visible', !!canDl);
+  if (canDl) { dlBtn.href = t.wavLink || t.mp3Link || t.url || '#'; dlBtn.download = (t.title || 'track').replace(/[^a-zA-Z0-9 _-]/g, '_'); }
+  // Waveform
+  if (t.waveform && Array.isArray(t.waveform)) {
+    waveformPeaks = t.waveform;
+    drawWaveform(0);
+  } else {
+    waveformPeaks = [];
+    drawWaveform(0);
+  }
+}
+
+// ── PLAYBACK ───────────────────────────────────────────────────────────
+function togglePlay() {
+  if (audio.paused) {
+    audio.play().catch(() => {});
+  } else {
+    audio.pause();
+  }
+}
+
+function prevTrack() {
+  if (audio.currentTime > 3) { audio.currentTime = 0; return; }
+  loadTrack((curIdx - 1 + playlist.length) % playlist.length);
+}
+
+function nextTrack() {
+  loadTrack((curIdx + 1) % playlist.length);
+}
+
+audio.addEventListener('play',  () => { btnPlay.textContent = '⏸'; if (playlist[curIdx]) updateCatForTrack(playlist[curIdx]); });
+audio.addEventListener('pause', () => { btnPlay.textContent = '▶'; stopBobbing(); });
+audio.addEventListener('ended', () => { nextTrack(); });
+
+audio.addEventListener('timeupdate', () => {
+  const pct = audio.duration ? audio.currentTime / audio.duration : 0;
+  seekFill.style.width  = (pct * 100) + '%';
+  progBar.style.width   = (pct * 100) + '%';
+  updateTimeDisplay(audio.currentTime, audio.duration);
+  drawWaveform(pct);
+});
+
+function updateTimeDisplay(cur, dur) {
+  lcdTime.textContent = fmt(cur) + ' / ' + fmt(dur || 0);
+}
+function fmt(s) {
+  s = Math.floor(s) || 0;
+  return Math.floor(s/60) + ':' + String(s%60).padStart(2,'0');
+}
+
+// ── SEEK ───────────────────────────────────────────────────────────────
+function seekTo(e, el) {
+  if (!audio.duration) return;
+  const rect = el.getBoundingClientRect();
+  const pct  = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+  audio.currentTime = pct * audio.duration;
+}
+document.getElementById('seek-track').addEventListener('click',   e => seekTo(e, e.currentTarget));
+document.getElementById('seek-overlay').addEventListener('click',  e => seekTo(e, document.getElementById('waveform-wrap')));
+
+// ── WAVEFORM CANVAS ────────────────────────────────────────────────────
+const canvas = document.getElementById('waveform-canvas');
+function drawWaveform(progress) {
+  const ctx  = canvas.getContext('2d');
+  const W    = canvas.offsetWidth || 300;
+  const H    = canvas.offsetHeight || 64;
+  canvas.width  = W;
+  canvas.height = H;
+  ctx.clearRect(0, 0, W, H);
+
+  const colPlayed = getComputedStyle(document.documentElement).getPropertyValue('--wave-color').trim() || '#ff8c42';
+  const colUnplay = colPlayed + '44';
+  const peaks     = waveformPeaks.length ? waveformPeaks : Array.from({length: 80}, () => Math.random() * .6 + .2);
+  const n = peaks.length;
+  const bw = W / n;
+
+  for (let i = 0; i < n; i++) {
+    const h    = Math.max(2, peaks[i] * H);
+    const x    = i * bw;
+    const y    = (H - h) / 2;
+    const done = progress > 0 && (i / n) <= progress;
+    ctx.fillStyle = done ? colPlayed : colUnplay;
+    ctx.fillRect(x + 1, y, Math.max(1, bw - 2), h);
+  }
+}
+
+window.addEventListener('resize', () => drawWaveform(audio.duration ? audio.currentTime / audio.duration : 0));
+
+// ── TRACK LIST ─────────────────────────────────────────────────────────
+function renderList() {
+  trackList.innerHTML = playlist.map((t, i) => `
+    <div class="track-row${i === curIdx ? ' playing' : ''}" onclick="loadTrack(${i})">
+      <div class="track-num">${String(i+1).padStart(2,'0')}</div>
+      <div class="track-info">
+        <div class="track-title">${esc(t.title || 'Unknown')}</div>
+        <div class="track-sub">${esc([t.artist, t.genre ? t.genre.toUpperCase() : '', t.bpm ? t.bpm + ' BPM' : ''].filter(Boolean).join(' · '))}</div>
+      </div>
+    </div>
+  `).join('');
+}
+
+function esc(s) {
+  return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+// ── SIGNUP MODAL ───────────────────────────────────────────────────────
+function showModal() {
+  if (modalShown) return;
+  modalShown = true;
+  document.getElementById('signup-modal').classList.add('open');
+}
+
+function dismissModal() {
+  document.getElementById('signup-modal').classList.remove('open');
+  clearTimeout(modalTimer);
+}
+
+// ── ERROR STATE ────────────────────────────────────────────────────────
+function showError(msg) {
+  document.getElementById('loading-screen').innerHTML = `
+    <div style="font-size:32px;margin-bottom:12px;">😿</div>
+    <div style="color:#ff6644;font-size:14px;text-align:center;max-width:280px;">${msg}</div>
+    <a href="https://thepromocat.com" style="margin-top:20px;color:var(--cat-orange);font-size:13px;text-decoration:none;">Go to PromoCat →</a>
+  `;
+}
+
+// ── START ──────────────────────────────────────────────────────────────
+init();
+</script>
+</body>
+</html>
