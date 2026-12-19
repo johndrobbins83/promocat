@@ -90,6 +90,8 @@ body {
 .cat-lash { fill: none; stroke: #24262b; stroke-width: 5; stroke-linecap: round; }
 .cat-brow { stroke: #24262b; stroke-width: 8; stroke-linecap: round; fill: none; }
 .cat-whisker { stroke: #d5d8de; stroke-width: 2.4; stroke-linecap: round; fill: none; opacity: .85; }
+.cat-svg { overflow: visible; }
+body.punk-mode .ssj, body.ska-mode .ssj { display: none; } /* one hairdo at a time */
 .cat-svg .cat-accent-fill   { fill: var(--cat-orange); }
 .cat-svg .cat-accent-stroke { stroke: var(--cat-orange); }
 @media (max-width: 560px) {
@@ -527,29 +529,35 @@ body.ska-mode .brand { color: #fff; -webkit-text-stroke: 2px #000; font-family: 
     <linearGradient id="g-mohawk" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#7a1066"/><stop offset="1" stop-color="#ff3fd0"/></linearGradient>
     <linearGradient id="g-hat" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3b3d44"/><stop offset="1" stop-color="#15161a"/></linearGradient>
     <pattern id="g-hatband" width="6" height="10" patternUnits="userSpaceOnUse"><rect width="3" height="10" fill="#000"/></pattern>
+    <linearGradient id="g-ssj" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff2a0"/><stop offset="1" stop-color="#ffc21f"/></linearGradient>
+    <linearGradient id="g-ssj-iris" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b8fff2"/><stop offset="1" stop-color="#16b8b0"/></linearGradient>
     <clipPath id="clip-head"><path d="M120,50 C168,50 204,80 206,122 C207,164 172,194 120,194 C68,194 33,164 34,122 C36,80 72,50 120,50Z"/></clipPath>
     <clipPath id="clip-eye-l"><ellipse cx="82" cy="114" rx="23" ry="25"/></clipPath>
     <clipPath id="clip-eye-r"><ellipse cx="158" cy="114" rx="23" ry="25"/></clipPath>
     <clipPath id="clip-mouth"><path id="mouth-clip" d="M0,0"/></clipPath>
   </defs>
+  <g id="ssj-aura" class="ssj" opacity="0"><path id="ssj-flame" fill="#ffae00"/><path id="ssj-flame-in" fill="#ffe985"/></g>
   <g id="cat-head">
     <g id="cat-ear-l">
       <path d="M42,108 L36,32 Q37,20 48,25 L106,62 Z" fill="#5d626c" stroke="#24262b" stroke-width="4" stroke-linejoin="round"/>
+      <path id="ssj-ear-l" class="ssj" d="M42,108 L36,32 Q37,20 48,25 L106,62 Z" fill="#f0b21c" stroke="#24262b" stroke-width="4" stroke-linejoin="round" opacity="0"/>
       <path d="M53,82 L49,43 L82,63 Z" fill="#e08fa6" stroke="#e08fa6" stroke-width="4" stroke-linejoin="round"/>
     </g>
     <g id="cat-ear-r">
       <path d="M198,108 L204,32 Q203,20 192,25 L134,62 Z" fill="#5d626c" stroke="#24262b" stroke-width="4" stroke-linejoin="round"/>
+      <path id="ssj-ear-r" class="ssj" d="M198,108 L204,32 Q203,20 192,25 L134,62 Z" fill="#f0b21c" stroke="#24262b" stroke-width="4" stroke-linejoin="round" opacity="0"/>
       <path d="M187,82 L191,43 L158,63 Z" fill="#e08fa6" stroke="#e08fa6" stroke-width="4" stroke-linejoin="round"/>
     </g>
     <path d="M120,50 C168,50 204,80 206,122 C207,164 172,194 120,194 C68,194 33,164 34,122 C36,80 72,50 120,50Z" fill="url(#g-head)" stroke="#24262b" stroke-width="4"/>
     <g clip-path="url(#clip-head)">
+      <rect id="ssj-fur" class="ssj" x="30" y="46" width="180" height="150" fill="#ffc835" opacity="0"/>
       <rect id="cat-heat" x="30" y="46" width="180" height="150" fill="#ff2a1a" opacity="0"/>
       <g id="cat-face">
         <path d="M120,60 V80 M103,61 Q105,70 109,76 M137,61 Q135,70 131,76" stroke="#33363d" stroke-width="5.5" stroke-linecap="round" fill="none"/>
-        <ellipse cx="120" cy="158" rx="38" ry="25" fill="#989ea9" opacity=".6"/>
+        <ellipse cx="120" cy="158" rx="38" ry="25" fill="#989ea9" opacity=".6"/><ellipse id="ssj-muzzle" class="ssj" cx="120" cy="158" rx="38" ry="25" fill="#ffe7a3" opacity="0"/>
         <g id="cat-blush" opacity="0"><ellipse cx="56" cy="148" rx="14" ry="8" fill="#ff7f9d"/><ellipse cx="184" cy="148" rx="14" ry="8" fill="#ff7f9d"/></g>
         <g id="eye-l">
-          <g id="eye-l-ball"><ellipse cx="82" cy="114" rx="23" ry="25" fill="url(#g-iris)"/>
+          <g id="eye-l-ball"><ellipse cx="82" cy="114" rx="23" ry="25" fill="url(#g-iris)"/><ellipse id="ssj-iris-l" class="ssj" cx="82" cy="114" rx="23" ry="25" fill="url(#g-ssj-iris)" opacity="0"/>
           <g clip-path="url(#clip-eye-l)">
             <g id="eye-l-look"><ellipse id="eye-l-pupil" cx="82" cy="115" rx="16" ry="20" fill="#0d0e10"/></g>
             <g id="shine-l"><circle cx="75" cy="106" r="6" fill="#fff"/><circle cx="89" cy="123" r="3" fill="#fff" opacity=".85"/></g>
@@ -559,7 +567,7 @@ body.ska-mode .brand { color: #fff; -webkit-text-stroke: 2px #000; font-family: 
           <path id="shut-l" class="cat-lash" opacity="0"/>
         </g>
         <g id="eye-r">
-          <g id="eye-r-ball"><ellipse cx="158" cy="114" rx="23" ry="25" fill="url(#g-iris)"/>
+          <g id="eye-r-ball"><ellipse cx="158" cy="114" rx="23" ry="25" fill="url(#g-iris)"/><ellipse id="ssj-iris-r" class="ssj" cx="158" cy="114" rx="23" ry="25" fill="url(#g-ssj-iris)" opacity="0"/>
           <g clip-path="url(#clip-eye-r)">
             <g id="eye-r-look"><ellipse id="eye-r-pupil" cx="158" cy="115" rx="16" ry="20" fill="#0d0e10"/></g>
             <g id="shine-r"><circle cx="151" cy="106" r="6" fill="#fff"/><circle cx="165" cy="123" r="3" fill="#fff" opacity=".85"/></g>
@@ -581,7 +589,9 @@ body.ska-mode .brand { color: #fff; -webkit-text-stroke: 2px #000; font-family: 
           <path d="M100,153 V161 M110,155 V167 M120,155.5 V169 M130,155 V167 M140,153 V161" stroke="#555" stroke-width="1.4" fill="none"/>
           <path id="grin-main" d="M88,149 Q120,190 152,149 Q120,160 88,149Z" fill="none" stroke="#ff00ff" stroke-width="3.4"/>
         </g>
-        <path d="M111,137 Q120,133 129,137 Q130,141 120,147 Q110,141 111,137Z" fill="#f0899f" stroke="#24262b" stroke-width="2.4" stroke-linejoin="round"/>
+        <path id="cat-blep" d="M113,155 Q113,171 120,171 Q127,171 127,155Z" fill="#ee7f95" stroke="#24262b" stroke-width="2.6" stroke-linejoin="round" opacity="0"/>
+        <path id="nose-wrinkle" d="M107,126 Q111,130 108,135 M133,126 Q129,130 132,135 M114,124 Q120,128 126,124" fill="none" stroke="#33363d" stroke-width="3" stroke-linecap="round" opacity="0"/>
+        <path id="cat-nose" d="M111,137 Q120,133 129,137 Q130,141 120,147 Q110,141 111,137Z" fill="#f0899f" stroke="#24262b" stroke-width="2.4" stroke-linejoin="round"/>
       </g>
     </g>
     <g id="cat-whiskers-l"><path d="M78,146 L30,138 M77,154 L27,155 M79,162 L32,172" class="cat-whisker"/></g>
@@ -594,6 +604,10 @@ body.ska-mode .brand { color: #fff; -webkit-text-stroke: 2px #000; font-family: 
       <ellipse cx="29" cy="119" rx="6.5" ry="13" class="cat-accent-fill"/>
       <rect x="196" y="94" width="28" height="50" rx="13" fill="url(#g-cup)" stroke="#0c0d0f" stroke-width="2"/>
       <ellipse cx="211" cy="119" rx="6.5" ry="13" class="cat-accent-fill"/>
+    </g>
+    <g id="ssj-hair" class="ssj" opacity="0" stroke-linejoin="round">
+      <path d="M70,70 Q60,50 46,40 Q66,40 78,48 Q70,22 56,4 Q82,14 96,36 Q96,4 88,-22 Q112,-4 119,28 Q128,-8 150,-34 Q146,-2 143,30 Q158,8 186,-6 Q170,20 163,46 Q176,38 196,38 Q180,50 170,70 Q158,64 150,70 Q148,82 138,90 Q138,78 132,70 Q126,88 112,100 Q114,84 109,70 Q102,82 90,86 Q94,76 90,68 Q80,64 70,70Z" fill="url(#g-ssj)" stroke="#24262b" stroke-width="4"/>
+      <path d="M96,36 Q96,4 88,-22 Q106,4 106,50Z M143,30 Q146,-2 150,-34 Q134,4 132,54Z M163,46 Q170,20 186,-6 Q158,20 152,58Z M78,48 Q70,22 56,4 Q80,26 90,56Z M132,70 Q126,88 112,100 Q120,84 118,62Z M150,70 Q148,82 138,90 Q144,78 141,64Z" fill="#e89a10" opacity=".75"/>
     </g>
     <g id="cat-shades" opacity="0">
       <path id="shade-frame-l" d="M52,98 Q82,88 111,98 L107,124 Q82,142 57,124 Z" fill="#0b0b10" stroke="#ff00ff" stroke-width="3.4" stroke-linejoin="round"/>
@@ -614,6 +628,8 @@ body.ska-mode .brand { color: #fff; -webkit-text-stroke: 2px #000; font-family: 
       <rect x="70" y="36" width="100" height="10" fill="#e8e6df"/><rect x="70" y="36" width="100" height="10" fill="url(#g-hatband)" opacity=".25"/>
     </g></g>
   </g>
+  <path id="cat-puff" d="M92,196 L80,212 M108,202 L103,219 M132,202 L137,219 M148,196 L160,212" fill="none" stroke="#cfe9f5" stroke-width="4" stroke-linecap="round" opacity="0"/>
+  <path id="ssj-bolt" class="ssj" fill="none" stroke="#d8fbff" stroke-width="3" stroke-linejoin="round" opacity="0"/>
 </svg></span>
   <a href="https://thepromocat.com/#register" target="_blank" class="join-btn" style="position:absolute;top:10px;right:14px;z-index:10;">Join PromoCat</a>
 </div>
@@ -771,6 +787,9 @@ function catFaceFor(genre, bpm) {
   return catFaceMix(F.focused, angry(ramp(140, 190)), ramp(145, 160));
 }
 
+// Drum and bass powers the cat up: gold fur, spiked hair, teal eyes and a flame aura
+const CAT_DNB = /drum.?(and|&|n).?bass|dnb|d&b|jungle|neuro/i;
+
 const catRig = (() => {
   const S = {
     el: null,
@@ -779,6 +798,8 @@ const catRig = (() => {
     track: null, key: '', mood: CAT_FACES.content,  // expression for the current track
     f: { ...CAT_FACES.content },        // expression on screen right now (eased toward the mood)
     lid: 0.06,
+    act: null, actAt: 0, lastAct: '', nextAct: performance.now() + 4000, // nose twitches, yawns, sneezes…
+    ssj: 0, flameAt: 0, bolt: 0,        // drum and bass power-up, 0..1
     blinkAt: 0, blinkN: 0, nextBlink: performance.now() + 2500,
     look: { x: 2, y: 1, tx: 2, ty: 1, next: 0 },
     ear: { side: null, at: 0 }, nextEar: performance.now() + 5000,
@@ -791,6 +812,7 @@ const catRig = (() => {
 
   const ids = ['cat-head', 'cat-face', 'cat-ear-l', 'cat-ear-r', 'cat-whiskers-l', 'cat-whiskers-r', 'cat-heat', 'cat-blush',
     'eye-l-look', 'eye-r-look', 'eyelid-l', 'eyelid-r', 'eyelid-bl', 'eyelid-br', 'shine-l', 'shine-r', 'shut-l', 'shut-r', 'eye-l-ball', 'eye-r-ball',
+    'ssj-aura', 'ssj-flame', 'ssj-flame-in', 'ssj-ear-l', 'ssj-ear-r', 'ssj-fur', 'ssj-muzzle', 'cat-nose', 'nose-wrinkle', 'cat-mouth', 'cat-blep', 'cat-puff', 'ssj-iris-l', 'ssj-iris-r', 'ssj-hair', 'ssj-bolt',
     'eye-l-pupil', 'eye-r-pupil', 'brow-l', 'brow-r', 'mouth-open', 'mouth-clip', 'mouth-tongue', 'mouth-teeth', 'mouth-line'];
   function els() {
     if (S.el && S.el['cat-head'] && S.el['cat-head'].isConnected) return S.el;
@@ -835,7 +857,8 @@ const catRig = (() => {
 
   // ── eyelids: drawn each frame so they can slant (angry / sad) as well as close ──
   function drawEye(E, s, lid, f) {
-    const h = f.heat, fur = `rgb(${95 + h * 130 | 0},${100 - h * 70 | 0},${110 - h * 90 | 0})`;   // lids flush with the rest of the face
+    const h = f.heat * (1 - S.ssj), g = S.ssj * 0.8, gold = (a, b) => a + (b - a) * g | 0;
+    const fur = `rgb(${gold(95 + h * 130, 255)},${gold(100 - h * 70, 200)},${gold(110 - h * 90, 53)})`;   // lids flush with the rest of the face
     const dir = s === 'l' ? 1 : -1, cx = s === 'l' ? 82 : 158;
     const out = cx - 27 * dir, inn = cx + 27 * dir;          // outer / inner corner
     const y = 86 + 56 * lid, t = f.tilt * 13 * (1 - lid);     // the slant flattens out as the eye shuts
@@ -869,6 +892,87 @@ const catRig = (() => {
     set(E['mouth-teeth'], 'd', fl < 1 ? 'M0,0' : [-15, 15].map(x => `M${114 + x},${n(q)} L${120 + x},${n(q + fl)} L${126 + x},${n(q)}Z`).join(' '));
   }
 
+  // ── little antics between (and during) tracks ──
+  // Nose and whisker twitches happen any time; mouth shapes, yawns and sneezes only while waiting.
+  const ACTS = { sniff: 1000, bristle: 1200, pout: 1700, grin: 1900, ooh: 1500, chew: 1700, blep: 2400, yawn: 3000, sneeze: 2300 };
+  const IDLE_ACTS = ['sniff', 'sniff', 'bristle', 'bristle', 'pout', 'grin', 'ooh', 'chew', 'blep', 'yawn', 'yawn', 'sneeze'];
+  const ramp = (p, a, b) => { const x = Math.max(0, Math.min(1, (p - a) / (b - a))); return x * x * (3 - 2 * x); };
+  function antic(now) {
+    const A = { nose: 0, bristle: 0, lid: 0, y: 0, mx: 0, blep: 0, puff: 0, ear: 0, f: S.f };
+    if (S.sleeping) { S.act = null; S.nextAct = now + 4000; return A; }
+    if (!S.act) {
+      if (now < S.nextAct) return A;
+      const pick = (S.playing ? ['sniff', 'bristle'] : IDLE_ACTS).filter(a => a !== S.lastAct);
+      S.act = S.lastAct = pick[Math.floor(Math.random() * pick.length)]; S.actAt = now;
+    }
+    const a = S.act, p = (now - S.actAt) / ACTS[a];
+    if (p >= 1) { S.act = null; S.nextAct = now + (S.playing ? 7000 + Math.random() * 9000 : 2500 + Math.random() * 4500); return A; }
+    const hold = ramp(p, 0, 0.2) * (1 - ramp(p, 0.78, 1));      // ease in, hold, ease out
+    const k = hold * (1 - S.energy);                             // anything big melts away when a track starts
+    const face = (o, amt) => { A.f = catFaceMix(S.f, { ...S.f, ...o }, amt); };
+    if (a === 'sniff') A.nose = Math.pow(Math.sin(p * Math.PI * 3), 2);
+    else if (a === 'bristle') { A.bristle = hold; A.nose = hold * 0.3; }
+    else if (a === 'pout') face({ smile: -0.45, bot: 0.12, top: 0.16 }, k);
+    else if (a === 'grin') face({ smile: 1, open: 0.45, bot: 0.45, blush: 0.5 }, k);
+    else if (a === 'ooh') { face({ smile: -0.1, open: 0.34, pupil: 18, top: 0, ear: -5 }, k); }
+    else if (a === 'chew') { face({ smile: 0.1 }, k); A.mx = Math.sin(p * Math.PI * 6) * 5 * k; A.nose = 0.35 * k; }
+    else if (a === 'blep') { A.blep = k; face({ smile: 0.8 }, k); }
+    else if (a === 'yawn') {
+      const y = ramp(p, 0.05, 0.42) * (1 - ramp(p, 0.68, 0.92)) * (1 - S.energy);
+      face({ open: 0.95, smile: -0.2, fang: 0.7, ear: 14, bot: 0.2 }, y);
+      A.lid = Math.min(1, y * 1.25); A.y = -7 * y; A.nose = 0.5 * y; A.bristle = 0.35 * y;
+    } else if (a === 'sneeze') {
+      const q = 1 - S.energy, up = ramp(p, 0, 0.5) * (1 - ramp(p, 0.56, 0.6)) * q;      // ah… ah…
+      const boom = ramp(p, 0.57, 0.61) * (1 - ramp(p, 0.64, 0.86)) * q;                 // …choo!
+      const hitch = 0.75 + 0.25 * Math.abs(Math.sin(p * Math.PI * 7));
+      face({ open: 0.3 * up * hitch + 0.6 * boom, smile: -0.2, fang: 0, ear: 16, brow: -0.6, browO: up, bot: 0.35 }, Math.max(up, boom));
+      A.nose = Math.max(up * hitch, boom); A.bristle = Math.max(up * 0.5, boom);
+      A.lid = Math.max(up * 0.45, boom * 1.3); A.y = -9 * up * hitch + 17 * boom; A.puff = boom;
+    }
+    return A;
+  }
+
+  // ── drum and bass power-up ──
+  // Flames are redrawn about 10 times a second, like hand-drawn animation.
+  function flame(base, lick, n0) {
+    let d = '';
+    for (let i = 0; i <= n0; i++) {
+      const a = -Math.PI * 1.5 + i / n0 * Math.PI * 2, up = Math.max(0, -Math.sin(a));
+      const at = (a, r) => `${n(120 + Math.cos(a) * r)},${n(124 + Math.sin(a) * r * (1 + up * 0.12))}`;
+      if (!i) d = 'M' + at(a, base);
+      else {
+        const half = Math.PI / n0, tip = base + lick * (0.45 + up * 0.9) * (0.6 + Math.random() * 0.6);
+        d += `Q${at(a - half * 1.3, base + 2)} ${at(a - half * (1 + 0.35 * Math.sign(Math.cos(a))), tip)} Q${at(a - half * 0.7, base + 2)} ${at(a, base)}`;
+      }
+    }
+    return d + 'Z';
+  }
+  function drawPowerUp(E, on, env, dt, now) {
+    S.ssj = ease(S.ssj, on ? 1 : 0, dt, on ? 0.45 : 0.3);
+    const k = S.ssj < 0.01 ? 0 : S.ssj;
+    if (!k && !S.ssjShown) return;
+    S.ssjShown = k > 0;
+    for (const s of ['l', 'r']) { set(E['ssj-ear-' + s], 'opacity', k.toFixed(2)); set(E['ssj-iris-' + s], 'opacity', k.toFixed(2)); }
+    set(E['ssj-fur'], 'opacity', (k * 0.8).toFixed(2)); set(E['ssj-muzzle'], 'opacity', (k * 0.9).toFixed(2));
+    set(E['ssj-hair'], 'opacity', Math.min(1, k * 3).toFixed(2));
+    const grow = k * (1 + 0.25 * Math.sin(k * Math.PI)) * (1 + env * 0.05);            // hair shoots up, overshoots, settles
+    tr(E['ssj-hair'], `translate(120 72) scale(${(0.6 + 0.4 * k).toFixed(3)} ${(grow * 0.8).toFixed(3)}) translate(-120 -72)`);
+    set(E['ssj-aura'], 'opacity', (k * (0.82 + 0.18 * env)).toFixed(2));
+    if (now - S.flameAt > (S.reduced ? 220 : 95)) {
+      S.flameAt = now;
+      set(E['ssj-flame'], 'd', flame(97, 26, 17)); set(E['ssj-flame-in'], 'd', flame(92, 15, 15));
+    }
+    // a short crackle of lightning as the head drops
+    if (env > 0.9 && !S.bolt && k > 0.8) {
+      S.bolt = now;
+      const side = Math.random() < 0.5 ? -1 : 1; let x = 120 + side * 88, y = 62 + Math.random() * 30, d = `M${n(x)},${n(y)}`;
+      for (let i = 0; i < 5; i++) { x += side * (i % 2 ? -9 : 14) * (0.6 + Math.random() * 0.6); y += 12 + Math.random() * 9; d += `L${n(x)},${n(y)}`; }
+      set(E['ssj-bolt'], 'd', d);
+    }
+    if (S.bolt && env < 0.3) S.bolt = 0;
+    set(E['ssj-bolt'], 'opacity', (S.bolt ? k * Math.max(0, 1 - (now - S.bolt) / 260) : 0).toFixed(2));
+  }
+
   function frame(now) {
     if (typeof _animPaused !== 'undefined' && _animPaused) { S.frame = null; S.last = 0; return; } // off the player tab — switchTab restarts us
     S.frame = requestAnimationFrame(frame);
@@ -884,8 +988,9 @@ const catRig = (() => {
     // ── expression: follows the track's genre and BPM, even if they change mid-song ──
     const T = S.track, tb = T ? +(T.beatBpm || T.bpm) || 0 : 0, key = T ? (T.genre || '') + '|' + tb : '';
     if (key !== S.key) { S.key = key; S.mood = T ? catFaceFor(T.genre, tb) : CAT_FACES.content; }
-    const want = S.playing ? S.mood : CAT_FACES.content, f = S.f;
-    for (const k in f) f[k] = ease(f[k], want[k], dt, 0.4);
+    const want = S.playing ? S.mood : CAT_FACES.content;
+    for (const k in S.f) S.f[k] = ease(S.f[k], want[k], dt, 0.4);
+    const A = antic(now), f = A.f;
 
     // ── beat grid ──
     const t = nowTrack();
@@ -895,7 +1000,8 @@ const catRig = (() => {
     const off = (t && t.beatOffset != null) ? t.beatOffset : 0;
     const dOff = (t && t.downbeatOffset != null) ? t.downbeatOffset : off;
     const beat = (mt - off) * bpm / 60, ph = frac(beat);
-    const halfTime = bpm >= 150 || (bpm >= 130 && /dubstep|riddim|trap|drill/i.test((t && t.genre) || '')); // these bang on the half-time
+    const dnb = CAT_DNB.test((t && t.genre) || '');
+    const halfTime = bpm >= 150 || (bpm >= 130 && (dnb || /dubstep|riddim|trap|drill/i.test((t && t.genre) || ''))); // these bang on the half-time
     const env = hit(halfTime ? frac((mt - dOff) * bpm / 120) : ph) * en;
     const bar = (mt - dOff) * bpm / 240, barPh = frac(bar), barIdx = Math.floor(bar);
     const accent = barPh < 0.25 ? 1.15 : 1;   // downbeat (beat 1 of the bar) a touch harder
@@ -907,13 +1013,14 @@ const catRig = (() => {
     const tilt = (barIdx % 2 ? 1 : -1) * 2 * bang;
     const breathe = Math.sin(now / 1000 * Math.PI * 2 / 3.6) * (1 - S.energy);
     const lift = -(en - env) * f.bang * 3;                                           // head comes up between hits
-    tr(E['cat-head'], `translate(0 ${(bang * 12 + lift + breathe * 0.8).toFixed(2)}) rotate(${(sway + tilt).toFixed(2)} 120 190) translate(0 196) scale(1 ${(1 - bang * 0.05).toFixed(4)}) translate(0 -196)`);
-    tr(E['cat-face'], `translate(0 ${(bang * 6 + lift * 0.6).toFixed(2)})`);
+    tr(E['cat-head'], `translate(0 ${(bang * 12 + lift + breathe * 0.8 + A.y * motion).toFixed(2)}) rotate(${(sway + tilt).toFixed(2)} 120 190) translate(0 196) scale(1 ${(1 - bang * 0.05).toFixed(4)}) translate(0 -196)`);
+    tr(E['cat-face'], `translate(0 ${(bang * 6 + lift * 0.6 + A.y * 0.45 * motion).toFixed(2)})`);
 
     // ── whiskers whip with the bang ──
-    const wa = bang * 5 + f.ear * 0.35;
-    tr(E['cat-whiskers-l'], `translate(0 ${(bang * 4).toFixed(2)}) rotate(${wa.toFixed(2)} 82 154)`);
-    tr(E['cat-whiskers-r'], `translate(0 ${(bang * 4).toFixed(2)}) rotate(${(-wa).toFixed(2)} 158 154)`);
+    const wa = bang * 5 + f.ear * 0.35 - A.bristle * (9 + Math.sin(now / 24) * 2.2);
+    const spread = `translate(120 154) scale(${(1 + A.bristle * 0.07).toFixed(3)} ${(1 + A.bristle * 0.45).toFixed(3)}) translate(-120 -154)`;
+    tr(E['cat-whiskers-l'], `translate(0 ${(bang * 4).toFixed(2)}) rotate(${wa.toFixed(2)} 82 154) ${spread}`);
+    tr(E['cat-whiskers-r'], `translate(0 ${(bang * 4).toFixed(2)}) rotate(${(-wa).toFixed(2)} 158 154) ${spread}`);
 
     // ── ears: mood sets how flat they lie, plus the odd quick flick ──
     if (S.playing && barIdx !== S.lastBar) {
@@ -949,7 +1056,7 @@ const catRig = (() => {
       } else if (p > 0) blink = p < 0.4 ? p / 0.4 : 1 - (p - 0.4) / 0.6;
     }
     const squint = f.tilt > 0 ? bang * f.tilt * 0.14 : 0;      // angry faces screw up on each hit
-    const lidTo = S.sleeping ? 1 : Math.max(Math.min(1, f.top + squint), blink);
+    const lidTo = S.sleeping ? 1 : Math.max(Math.min(1, f.top + squint), blink, Math.min(1, A.lid));
     S.lid = ease(S.lid, lidTo, dt, S.sleeping ? 0.9 : blink > 0 ? 0.018 : 0.07);
     drawEye(E, 'l', S.lid, f); drawEye(E, 'r', S.lid, f);
 
@@ -971,8 +1078,15 @@ const catRig = (() => {
 
     // ── mouth, blush, and the red mist ──
     drawMouth(E, f, S.sleeping ? 0 : f.open * (0.75 + 0.35 * env));
+    tr(E['cat-mouth'], `translate(${n(A.mx)} ${n(-A.nose * 2)})`);
+    tr(E['cat-nose'], `translate(120 ${n(140 - A.nose * 3.5)}) scale(${(1 + A.nose * 0.16).toFixed(3)} ${(1 - A.nose * 0.2).toFixed(3)}) translate(-120 -140)`);
+    set(E['nose-wrinkle'], 'opacity', (A.nose * 0.9).toFixed(2));
+    set(E['cat-blep'], 'opacity', Math.min(1, A.blep * 3).toFixed(2));
+    tr(E['cat-blep'], `translate(120 155) scale(1 ${(0.05 + A.blep * 0.95).toFixed(3)}) translate(-120 -155)`);
+    set(E['cat-puff'], 'opacity', A.puff.toFixed(2));
     set(E['cat-blush'], 'opacity', f.blush.toFixed(2));
-    set(E['cat-heat'], 'opacity', (f.heat * (0.7 + 0.5 * env)).toFixed(3));
+    set(E['cat-heat'], 'opacity', (f.heat * (1 - S.ssj) * (0.7 + 0.5 * env)).toFixed(3));
+    drawPowerUp(E, dnb && S.playing && !S.sleeping, env, dt, now);
   }
   function R(a, b) { return a + (b - a) * Math.random(); }
 
@@ -983,6 +1097,7 @@ const catRig = (() => {
     setPlaying(on) { S.playing = !!on; if (on) S.clock.ok = false; },
     setSleeping(on) { S.sleeping = !!on; },
     setTrack(t) { S.track = t || null; },
+    act(name) { S.act = name; S.actAt = performance.now(); },
     blink(n = 1) { S.blinkAt = performance.now(); S.blinkN = n; },
     setLevel(v) { S.level = v == null ? null : Math.max(0, Math.min(1, v)); },
     _state: S,
