@@ -1066,17 +1066,6 @@ body.disco-mode .disco-ball-wrap { display: flex; }
 }
 .pl-act-btn:hover { background: rgba(68,221,136,.15); border-color: var(--cat-orange); color: var(--cat-orange); }
 
-/* Info panel — full width row below the track */
-.pl-info-panel {
-  width: 100%; flex-basis: 100%;
-  display: flex; flex-wrap: wrap; gap: 8px;
-  padding: 10px 12px;
-  border-top: 1px solid #0a1a0a;
-  background: rgba(0,10,0,.5);
-}
-@media (min-width: 900px) {
-  .pl-info-panel { padding: 10px 12px 10px 44px; }
-}
 .pl-tag {
   font-family: 'Inter', sans-serif; font-size: 14px;
   color: #88ffbb; background: rgba(68,221,136,.08);
@@ -1389,35 +1378,6 @@ body.punk-mode .ssj, body.ska-mode .ssj { display: none; } /* one hairdo at a ti
 .cat-svg .cat-accent-stroke { stroke: var(--cat-orange); }
 
 
-/* ── INFO PANEL INNER LAYOUT ── */
-.pl-info-panel-inner {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  align-items: flex-start;
-  width: 100%;
-}
-@media (min-width: 600px) {
-  .pl-info-panel-inner { flex-direction: row; gap: 10px; }
-}
-.pl-info-art {
-  width: 72px;
-  height: 72px;
-  object-fit: cover;
-  flex-shrink: 0;
-  border: 1px solid var(--border-lo);
-  filter: saturate(0.8) brightness(0.85);
-}
-@media (min-width: 900px) {
-  .pl-info-art { width: 90px; height: 90px; }
-}
-.pl-info-tags {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px;
-  align-items: flex-start;
-  flex: 1;
-}
 /* ── AVAILABILITY BADGES ── */
 .avail-badge { font-family:'Inter',sans-serif; font-size: 12px; padding:2px 4px; white-space:nowrap;
   border-radius:1px; display:block; width:100%; text-align:center; }
@@ -4462,7 +4422,7 @@ body { background: var(--s-base) !important; overflow: hidden !important; height
 .pl-c { font: 400 13px/1 var(--s-font); color: var(--s-dim); font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .pl-c.r { text-align: right; }
 .pl-right { background: none !important; border: 0 !important; padding-right: 8px !important; }
-.pl-info-panel { flex-basis: 100%; background: rgba(0,0,0,.22) !important; border: 0 !important; border-radius: 0 0 7px 7px; }
+
 .pl-empty, .inbox-empty { font: 400 15px/1.6 var(--s-font) !important; color: var(--s-dim) !important; text-transform: none; letter-spacing: 0 !important; text-shadow: none !important; padding: 48px 20px !important; }
 .inbox-item, .inbox-item:nth-child(odd), .inbox-item:nth-child(even) { background: none !important; border: 0 !important; border-radius: 7px; padding: 10px 12px !important; }
 .inbox-item:hover, .inbox-item.cur { background: var(--s-2) !important; }
@@ -4601,6 +4561,23 @@ body { background: var(--s-base) !important; overflow: hidden !important; height
 @media (max-width: 599px) {
   .pg-grid { grid-template-columns: repeat(2, 1fr); } .pg-hero { gap: 14px; padding: 60px 16px 16px; } .pg-hero .pg-pic { width: 92px; }
   .pg-row { flex-wrap: wrap; } .pg-row > span { flex-basis: calc(100% - 50px); } .pg-row > .pg-btn.main:not(:only-of-type) { margin-left: 50px; } .pg-who ~ .pg-btn.main { margin-left: 0 !important; } .pg-row:has(> .pg-who) { flex-wrap: nowrap; } .pg-promo > .pg-share { margin-left: 0; }
+}
+
+/* ── track details ── */
+.as-box { color-scheme: dark; scrollbar-width: thin; scrollbar-color: #56605b transparent; }
+.td .as-head b { white-space: normal; font-size: 17px; line-height: 1.25; } .td .as-art { width: 64px; height: 64px; }
+.td-facts { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 16px; margin: 0; padding: 12px 14px 16px; }
+.td-facts div { min-width: 0; } .td-facts .wide { grid-column: 1 / -1; } .td-facts dt { font-size: 13px; line-height: 1.4; color: var(--s-dim); } .td-facts dd { margin: 1px 0 0; font-size: 15px; font-weight: 600; line-height: 1.35; overflow-wrap: anywhere; }
+.td-facts + .as-item, .td-note + .as-item { box-shadow: 0 -1px #373d3a; border-radius: 0 0 8px 8px; }
+#act-sheet .td-note { margin: 0; padding: 0 14px 14px; font-size: 14px; color: #ffc27a; }
+.td-fbs { margin-top: 6px; padding: 14px; border-top: 1px solid #373d3a; font-size: 14px; line-height: 1.5; } #act-sheet .td-fbs h3 { margin: 0 0 10px; font: 700 15px/1.3 var(--s-font); color: inherit; text-shadow: none; } .td-fbs small { font-size: 13px; font-weight: 400; color: var(--s-dim); }
+.td-fbs > div { padding: 7px 0; overflow-wrap: anywhere; } #act-sheet .td-fbs p { margin: 2px 0 0; color: inherit; }
+@media (min-width: 900px) { .as-box.td { width: 340px; } }
+.lcd-tags, .np-more { display: none !important; }
+@media (max-width: 899px) {
+  #now-panel .now-playing-info { display: none !important; } /* the LED display shows it all */
+  #now-panel .np-more { display: grid !important; margin-left: auto; } #now-panel .np-head button { width: 44px; height: 44px; }
+  #now-panel .lcd-tags:not(:empty) { display: block !important; position: relative; z-index: 1; margin-top: 4px; color: #22cc44; font: var(--skin-lcd-style, normal) var(--skin-lcd-weight, 400) 13px/1.4 var(--skin-lcd-font, 'Inter', sans-serif); overflow-wrap: anywhere; }
 }
 
 /* ── shared links: plays, feedback, settings ── */
@@ -5336,6 +5313,7 @@ html.guest body > :not(#landing):not(#login-modal):not(#notif) { visibility: hid
             <div class="lcd-time" id="lcd-time">0:00 / 0:00</div>
             <div class="lcd-bpm-display" id="lcd-bpm"></div>
           </div>
+          <div class="lcd-tags" id="lcd-tags"></div>
           <div class="lcd-mode" id="lcd-mode"></div>
           <div class="lcd-st" id="lcd-st"></div>
         </div>
@@ -7556,7 +7534,7 @@ const ICON = (() => {
     ${item('settings', 'gear', 'Settings', "switchTab('settings')")}
     ${item('admin', 'shield', 'Admin', "switchTab('admin')", 'data-admin hidden')}`), main);
 
-  const now = el('aside', 'now-panel', `<div class="np-head"><span>Now playing</span><button type="button" onclick="closeNowPanel()" aria-label="Close now playing">${matchMedia('(min-width: 900px)').matches ? ICON.close : ICON.down}</button></div>`);
+  const now = el('aside', 'now-panel', `<div class="np-head"><span>Now playing</span><button type="button" class="np-more" onclick="nowTrack()?openTrackDetails(menuEvent(event),nowTrack()):notify('😺','Play a track first')" aria-label="Track details">${ICON.info}</button><button type="button" onclick="closeNowPanel()" aria-label="Close now playing">${matchMedia('(min-width: 900px)').matches ? ICON.close : ICON.down}</button></div>`);
   now.appendChild(document.querySelector('#panel-player .player-body'));
   main.after(now);
 
@@ -9320,6 +9298,7 @@ function updateLcdAnalysis(t) {
   if (t?.camelot || t?.key) bits.push(t.camelot ? t.camelot : t.key);
   if (t?.lufs != null) bits.push(t.lufs.toFixed(1) + ' LUFS');
   el.textContent = bits.join(' · ');
+  document.getElementById('lcd-tags').textContent = [t?.genre, t?.year, t?.status, t?.avail !== 'undecided' && t?.avail].filter(Boolean).join(' · ').replace(/-/g, ' ').toUpperCase();
   el.title = [t?.key, formatLoudness(t)].filter(Boolean).join(' · ');
 }
 
@@ -11999,63 +11978,45 @@ function renderPlaylistRows(list, filtered) {
         <button type="button" class="row-btn" onclick="openTrackMenu(event,${origIdx})" title="More" aria-label="More options for ${esc(t.title)}">${ICON.more}</button>
       </div>
 
-      <!-- INFO PANEL (hidden until "Track details") -->
-      <div class="pl-info-panel" id="track-info-${origIdx}" style="display:none;">
-        <div class="pl-info-panel-inner">
-          ${t.artUrl ? `<img class="pl-info-art" src="${esc(t.artUrl)}" alt="art" onerror="this.style.display='none'">` : ''}
-          <div class="pl-info-tags">
-            <span class="avail-badge ${t.avail||'undecided'}">${(t.avail||'UNDECIDED').toUpperCase()}</span>
-            ${t.status ? `<span class="pl-tag">◈ ${t.status.toUpperCase()}</span>` : ''}
-            ${(() => { const s = _trackStats[t.title]; const plays = s ? (s.plays || s || 0) : 0; return plays > 0 ? `<span class="pl-tag" style="color:var(--lcd-green);">▶ ${plays} PLAY${plays !== 1 ? 'S' : ''}</span>` : ''; })()}
-            ${t.bpm    ? `<span class="pl-tag">🥁 ${formatBpm(t.bpm)} BPM</span>` : ''}
-        ${t.key    ? `<span class="pl-tag">🎹 ${esc(t.key)}${t.camelot ? ' · ' + esc(t.camelot) : ''}</span>` : ''}
-        ${t.lufs != null ? `<span class="pl-tag">🔊 ${formatLoudness(t)}</span>` : ''}
-        ${t.year   ? `<span class="pl-tag">📅 ${t.year}</span>` : ''}
-        ${t.category ? `<span class="pl-tag">◈ ${t.category.toUpperCase()}</span>` : ''}
-        ${t.genre  ? `<span class="pl-tag">🎛 ${esc(t.genre.replace(/-/g,' ').toUpperCase())}</span>` : ''}
-        ${t.buyLink ? `<a class="pl-tag pl-tag-link" href="${esc(t.buyLink)}" target="_blank" onclick="event.stopPropagation()">🛒 BUY LINK</a>` : ''}
-        ${t.wavLink ? `<a class="pl-tag pl-tag-link" href="${esc(t.wavLink)}" target="_blank" download onclick="fireTrackEvent('download',playlist[${origIdx}],{format:'WAV'});event.stopPropagation();">⬇ DOWNLOAD WAV</a>` : ''}
-        ${t.mp3Link ? `<a class="pl-tag pl-tag-link" href="${esc(t.mp3Link)}" target="_blank" download onclick="fireTrackEvent('download',playlist[${origIdx}],{format:'MP3'});event.stopPropagation();">⬇ DOWNLOAD MP3</a>` : ''}
-        ${(!t.wavLink && !t.mp3Link && t.downloadable && t.url) ? `<button class="pl-tag pl-tag-link" onclick="event.stopPropagation();triggerDownload('${jsq(resolveDownloadUrl(t.url))}','${jsq(t.title)}');fireTrackEvent('download',playlist[${origIdx}],{format:'track'});">⬇ DOWNLOAD</button>` : ''}
-        ${t.email   ? `<a class="pl-tag pl-tag-link" href="mailto:${esc(t.email)}" onclick="event.stopPropagation()">✉ ${esc(t.email)}</a>` : ''}
-        ${t.mgmt    ? `<span class="pl-tag">🤝 ${esc(t.mgmt)}</span>` : ''}
-        ${t.mgmtEmail ? `<a class="pl-tag pl-tag-link" href="mailto:${esc(t.mgmtEmail)}" onclick="event.stopPropagation()">✉ MGMT: ${esc(t.mgmtEmail)}</a>` : ''}
-        ${t.booking  ? `<span class="pl-tag">📅 ${esc(t.booking)}</span>` : ''}
-        ${t.label    ? `<span class="pl-tag">🏷️ ${esc(t.label)}</span>` : ''}
-        ${!t.url ? '<span class="pl-tag" style="color:#553322;">⚠ NO AUDIO URL</span>' : ''}
-          </div>
-
-          <!-- Listener feedback -->
-          ${(t.feedbacks && t.feedbacks.length) ? `
-          <div style="margin-top:10px;border-top:1px solid var(--border-lo);padding-top:10px;width:100%;">
-            <div style="font-family:Inter,sans-serif;font-size:11px;font-weight:700;color:var(--cat-orange);text-transform:uppercase;letter-spacing:.3px;margin-bottom:8px;">
-              ⭐ LISTENER FEEDBACK
-              ${t.ratingCount ? `<span style="font-weight:400;color:var(--text-muted);margin-left:8px;">${(t.avgRating||0).toFixed(1)} avg · ${t.ratingCount} rating${t.ratingCount>1?'s':''}</span>` : ''}
-            </div>
-            ${t.feedbacks.map(fb => `
-              <div style="display:flex;align-items:flex-start;gap:8px;margin-bottom:8px;padding:8px;background:rgba(68,221,136,.04);border-radius:4px;">
-                <span style="font-size:14px;color:#ffcc44;flex-shrink:0;min-width:70px;">${fb.rating ? '★'.repeat(Math.max(1,fb.rating)) + '☆'.repeat(Math.max(0,5-fb.rating)) : '—'}</span>
-                <div style="flex:1;min-width:0;">
-                  <span style="font-family:Inter,sans-serif;font-size:13px;font-weight:600;color:var(--lcd-green);">@${esc(fb.from)}</span>
-                  ${fb.feedback ? `<div style="font-family:Inter,sans-serif;font-size:13px;color:#aaa;margin-top:3px;line-height:1.5;">${esc(fb.feedback)}</div>` : ''}
-                </div>
-              </div>`).join('')}
-          </div>` : ''}
-        </div>
-      </div>
     </div>`;
   }).join('');
-
 }
 
-function toggleTrackInfo(e, origIdx) {
-  e?.stopPropagation?.();
-  const panel = document.getElementById('track-info-' + origIdx);
-  if (!panel) return;
-  const isOpen = panel.style.display !== 'none';
-  // Close all others first
-  document.querySelectorAll('.pl-info-panel').forEach(p => p.style.display = 'none');
-  if (!isOpen) panel.style.display = 'flex';
+// Track details: facts, links and listener feedback in the same sheet as the options menu
+function openTrackDetails(e, t) {
+  if (!t) return;
+  const promo = inbox.includes(t), perm = t.permission || 'stream';
+  const canDl = !promo || perm === 'download' || perm === 'free' || t.downloadable; // promos: only what the sender allows
+  const st = _trackStats[t.title], plays = st ? (st.plays || +st || 0) : 0;
+  const cap = v => { v = String(v || '').replace(/-/g, ' '); return v.charAt(0).toUpperCase() + v.slice(1); };
+  const url = u => !u ? '' : /^https?:\/\//i.test(u) ? u : /^[\w-]+(\.[\w-]+)+([\/?#]|$)/.test(u) ? 'https://' + u : '';
+  const file = (t.title || 'track').replace(/[^a-zA-Z0-9 _-]/g, '');
+  const dl = (link, format, ext) => () => { triggerDownload(link, file + ext); if (!promo) fireTrackEvent('download', t, { format }); };
+  const mail = a => () => { location.href = 'mailto:' + a; };
+  const facts = [
+    ['BPM', t.bpm && formatBpm(t.bpm)], ['Key', [t.key, t.camelot].filter(Boolean).join(' · ')],
+    ['Genre', cap(t.genre)], ['Length', t.duration && fmt(t.duration)],
+    ['Album', t.album !== 'Unknown Album' && t.album], ['Year', t.year], ['Label', t.label],
+    ['Availability', t.avail && t.avail !== 'undecided' && cap(t.avail)], ['Status', cap(t.status)], ['Category', cap(t.category)],
+    ['Plays', plays], ['Management', t.mgmt], ['Booking', t.booking], ['Loudness', formatLoudness(t), 'wide'],
+  ].filter(f => f[1]);
+  const fbs = t.feedbacks || [], buy = url(t.buyLink);
+  openActionSheet(e, {
+    title: t.title, sub: t.artist, art: t.artUrl, label: 'Track details',
+    body: (facts.length ? `<dl class="td-facts">${facts.map(([k, v, c]) => `<div${c ? ` class="${c}"` : ''}><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>` : '') +
+      (t.url ? '' : '<p class="td-note">This track has no audio file yet.</p>'),
+    foot: fbs.length ? `<section class="td-fbs"><h3>Listener feedback${t.ratingCount ? ` <small>${(t.avgRating || 0).toFixed(1)} average from ${_plural(t.ratingCount, 'rating')}</small>` : ''}</h3>${fbs.map(f => {
+      const n = Math.max(0, Math.min(5, Math.round(f.rating) || 0));
+      return `<div><b>${esc(f.from)}</b>${n ? ` <span class="sm-stars" role="img" aria-label="${n} out of 5">${'★'.repeat(n)}<i>${'★'.repeat(5 - n)}</i></span>` : ''}${f.feedback ? `<p>${esc(f.feedback)}</p>` : ''}</div>`;
+    }).join('')}</section>` : '',
+  }, [
+    buy && { icon: 'link', label: 'Buy or stream', act: () => window.open(buy, '_blank', 'noopener') },
+    canDl && t.wavLink && { icon: 'download', label: 'Download WAV', act: dl(t.wavLink, 'WAV', '.wav') },
+    canDl && t.mp3Link && { icon: 'download', label: 'Download MP3', act: dl(t.mp3Link, 'MP3', '.mp3') },
+    canDl && !t.wavLink && !t.mp3Link && (t.downloadable || promo) && t.url && { icon: 'download', label: 'Download', act: dl(resolveDownloadUrl(t.url), 'track', '') },
+    t.email && { icon: 'send', label: 'Email ' + t.email, act: mail(t.email) },
+    t.mgmtEmail && { icon: 'send', label: 'Email management: ' + t.mgmtEmail, act: mail(t.mgmtEmail) },
+  ]);
 }
 
 function esc(s) { return String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
@@ -15923,7 +15884,7 @@ function openTrackMenu(e, i) {
     mine && currentUser && { icon: 'send', label: 'Send to someone', act: () => openDropPicker(ev, i) },
     mine && { icon: 'link', label: 'Copy share link', act: () => shareTrackLink(ev, i) },
     mine && t.shareSlug && { icon: 'people', label: 'Plays, feedback and link settings', act: () => openShare(t.shareSlug) },
-    { icon: 'info', label: 'Track details', act: () => { toggleTrackInfo(ev, i); document.getElementById('track-info-' + i)?.scrollIntoView({ block: 'nearest' }); } },
+    { icon: 'info', label: 'Track details', act: () => openTrackDetails(ev, t) },
     mine && { icon: 'edit', label: 'Edit track', act: () => editTrack(ev, i) },
     mine && { icon: 'trash', label: 'Delete track', danger: true, act: () => deleteTrackInEditMode(i) },
   ]);
@@ -15942,7 +15903,7 @@ function removeTrackFromPlaylist(plIdx, trackIdx) {
 function openInboxMenu(e, i) {
   const t = inbox[i];
   if (!t) return;
-  const perm = t.permission || 'stream', canDl = perm === 'download' || perm === 'free' || t.downloadable;
+  const ev = menuEvent(e), perm = t.permission || 'stream', canDl = perm === 'download' || perm === 'free' || t.downloadable;
   const wav = canDl ? (t.wavLink || (t.url ? resolveDownloadUrl(t.url) : '')) : '', mp3 = canDl ? (t.mp3Link || '') : '';
   const file = (t.title || 'track').replace(/[^a-zA-Z0-9 _-]/g, ''), from = t.senderUsername || '';
   openActionSheet(e, { title: t.title, sub: t.artist, art: t.artUrl }, [
@@ -15950,6 +15911,7 @@ function openInboxMenu(e, i) {
     { icon: 'star', label: t.rating || t.feedback ? 'Change feedback' : 'Give feedback', act: () => openInboxFeedback(i) },
     wav && { icon: 'download', label: t.wavLink ? 'Download WAV' : 'Download', act: () => triggerDownload(wav, file) },
     mp3 && mp3 !== wav && { icon: 'download', label: 'Download MP3', act: () => triggerDownload(mp3, file + '.mp3') },
+    { icon: 'info', label: 'Track details', act: () => openTrackDetails(ev, t) },
     from && { icon: 'user', label: 'View @' + from, act: () => openUserProfile(from) },
     from && { icon: 'chat', label: 'Message @' + from, act: () => openChat(from, t.senderDisplay || from) },
     t.viaPage && { icon: 'people', label: 'Open ' + (t.viaPageName || 'page'), act: () => openPage(t.viaPage) },
@@ -21696,9 +21658,9 @@ function openActionSheet(e, head, items) {
   const el = document.getElementById('act-sheet'), box = el.firstElementChild, btn = e?.currentTarget;
   const r = btn?.isConnected && btn.getBoundingClientRect().width ? btn.getBoundingClientRect() : null;
   items = items.filter(Boolean);
-  box.innerHTML = `<div class="as-head"><span class="as-art">${head.artHtml || (head.art ? _coverImg(head.art) : ICON.note)}</span><span><b>${esc(head.title)}</b><small>${esc(head.sub)}</small></span></div>` +
+  box.innerHTML = `<div class="as-head"><span class="as-art">${head.artHtml || (head.art ? _coverImg(head.art) : ICON.note)}</span><span><b>${esc(head.title)}</b><small>${esc(head.sub)}</small></span></div>${head.body || ''}` +
     items.map((it, i) => `<button type="button" class="as-item${it.danger ? ' danger' : ''}" data-i="${i}">${ICON[it.icon]}<span>${esc(it.label)}</span></button>`).join('') +
-    '<button type="button" class="as-cancel" data-i="-1">Close</button>';
+    (head.foot || '') + '<button type="button" class="as-cancel" data-i="-1">Close</button>';
   el.onclick = ev => {
     ev.stopPropagation(); // pop-ups opened by an action would see this click as "outside" and close
     const b = ev.target.closest('[data-i]');
@@ -21706,6 +21668,8 @@ function openActionSheet(e, head, items) {
     closeActionSheet();
     items[b?.dataset.i]?.act();
   };
+  box.classList.toggle('td', !!head.label);
+  box.setAttribute('aria-label', head.label || 'Options');
   el.classList.add('open');
   box.style.left = box.style.top = '';
   box.scrollTop = 0;
@@ -21713,7 +21677,7 @@ function openActionSheet(e, head, items) {
     const w = box.offsetWidth, h = box.offsetHeight, right = r ? r.right : (innerWidth + w) / 2, below = r ? r.bottom + 4 : (innerHeight - h) / 2;
     box.style.left = Math.max(8, Math.min(innerWidth - w - 8, right - w)) + 'px';
     box.style.top = Math.max(8, below + h > innerHeight - 8 && r ? Math.min(r.top - h - 4, innerHeight - h - 8) : below) + 'px';
-    box.querySelector('.as-item').focus({ preventScroll: true });
+    box.querySelector('.as-item')?.focus({ preventScroll: true });
   }
 }
 function closeActionSheet() { document.getElementById('act-sheet').classList.remove('open'); }
@@ -21722,7 +21686,7 @@ document.addEventListener('keydown', e => {
   if (e.key === 'Escape') closeActionSheet();
   if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
     const b = [...document.querySelectorAll('#act-sheet .as-item')], i = b.indexOf(document.activeElement);
-    e.preventDefault(); b[(i + (e.key === 'ArrowDown' ? 1 : -1) + b.length) % b.length].focus();
+    e.preventDefault(); if (b.length) b[(i + (e.key === 'ArrowDown' ? 1 : -1) + b.length) % b.length].focus();
   }
 });
 
