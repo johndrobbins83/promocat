@@ -563,14 +563,6 @@ body {
   min-height: 0;
   overflow: hidden;
 }
-#people-panel-connect .ppl-search-bar,
-#people-panel-connect > #connect-search-results {
-  flex-shrink: 0;
-}
-#people-panel-connect > div[style*="display:flex;flex:1"] {
-  flex: 1;
-  min-height: 0;
-}
 /* Player tab: flex column so playlist fills remaining space */
 #panel-player.active {
   display: flex;
@@ -1060,20 +1052,6 @@ body.disco-mode .disco-ball-wrap { display: flex; }
 /* Stars on right side */
 .pl-stars { display: flex; gap: 1px; flex-shrink: 0; }
 
-/* Action button group — collapse on mobile, always show on desktop */
-.pl-actions { display: flex; gap: 4px; flex-shrink: 0; }
-.pl-act-expand-btn {
-  display: none; align-items: center; justify-content: center;
-  width: 28px; height: 32px; flex-shrink: 0;
-  background: none; border: 1px solid rgba(68,221,136,.2);
-  color: rgba(68,221,136,.6); cursor: pointer; border-radius: 3px;
-  font-size: 16px; line-height: 1; transition: transform .2s, color .15s, border-color .15s;
-}
-.pl-act-expand-btn.open { color: var(--cat-orange); border-color: var(--cat-orange); transform: scaleX(-1); }
-/* Mobile-only: show chevron, hide/collapse actions until expanded */
-html.is-mobile .pl-act-expand-btn { display: flex; }
-html.is-mobile .pl-actions { overflow: hidden; max-width: 0; opacity: 0; pointer-events: none; transition: max-width .25s ease, opacity .2s ease; }
-html.is-mobile .pl-actions.expanded { max-width: 240px; opacity: 1; pointer-events: auto; }
 .pl-act-btn {
   background: none; border: 1px solid rgba(68,221,136,.15);
   color: rgba(68,221,136,.5); cursor: pointer;
@@ -1084,15 +1062,6 @@ html.is-mobile .pl-actions.expanded { max-width: 240px; opacity: 1; pointer-even
   line-height: 1;
 }
 .pl-act-btn:hover { background: rgba(68,221,136,.15); border-color: var(--cat-orange); color: var(--cat-orange); }
-.pl-act-btn.pl-act-del:hover { background: rgba(255,50,50,.15); border-color: #ff4444; color: #ff4444; }
-.pl-act-btn.pl-promo-add:hover { background: rgba(68,221,136,.2); border-color: var(--lcd-green); color: var(--lcd-green); }
-.pl-act-btn.pl-act-dl {
-  font-family: 'Inter', sans-serif; font-size: 12px;
-  text-decoration: none; letter-spacing: .3px;
-  color: #44aaff; border-color: #0a1a2a;
-  width: auto; padding: 0 9px;
-}
-.pl-act-btn.pl-act-dl:hover { background: rgba(68,170,255,.15); border-color: #44aaff; color: #88ccff; }
 
 /* Info panel — full width row below the track */
 .pl-info-panel {
@@ -1757,25 +1726,7 @@ select.finput { cursor: pointer; }
 @media (max-width: 599px) {
   .track-picker { max-height: 180px; }
   .contact-list { max-height: 140px; }
-  #saved-promo-list { max-height: 120px; }
   .promo-body { padding-bottom: 80px; }
-  #people-panel-connect { padding-bottom: 0; }
-  /* Mobile: stack left/right columns vertically */
-  #people-panel-connect > div[style*="display:flex"] {
-    flex-direction: column;
-    overflow-y: auto;
-    flex: 1;
-  }
-  #people-panel-connect > div[style*="display:flex"] > div[style*="width:40%"] {
-    width: 100% !important;
-    border-right: none !important;
-    border-bottom: 1px solid var(--border-lo);
-    overflow-y: visible;
-    flex-shrink: 0;
-  }
-  #people-panel-connect > div[style*="display:flex"] > div[style*="flex:1"] {
-    min-height: 340px;
-  }
 }
 .track-picker { max-height: 260px; overflow-y: auto; margin-bottom: 8px; border: 1px solid var(--border-lo); background: var(--pl-list-bg); }
 .track-picker::-webkit-scrollbar { width: 6px; }
@@ -2436,13 +2387,7 @@ body.rave-mode .lcd-art img {
 }
 
 /* Connections: hide chat column on mobile — use msg icon instead */
-@media (max-width: 899px) {
-  .connections-chat-col { display: none !important; }
-  #people-panel-connect > div[style*="display:flex"] > div:first-child {
-    width: 100% !important;
-    border-right: none !important;
-  }
-}
+@media (max-width: 899px) { .connections-chat-col { display: none !important; } }
 
 .settings-section {
   margin-bottom: 12px;
@@ -3176,8 +3121,6 @@ html.is-mobile .roster-card-btn { padding: 5px 8px; font-size: 12px; min-height:
   font-family: 'Inter', sans-serif; font-size: 12px;
   color: var(--text-muted); padding: 20px 12px; text-align: center; line-height: 2.2;
 }
-.pl-act-btn.pl-drop-btn { color: #88ddff; }
-.pl-act-btn.pl-drop-btn:hover { color: #ffffff; background: rgba(68,170,255,.15); }
 
 /* ── NOTIF PANEL TABS ── */
 .notif-panel {
@@ -4153,40 +4096,6 @@ body.ska-mode .promocat-text {
 }
 
 /* ── UNIFIED PEOPLE PANEL ── */
-.ppl-search-bar {
-  display: flex; gap: 8px; align-items: center;
-  padding: 10px 12px; border-bottom: 1px solid var(--border-lo);
-  background: rgba(0,0,0,.15); flex-shrink: 0;
-}
-.ppl-search-bar .finput { flex: 1; font-size: 14px; }
-.ppl-send-btn {
-  font-family: 'Inter', sans-serif; font-size: 12px; font-weight: 700;
-  padding: 9px 12px; background: rgba(68,221,136,.1);
-  border: 1px solid var(--border-lo); color: var(--lcd-green);
-  cursor: pointer; white-space: nowrap; flex-shrink: 0;
-  transition: background .15s;
-}
-.ppl-send-btn:hover { background: rgba(68,221,136,.2); }
-.ppl-section {
-  border-bottom: 1px solid var(--border-lo);
-}
-.ppl-section-hdr {
-  display: flex; align-items: center; justify-content: space-between;
-  padding: 8px 12px; background: rgba(0,0,0,.2);
-  font-family: 'Inter', sans-serif; font-size: 12px; font-weight: 700;
-  color: var(--cat-orange); text-transform: uppercase; letter-spacing: .5px;
-  cursor: default;
-}
-.ppl-refresh, .ppl-add-contact-btn {
-  background: none; border: 1px solid var(--border-lo);
-  color: var(--text-muted); font-family: 'Inter', sans-serif;
-  font-size: 12px; padding: 4px 9px; cursor: pointer;
-  transition: color .1s, border-color .1s;
-}
-.ppl-refresh:hover, .ppl-add-contact-btn:hover {
-  color: var(--lcd-green); border-color: var(--lcd-green);
-}
-
 /* ── PEOPLE TAB SUB-TABS ── */
 .people-subtabs {
   display: flex; flex-shrink: 0;
@@ -4551,9 +4460,6 @@ body { background: var(--s-base) !important; overflow: hidden !important; height
 .pl-c { font: 400 13px/1 var(--s-font); color: var(--s-dim); font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .pl-c.r { text-align: right; }
 .pl-right { background: none !important; border: 0 !important; padding-right: 8px !important; }
-.pl-act-btn, .pl-act-expand-btn { border: 0 !important; border-radius: 50% !important; background: none !important; color: var(--s-dim) !important; }
-.pl-act-btn:hover, .pl-act-expand-btn:hover { background: var(--s-3) !important; color: var(--s-text) !important; }
-.pl-act-expand-btn.open { transform: none !important; color: var(--s-acc) !important; }
 .pl-info-panel { flex-basis: 100%; background: rgba(0,0,0,.22) !important; border: 0 !important; border-radius: 0 0 7px 7px; }
 .pl-empty, .inbox-empty { font: 400 15px/1.6 var(--s-font) !important; color: var(--s-dim) !important; text-transform: none; letter-spacing: 0 !important; text-shadow: none !important; padding: 48px 20px !important; }
 .inbox-item, .inbox-item:nth-child(odd), .inbox-item:nth-child(even) { background: none !important; border: 0 !important; border-radius: 7px; padding: 10px 12px !important; }
@@ -4601,13 +4507,9 @@ body { background: var(--s-base) !important; overflow: hidden !important; height
 /* ── row actions: hover overlay with a mouse, ⋯ button on touch ── */
 #app-side [hidden], .lib-head [hidden] { display: none !important; }
 .pl-item { position: relative; }
-.pl-act-expand-btn { font: 700 18px/1 var(--s-font) !important; }
-.pl-item:has(.pl-actions.expanded) .pl-c { display: none !important; }
 @media (hover: hover) and (min-width: 900px) {
   .pl-right { position: absolute !important; top: 0; right: 0; height: 56px; padding: 0 8px 0 40px !important; display: flex; align-items: center; border-radius: 7px; background: linear-gradient(90deg, transparent, var(--s-2) 34px) !important; opacity: 0; pointer-events: none; }
   .pl-item:hover .pl-right, .pl-item:focus-within .pl-right { opacity: 1; pointer-events: auto; }
-  .pl-act-expand-btn { display: none !important; }
-  .pl-actions { display: flex !important; }
   .pl-left { padding-right: 12px !important; }
 }
 
@@ -4685,6 +4587,123 @@ body { background: var(--s-base) !important; overflow: hidden !important; height
   .pg-grid { grid-template-columns: repeat(2, 1fr); } .pg-hero { gap: 14px; padding: 60px 16px 16px; } .pg-hero .pg-pic { width: 92px; }
   .pg-row { flex-wrap: wrap; } .pg-row > span { flex-basis: calc(100% - 50px); } .pg-row > .pg-btn.main:not(:only-of-type) { margin-left: 50px; }
 }
+
+/* ── options menu ── */
+#act-sheet { display: none; position: fixed; inset: 0; z-index: 100001; background: rgba(0,0,0,.6); font-family: var(--s-font); }
+#act-sheet.open { display: block; }
+.as-box { position: absolute; left: 0; right: 0; bottom: 0; max-height: 86dvh; overflow-y: auto; padding: 8px 8px calc(10px + env(safe-area-inset-bottom, 0px)); border-radius: 16px 16px 0 0; background: #222526; color: var(--s-text); }
+.as-head { display: flex; align-items: center; gap: 12px; margin-bottom: 4px; padding: 10px 12px 12px; border-bottom: 1px solid #373d3a; }
+.as-head > span:last-child { min-width: 0; }
+.as-head b, .as-head small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.as-head b { font-size: 15px; } .as-head small { margin-top: 2px; font-size: 13px; color: var(--s-dim); }
+.as-art { display: grid; place-items: center; flex: none; width: 44px; height: 44px; overflow: hidden; border-radius: 6px; background: var(--s-3); color: var(--s-dim); }
+.as-art > img { width: 100%; height: 100%; object-fit: cover; } .as-art > svg { width: 20px; fill: currentColor; } .as-art:has(.ppl-av) { border-radius: 50%; background: none; }
+.as-item { display: flex; align-items: center; gap: 16px; width: 100%; min-height: 50px; padding: 8px 14px; border: 0; border-radius: 8px; background: none; color: var(--s-text); font: 500 15px/1.3 var(--s-font); text-align: left; cursor: pointer; }
+.as-item:hover, .as-item:focus-visible { background: rgba(255,255,255,.08); outline: none; }
+.as-item svg { flex: none; width: 21px; height: 21px; fill: currentColor; opacity: .75; } .as-item span { min-width: 0; overflow-wrap: anywhere; }
+.as-item.danger { margin-top: 13px; color: #ff8585; } .as-item.danger::before { content: ''; position: absolute; left: 8px; right: 8px; margin-top: -63px; border-top: 1px solid #373d3a; }
+.as-cancel { width: 100%; min-height: 48px; margin-top: 6px; border: 0; border-radius: 99px; background: rgba(255,255,255,.08); color: var(--s-text); font: 600 15px/1 var(--s-font); cursor: pointer; }
+@media (min-width: 900px) {
+  #act-sheet { background: none; } .as-cancel { display: none; } .as-item { min-height: 40px; font-size: 14px; gap: 13px; } .as-item svg { width: 18px; height: 18px; }
+  .as-box { right: auto; bottom: auto; width: 270px; padding: 6px; border-radius: 10px; box-shadow: 0 12px 36px rgba(0,0,0,.6); }
+  .as-item.danger::before { margin-top: -53px; }
+}
+
+/* ── shared bits for the pages below ── */
+#app-main .tab-panel [hidden] { display: none !important; }
+:is(#panel-playlists, #panel-connections) :is(h2, h3, h4) { margin: 0; color: var(--s-text); font-family: var(--s-font); text-shadow: none; }
+:is(#panel-playlists, #panel-connections) h3 { font-size: 17px; font-weight: 700; }
+:is(#panel-playlists, #panel-connections) label { font: 600 13px/1.3 var(--s-font); color: var(--s-dim); }
+:is(#panel-playlists, #panel-connections) label > .finput { display: block; width: 100%; margin-top: 6px; box-sizing: border-box; font: 400 16px/1.4 var(--s-font) !important; }
+.row-btn { display: grid; place-items: center; flex: none; width: 40px; height: 40px; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--s-dim); cursor: pointer; }
+.row-btn:hover { background: var(--s-3); color: var(--s-text); } .row-btn svg { width: 20px; height: 20px; fill: currentColor; }
+.mosaic { display: grid; grid-template-columns: 1fr 1fr; width: 100%; height: 100%; } .mosaic img { width: 100%; height: 100%; min-height: 0; object-fit: cover; display: block; }
+.side-badge:not(.side-item *) { display: inline-block; margin-left: 4px; padding: 2px 7px; border-radius: 10px; background: var(--s-acc); color: #0a0c0b; font: 700 11px/1.3 var(--s-font); }
+.pk-row { display: flex; align-items: center; gap: 12px; min-height: 58px; padding: 6px 8px; border-radius: 8px; box-sizing: border-box; color: var(--s-text); font-family: var(--s-font); }
+.pk-row .pl-thumb { flex: none; } .pk-text { flex: 1; min-width: 0; } .pk-text b, .pk-text small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pk-text b { font: 500 15px/1.35 var(--s-font); color: var(--s-text); } .pk-text small { font: 400 13px/1.4 var(--s-font); color: var(--s-dim); }
+.pk-row.tap, .pk-hit { cursor: pointer; } .pk-row:hover { background: var(--s-2); } .pk-hit { display: flex; align-items: center; gap: 12px; flex: 1; min-width: 0; }
+.pk-row input[type=checkbox] { flex: none; width: 20px; height: 20px; margin: 0; accent-color: var(--s-acc); cursor: pointer; }
+
+/* ── promos: same rows as every other track list ── */
+.promo-row .pl-thumb { align-self: start; margin-top: 2px; } .promo-row .pl-info { padding: 1px 0; }
+.pl-from, .pl-note { font: 400 13px/1.45 var(--s-font); color: var(--s-dim); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pl-note { color: var(--s-text); opacity: .85; } .stars { color: #ffc14d; letter-spacing: 1px; }
+.promo-row.unlistened .pl-title { font-weight: 700 !important; } .new-dot { display: inline-block; width: 8px; height: 8px; margin-right: 8px; border-radius: 50%; background: var(--s-acc); vertical-align: 1px; }
+.pl-right .row-btn.add { display: none; }
+@media (hover: hover) and (min-width: 900px) { .pl-right .row-btn.add { display: grid; } }
+button.lib-cover { position: relative; padding: 0; border: 0; overflow: hidden; } button.lib-cover:not(:disabled) { cursor: pointer; }
+.cov-edit { position: absolute; left: 0; right: 0; bottom: 0; display: flex; align-items: center; justify-content: center; gap: 6px; padding: 6px 4px; background: rgba(0,0,0,.68); color: #fff; font: 600 12px/1.2 var(--s-font); }
+.cov-edit svg { flex: none; width: 15px !important; height: 15px !important; fill: currentColor; }
+@container lib (max-width: 520px) { .lib-head.is-pl .lib-ic:not(#lib-more) { display: none; } .lib-cover .cov-edit { font-size: 0; gap: 0; padding: 4px; } }
+
+/* ── playlists ── */
+#app-main .tab-panel { scrollbar-width: thin; scrollbar-color: var(--s-3) transparent; }
+#panel-playlists .plt { padding-bottom: 32px; }
+#pl-tab-count { font-size: 14px; color: var(--s-dim); }
+.plt-empty { padding: 48px 20px; } .plt-empty h3 { font-size: 20px; } .plt-empty p { margin: 8px 0 18px; max-width: 46ch; font-size: 15px; line-height: 1.5; color: var(--s-dim); }
+.plc-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(168px, 1fr)); gap: 4px; padding: 0 10px; }
+.plc { min-width: 0; padding: 10px; border-radius: 10px; } .plc:hover { background: var(--s-2); }
+.plc-pic { position: relative; } .plc-art { display: grid; place-items: center; width: 100%; aspect-ratio: 1; padding: 0; overflow: hidden; border: 0; border-radius: 8px; background: var(--s-3); color: var(--s-dim); cursor: pointer; }
+.plc-art > img { width: 100%; height: 100%; object-fit: cover; } .plc-art > svg { width: 34%; fill: currentColor; }
+.plc-play, .plc-cam { position: absolute; right: 8px; display: grid; place-items: center; border: 0; border-radius: 50%; cursor: pointer; } .plc-play svg, .plc-cam svg { fill: currentColor; }
+.plc-play { bottom: 8px; width: 44px; height: 44px; background: var(--s-acc); color: #0a0c0b; box-shadow: 0 4px 14px rgba(0,0,0,.45); } .plc-play svg { width: 22px; }
+.plc-cam { top: 8px; width: 34px; height: 34px; background: rgba(0,0,0,.6); color: #fff; } .plc-cam svg { width: 17px; }
+.plc-foot { display: flex; align-items: center; margin-top: 8px; } .plc-foot .row-btn { margin-right: -8px; }
+.plc-text { flex: 1; min-width: 0; padding: 0; border: 0; background: none; color: var(--s-text); font-family: var(--s-font); text-align: left; cursor: pointer; }
+.plc-text b, .plc-text small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .plc-text b { font-size: 15px; } .plc-text small { margin-top: 3px; font-size: 13px; color: var(--s-dim); }
+@media (hover: hover) and (min-width: 900px) { .plc-play, .plc-cam { opacity: 0; } .plc:hover :is(.plc-play, .plc-cam), .plc:focus-within :is(.plc-play, .plc-cam) { opacity: 1; } }
+@media (max-width: 599px) { .plc-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0; padding: 0 8px; } .plc { padding: 8px; } }
+
+#pl-tab-edit { max-width: 720px; padding: 0 20px; }
+.ple-bar { position: sticky; top: 0; z-index: 3; display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0 -20px; padding: 12px 20px; background: var(--s-1); } .ple-bar h2 { font-size: 17px; font-weight: 700; }
+.ple-top { display: flex; gap: 20px; padding: 8px 0 4px; } .ple-fields { flex: 1; min-width: 0; display: grid; gap: 12px; align-content: start; }
+.ple-cover { position: relative; display: grid; place-items: center; flex: none; width: 176px; height: 176px; padding: 0; overflow: hidden; border: 0; border-radius: 10px; background: var(--s-3); color: var(--s-dim); cursor: pointer; }
+.ple-cover > img { width: 100%; height: 100%; object-fit: cover; } .ple-cover > svg { width: 34%; fill: currentColor; }
+.ple-sec { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 26px 0 8px; } .ple-sec small { font-size: 13px; color: var(--s-dim); }
+#pl-tab-picker, #pl-tab-add { margin: 0 -8px; } #pl-tab-search { width: 100%; margin-bottom: 8px; box-sizing: border-box; font: 400 16px/1.4 var(--s-font) !important; }
+.pl-sort-item { border: 0 !important; background: none; margin: 0 !important; } .pl-sort-item:hover { background: var(--s-2); }
+.pl-sort-handle { flex: none; width: 34px; padding: 12px 0 !important; text-align: center; color: var(--s-dim) !important; font-size: 20px; cursor: grab; touch-action: none; }
+@media (max-width: 599px) { #pl-tab-edit { padding: 0 16px; } .ple-top { flex-direction: column; align-items: center; } .ple-fields { width: 100%; } .ple-cover { width: 160px; height: 160px; } }
+
+/* ── people & send a promo ── */
+#panel-connections .people-subtabs { gap: 4px; padding: 4px 12px 0; border-bottom: 1px solid var(--s-line); background: var(--s-1); overflow: visible; }
+#panel-connections .people-subtab { flex: none; min-height: 46px; padding: 12px 10px; border-bottom-width: 2px; margin-bottom: -1px; color: var(--s-dim); font: 600 15px/1.2 var(--s-font); }
+#panel-connections .people-subtab.active { border-color: var(--s-acc); color: var(--s-text); }
+#people-panel-connect { flex-direction: row; }
+.ppl-list { flex: 0 0 min(440px, 54%); min-width: 0; overflow-y: auto; padding: 14px 20px 40px; box-sizing: border-box; scrollbar-width: thin; scrollbar-color: var(--s-3) transparent; }
+.ppl-find { width: 100%; box-sizing: border-box; font: 400 16px/1.4 var(--s-font) !important; }
+.ppl-list section { margin-top: 24px; } .ppl-list h3 { margin-bottom: 4px; } .ppl-list h3 small { font-size: 14px; font-weight: 500; color: var(--s-dim); }
+.ppl-req { padding: 14px 14px 6px; border-radius: 10px; background: var(--s-2); }
+.ppl-row { display: flex; align-items: center; gap: 8px; min-height: 62px; border-radius: 8px; }
+.ppl-who { display: flex; align-items: center; gap: 12px; flex: 1; min-width: 0; padding: 6px 0; border: 0; background: none; color: var(--s-text); font-family: var(--s-font); text-align: left; cursor: pointer; }
+.ppl-who > span:last-child { min-width: 0; } .ppl-who b, .ppl-who small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .ppl-who b { font-size: 15px; font-weight: 600; } .ppl-who:hover b { text-decoration: underline; } .ppl-who small { margin-top: 2px; font-size: 13px; color: var(--s-dim); }
+.ppl-req .ppl-who small { white-space: normal; overflow-wrap: anywhere; }
+.ppl-acts { display: flex; align-items: center; gap: 2px; flex: none; } .ppl-acts .pg-btn + .pg-btn { margin-left: 6px; } .ppl-state { color: var(--s-acc); font: 600 13px/1 var(--s-font); }
+.ppl-av { position: relative; display: grid; place-items: center; flex: none; width: 44px; height: 44px; border-radius: 50%; background: var(--s-3); color: var(--s-text); font: 700 17px/1 var(--s-font); } .ppl-av img { width: 100%; height: 100%; object-fit: cover; border-radius: 50%; }
+.pk-hit .ppl-av { width: 40px; height: 40px; }
+.connections-chat-col { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; border-left: 1px solid var(--s-line); overflow: hidden; } .connections-chat-col .chat-sidebar { flex: 1 1 190px; width: auto; border: 0; } .connections-chat-col .chat-main { flex: 2 1 300px; box-shadow: 0 0 0 1px var(--s-line); } .chat-sidebar h3 { padding: 18px 14px 10px; }
+#chat-main .chat-no-selection { font: 400 14px/1.5 var(--s-font); color: var(--s-dim); text-transform: none; letter-spacing: 0; padding: 20px; max-width: 34ch; margin: auto; text-align: center; }
+@media (max-width: 899px) { .ppl-list { flex: 1; padding: 12px 16px 48px; } }
+@media (max-width: 400px) { .ppl-req .ppl-row, #ppl-sent-section .ppl-row { flex-wrap: wrap; padding-bottom: 10px; } .ppl-req .ppl-who, #ppl-sent-section .ppl-who { flex-basis: 100%; } :is(.ppl-req, #ppl-sent-section) .ppl-acts { margin-left: 56px; } }
+
+#people-panel-promo { flex: 1; min-height: 0; overflow-y: auto; padding: 4px 20px 48px; scrollbar-width: thin; scrollbar-color: var(--s-3) transparent; }
+.step { max-width: 760px; padding: 22px 0; } .step + .step { border-top: 1px solid var(--s-line); }
+.step > h3 { display: flex; align-items: center; gap: 12px; margin-bottom: 14px !important; } .step > h3 i { display: grid; place-items: center; flex: none; width: 28px; height: 28px; border-radius: 50%; background: var(--s-acc); color: #0a0c0b; font: 700 14px/1 var(--s-font); }
+.pr-cards { display: flex; gap: 12px; margin: 0 -20px; padding: 2px 20px 10px; overflow-x: auto; max-height: none !important; scrollbar-width: thin; scrollbar-color: var(--s-3) transparent; }
+.pr-card { flex: none; width: 116px; padding: 0; border: 0; background: none; color: var(--s-text); font-family: var(--s-font); text-align: left; cursor: pointer; } .pr-card b, .pr-card small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .pr-card b { margin-top: 8px; font-size: 14px; } .pr-card small { margin-top: 2px; font-size: 12px; color: var(--s-dim); }
+.pr-art { position: relative; display: grid; place-items: center; width: 116px; height: 116px; overflow: hidden; border-radius: 8px; background: var(--s-3); color: var(--s-dim); } .pr-art > img { width: 100%; height: 100%; object-fit: cover; } .pr-art > svg { width: 34%; fill: currentColor; }
+.pr-card.new .pr-art { border: 2px dashed #56605b; background: none; box-sizing: border-box; color: var(--s-text); } .pr-card.on .pr-art::after { content: ''; position: absolute; inset: 0; border: 3px solid var(--s-acc); border-radius: 8px; } .pr-card.on b { color: var(--s-acc); }
+.pr-art i { position: absolute; top: 8px; right: 8px; display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--s-acc); color: #0a0c0b; } .pr-art i svg { width: 16px; fill: currentColor; }
+.pr-chosen { display: flex; align-items: center; gap: 8px; margin-top: 8px; font-size: 14px; font-weight: 600; } .pr-chosen > span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pr-build { margin-top: 10px; padding: 16px; border-radius: 10px; background: var(--s-2); } .pr-build h4 { margin-bottom: 12px !important; font-size: 15px; } #promo-name-status { min-height: 18px; margin-top: 4px; font-size: 13px; }
+.pr-bar { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; font-size: 14px; color: var(--s-dim); } .pr-bar > span { flex: 1; } .pr-bar.end { justify-content: flex-end; margin: 14px 0 0; }
+.pk-list { max-height: 300px; overflow-y: auto; margin: 0 -8px; scrollbar-width: thin; scrollbar-color: var(--s-3) transparent; } .pr-build .pk-row:hover { background: var(--s-3); } #people-panel-promo .contact-list { border: 0; background: none; }
+.pr-more { margin-top: 12px; } .pr-more summary { padding: 8px 0; color: var(--s-text); font: 600 14px/1.3 var(--s-font); cursor: pointer; } .pr-more label { display: block; margin: 8px 0 12px; } .pr-more .pg-hint { margin: 0 0 12px; } .pr-more textarea { resize: vertical; }
+.pr-mail { display: flex; gap: 8px; margin-top: 4px; } .pr-mail input { flex: 1; min-width: 0; font: 400 16px/1.4 var(--s-font) !important; }
+.pr-ready { margin: 0 0 16px; font-size: 15px; line-height: 1.5; } .pr-send { display: flex; align-items: center; gap: 16px; margin-bottom: 12px; font-size: 13px; line-height: 1.45; color: var(--s-dim); } .pr-send .pg-btn { flex: none; min-width: 170px; padding: 12px 18px; font-size: 14px; }
+.pr-link { margin: 0 0 14px; padding: 10px 12px; border-radius: 8px; background: var(--s-2); color: var(--s-acc); font-size: 13px; overflow-wrap: anywhere; cursor: pointer; }
+@media (max-width: 599px) { #people-panel-promo { padding: 0 16px 48px; } .pr-cards { margin: 0 -16px; padding: 2px 16px 10px; } .pr-send { flex-direction: column; align-items: stretch; gap: 6px; margin-bottom: 16px; } .pr-send span { text-align: center; } .pr-mail { flex-wrap: wrap; } .pr-mail input { flex-basis: 100%; } .pr-mail .pg-btn { flex: 1; padding: 11px; } }
 
 /* ── player bar ── */
 #player-bar { display: flex; align-items: center; background: var(--s-base); flex: none; position: relative; z-index: 20; }
@@ -4876,7 +4895,7 @@ body { background: var(--s-base) !important; overflow: hidden !important; height
     <linearGradient id="g-ear-outer" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#34373c"/><stop offset="1" stop-color="#5e636a"/></linearGradient>
     <linearGradient id="g-ear-inner" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b9737d"/><stop offset=".7" stop-color="#d9a2a8"/><stop offset="1" stop-color="#e9c3c3"/></linearGradient>
     <radialGradient id="g-iris" cx="50%" cy="50%" r="50%">
-      <stop offset="0" stop-color="#f3d35a"/><stop offset=".45" stop-color="#c9ad35"/><stop offset=".8" stop-color="#7f8f2b"/><stop offset="1" stop-color="#4d5e1c"/>
+      <stop offset="0" stop-color="#ffe680"/><stop offset=".55" stop-color="#ecd04c"/><stop offset=".85" stop-color="#a9b83f"/><stop offset="1" stop-color="#6c8028"/>
     </radialGradient>
     <linearGradient id="g-lid" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5e636a"/><stop offset=".85" stop-color="#34373c"/><stop offset="1" stop-color="#16171a"/></linearGradient>
     <linearGradient id="g-lid-b" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#5e636a"/><stop offset=".85" stop-color="#34373c"/><stop offset="1" stop-color="#16171a"/></linearGradient>
@@ -4950,50 +4969,46 @@ body { background: var(--s-base) !important; overflow: hidden !important; height
     <circle cx="101" cy="119" r=".7"/><circle cx="104" cy="123" r=".7"/><circle cx="99" cy="124" r=".7"/><circle cx="106" cy="118" r=".6"/>
     <circle cx="139" cy="119" r=".7"/><circle cx="136" cy="123" r=".7"/><circle cx="141" cy="124" r=".7"/><circle cx="134" cy="118" r=".6"/>
   </g>
-      <g id="eye-l" transform="rotate(-8 93 89)">
-    <clipPath id="clip-eye-l"><path d="M77,90 C82,79 102,77 109,86 C105,97 85,100 77,90 Z"/></clipPath>
-    <path id="eye-l-outer" d="M77,90 C82,79 102,77 109,86 C105,97 85,100 77,90 Z" fill="#1b1d12"/>
+      <g id="eye-l">
+    <clipPath id="clip-eye-l"><path d="M77.0,90 C77.0,80 85.0,74 94.0,74 C103.0,74 108.5,81 108.5,91 C108.0,99 101.0,103 93.0,103 C84.0,103 77.5,98 77.0,90 Z"/></clipPath>
+    <path id="eye-l-outer" d="M77.0,90 C77.0,80 85.0,74 94.0,74 C103.0,74 108.5,81 108.5,91 C108.0,99 101.0,103 93.0,103 C84.0,103 77.5,98 77.0,90 Z" fill="#1b1d12"/>
     <g clip-path="url(#clip-eye-l)">
       <g id="eye-l-look">
-        <circle cx="93" cy="89" r="15" fill="url(#g-iris)"/>
-        <path d="M93,76v5M99,78l-2,4M87,78l2,4M99,100l-2,-4M87,100l2,-4M93,102v-5" stroke="#6d6a1c" stroke-width=".8" stroke-opacity=".6"/>
-        <circle cx="93" cy="89" r="15" fill="none" stroke="#2c3a12" stroke-width="2.2" stroke-opacity=".8"/>
-        <ellipse id="eye-l-pupil" cx="93" cy="89" rx="3" ry="11" fill="#070807"/>
+        <circle cx="93" cy="89" r="16.5" fill="url(#g-iris)"/>
+        <circle cx="93" cy="89" r="16" fill="none" stroke="#2c3a12" stroke-width="2" stroke-opacity=".6"/>
+        <ellipse id="eye-l-pupil" cx="93" cy="89" rx="9.6" ry="11.6" fill="#070807"/>
       </g>
-      <g id="shine-l" opacity=".9">
-        <ellipse cx="88" cy="84" rx="3.2" ry="2.2" fill="#fff"/>
-        <circle cx="97" cy="93" r="1.1" fill="#fff" opacity=".6"/>
+      <g id="shine-l" opacity=".95">
+        <ellipse cx="88.4" cy="83.4" rx="4.1" ry="4.5" fill="#fff"/>
+        <circle cx="98" cy="94.2" r="2.1" fill="#fff" opacity=".85"/>
       </g>
-      <!-- top shadow cast by the lid -->
-      <ellipse cx="93" cy="77" rx="18" ry="7" fill="#000" opacity=".28"/>
-      <rect id="eyelid-l" class="cat-lid cat-lid-top" x="75" y="76" width="36" height="14" fill="url(#g-lid)"/>
-      <rect id="eyelid-bl" class="cat-lid cat-lid-bottom" x="75" y="89" width="36" height="13" fill="url(#g-lid-b)"/>
+      <ellipse cx="93" cy="73" rx="18" ry="6" fill="#000" opacity=".22"/>
+      <rect id="eyelid-l" class="cat-lid cat-lid-top" x="75" y="72" width="36" height="30" fill="url(#g-lid)"/>
+      <rect id="eyelid-bl" class="cat-lid cat-lid-bottom" x="75" y="91" width="36" height="14" fill="url(#g-lid-b)"/>
     </g>
-    <path d="M77,90 C82,79 102,77 109,86 C105,97 85,100 77,90 Z" fill="none" stroke="#16171a" stroke-width="1.9"/>
-    <!-- tabby 'mascara' line off the outer corner -->
-    <path d="M77,90 q-6,1 -11,6" stroke="#2a2c30" stroke-width="1.6" fill="none" stroke-linecap="round" opacity=".85"/>
-  </g><g id="eye-r" transform="rotate(8 147 89)">
-    <clipPath id="clip-eye-r"><path d="M131,90 C136,79 156,77 163,86 C159,97 139,100 131,90 Z" transform="matrix(-1 0 0 1 294 0)"/></clipPath>
-    <path id="eye-r-outer" d="M131,90 C136,79 156,77 163,86 C159,97 139,100 131,90 Z" transform="matrix(-1 0 0 1 294 0)" fill="#1b1d12"/>
+    <path d="M77.0,90 C77.0,80 85.0,74 94.0,74 C103.0,74 108.5,81 108.5,91 C108.0,99 101.0,103 93.0,103 C84.0,103 77.5,98 77.0,90 Z" fill="none" stroke="#16171a" stroke-width="1.7"/>
+    <!-- closed: fur with a soft curved lash line -->
+    <g id="shut-l" opacity="0"><path d="M77.0,90 C77.0,80 85.0,74 94.0,74 C103.0,74 108.5,81 108.5,91 C108.0,99 101.0,103 93.0,103 C84.0,103 77.5,98 77.0,90 Z" fill="#70757c" stroke="#70757c" stroke-width="2.6"/><path d="M80,90 Q93,102 106,90" fill="none" stroke="#16171a" stroke-width="2.6" stroke-linecap="round"/></g>
+  </g><g id="eye-r">
+    <clipPath id="clip-eye-r"><path d="M163.0,90 C163.0,80 155.0,74 146.0,74 C137.0,74 131.5,81 131.5,91 C132.0,99 139.0,103 147.0,103 C156.0,103 162.5,98 163.0,90 Z"/></clipPath>
+    <path id="eye-r-outer" d="M163.0,90 C163.0,80 155.0,74 146.0,74 C137.0,74 131.5,81 131.5,91 C132.0,99 139.0,103 147.0,103 C156.0,103 162.5,98 163.0,90 Z" fill="#1b1d12"/>
     <g clip-path="url(#clip-eye-r)">
       <g id="eye-r-look">
-        <circle cx="147" cy="89" r="15" fill="url(#g-iris)"/>
-        <path d="M147,76v5M153,78l-2,4M141,78l2,4M153,100l-2,-4M141,100l2,-4M147,102v-5" stroke="#6d6a1c" stroke-width=".8" stroke-opacity=".6"/>
-        <circle cx="147" cy="89" r="15" fill="none" stroke="#2c3a12" stroke-width="2.2" stroke-opacity=".8"/>
-        <ellipse id="eye-r-pupil" cx="147" cy="89" rx="3" ry="11" fill="#070807"/>
+        <circle cx="147" cy="89" r="16.5" fill="url(#g-iris)"/>
+        <circle cx="147" cy="89" r="16" fill="none" stroke="#2c3a12" stroke-width="2" stroke-opacity=".6"/>
+        <ellipse id="eye-r-pupil" cx="147" cy="89" rx="9.6" ry="11.6" fill="#070807"/>
       </g>
-      <g id="shine-r" opacity=".9">
-        <ellipse cx="142" cy="84" rx="3.2" ry="2.2" fill="#fff"/>
-        <circle cx="151" cy="93" r="1.1" fill="#fff" opacity=".6"/>
+      <g id="shine-r" opacity=".95">
+        <ellipse cx="142.4" cy="83.4" rx="4.1" ry="4.5" fill="#fff"/>
+        <circle cx="152" cy="94.2" r="2.1" fill="#fff" opacity=".85"/>
       </g>
-      <!-- top shadow cast by the lid -->
-      <ellipse cx="147" cy="77" rx="18" ry="7" fill="#000" opacity=".28"/>
-      <rect id="eyelid-r" class="cat-lid cat-lid-top" x="129" y="76" width="36" height="14" fill="url(#g-lid)"/>
-      <rect id="eyelid-br" class="cat-lid cat-lid-bottom" x="129" y="89" width="36" height="13" fill="url(#g-lid-b)"/>
+      <ellipse cx="147" cy="73" rx="18" ry="6" fill="#000" opacity=".22"/>
+      <rect id="eyelid-r" class="cat-lid cat-lid-top" x="129" y="72" width="36" height="30" fill="url(#g-lid)"/>
+      <rect id="eyelid-br" class="cat-lid cat-lid-bottom" x="129" y="91" width="36" height="14" fill="url(#g-lid-b)"/>
     </g>
-    <path d="M131,90 C136,79 156,77 163,86 C159,97 139,100 131,90 Z" transform="matrix(-1 0 0 1 294 0)" fill="none" stroke="#16171a" stroke-width="1.9"/>
-    <!-- tabby 'mascara' line off the outer corner -->
-    <path d="M163,90 q6,1 11,6" stroke="#2a2c30" stroke-width="1.6" fill="none" stroke-linecap="round" opacity=".85"/>
+    <path d="M163.0,90 C163.0,80 155.0,74 146.0,74 C137.0,74 131.5,81 131.5,91 C132.0,99 139.0,103 147.0,103 C156.0,103 162.5,98 163.0,90 Z" fill="none" stroke="#16171a" stroke-width="1.7"/>
+    <!-- closed: fur with a soft curved lash line -->
+    <g id="shut-r" opacity="0"><path d="M163.0,90 C163.0,80 155.0,74 146.0,74 C137.0,74 131.5,81 131.5,91 C132.0,99 139.0,103 147.0,103 C156.0,103 162.5,98 163.0,90 Z" fill="#70757c" stroke="#70757c" stroke-width="2.6"/><path d="M134,90 Q147,102 160,90" fill="none" stroke="#16171a" stroke-width="2.6" stroke-linecap="round"/></g>
   </g>
       
   <path d="M112.5,108.5 C112.5,106 127.5,106 127.5,108.5 C127.5,111 122,115 120,116 C118,115 112.5,111 112.5,108.5Z" fill="url(#g-nose)" stroke="#8f555c" stroke-width=".7"/>
@@ -6219,268 +6234,118 @@ body { background: var(--s-base) !important; overflow: hidden !important; height
     <!-- ════════ PROMO PANEL ════════ -->
     <!-- ════════ PEOPLE PANEL ════════ -->
     <div class="tab-panel" id="panel-playlists">
-      <div class="promo-body">
-
-        <!-- Header actions -->
-        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:4px;">
-          <div style="font-family:Inter,sans-serif;font-size:11px;color:var(--text-muted);letter-spacing:.5px;">YOUR SAVED PLAYLISTS</div>
-          <button class="promo-btn primary" onclick="plTabNewPlaylist()" style="padding:6px 10px;font-size:12px;">+ NEW</button>
+      <div class="plt">
+        <div class="pg-sec" id="pl-tab-head"><span id="pl-tab-count"></span><button type="button" class="pg-btn main" onclick="plTabNewPlaylist()">New playlist</button></div>
+        <div id="pl-tab-empty" class="plt-empty" style="display:none">
+          <h3>No playlists yet</h3>
+          <p>Group your tracks to play them together, share them with a link or send them as a promo.</p>
+          <button type="button" class="pg-btn main" onclick="plTabNewPlaylist()">Create your first playlist</button>
         </div>
+        <div id="pl-tab-list" class="plc-grid"></div>
 
-        <!-- Empty state -->
-        <div id="pl-tab-empty" style="display:none;text-align:center;padding:40px 20px;">
-          <div style="font-size:32px;font-weight:700;color:var(--lcd-green);margin-bottom:12px;">≡</div>
-          <div style="font-family:Inter,sans-serif;font-size:15px;color:var(--lcd-green);margin-bottom:8px;">No playlists yet</div>
-          <div style="font-family:Inter,sans-serif;font-size:13px;color:var(--text-muted);margin-bottom:20px;">Create playlists to organise your tracks and share them with others.</div>
-          <button class="promo-btn primary" onclick="plTabNewPlaylist()" style="padding:12px 24px;">+ CREATE YOUR FIRST PLAYLIST</button>
-        </div>
-
-        <!-- Playlist list -->
-        <div id="pl-tab-list"></div>
-
-        <!-- Edit view (shown when editing a playlist) -->
         <div id="pl-tab-edit" style="display:none;">
-          <div style="display:flex;align-items:center;gap:8px;padding:10px 0;margin-bottom:10px;border-bottom:1px solid var(--border-lo);">
-            <button onclick="plTabCloseEdit()" style="background:none;border:none;color:var(--cat-orange);font-family:Inter,sans-serif;font-size:13px;cursor:pointer;padding:0;">← BACK</button>
-            <span id="pl-tab-edit-title" style="font-family:Inter,sans-serif;font-size:13px;font-weight:700;color:var(--cat-orange);flex:1;"></span>
-            <button class="promo-btn primary" onclick="plTabSaveEdit()" style="padding:8px 14px;font-size:12px;">SAVE</button>
+          <div class="ple-bar"><button type="button" class="pg-btn" onclick="plTabCloseEdit()">Cancel</button><h2 id="pl-tab-edit-title"></h2><button type="button" class="pg-btn main" onclick="plTabSaveEdit()">Save</button></div>
+          <div class="ple-top">
+            <button type="button" id="pl-tab-cover" class="ple-cover" onclick="editPlEditorCover(event)" aria-label="Change playlist picture"></button>
+            <div class="ple-fields">
+              <label>Name<input class="finput" type="text" id="pl-tab-name" placeholder="Playlist name" maxlength="60" autocorrect="off"></label>
+              <label>Description<textarea class="finput" id="pl-tab-desc" rows="2" placeholder="Optional"></textarea></label>
+            </div>
           </div>
-          <div class="frow" style="margin-bottom:10px;">
-            <label class="flbl">PLAYLIST NAME</label>
-            <input class="finput" type="text" id="pl-tab-name" placeholder="Playlist name..." autocorrect="off">
-          </div>
-          <div style="display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap;">
-            <button class="promo-btn" onclick="plTabSelectAll()" style="font-size:12px;padding:6px 10px;">SELECT ALL</button>
-            <button class="promo-btn" onclick="plTabClearAll()" style="font-size:12px;padding:6px 10px;">CLEAR</button>
-            <div id="pl-tab-edit-count" style="font-family:Inter,sans-serif;font-size:13px;color:var(--lcd-green);display:flex;align-items:center;margin-left:auto;"></div>
-          </div>
-          <div id="pl-tab-picker" style="max-height:340px;overflow-y:auto;" class="track-picker"></div>
+          <div class="ple-sec"><h3>In this playlist</h3><small id="pl-tab-edit-count"></small></div>
+          <div id="pl-tab-picker"></div>
+          <div class="ple-sec"><h3>Add tracks</h3><button type="button" class="pg-btn" onclick="plTabSelectAll()">Add all</button></div>
+          <input class="finput" type="search" id="pl-tab-search" placeholder="Search your tracks" aria-label="Search your tracks" oninput="renderPlTabPicker()">
+          <div id="pl-tab-add"></div>
         </div>
-
-        <button class="back-btn" onclick="switchTab('player')">← BACK TO PLAYER</button>
       </div>
     </div><!-- /panel-playlists -->
 
-    <div class="tab-panel" id="panel-connections">
-
-  <!-- ══ PEOPLE SUB-TAB BAR ══ -->
+<div class="tab-panel" id="panel-connections">
   <div class="people-subtabs">
-    <button class="people-subtab active" id="pst-connect" onclick="switchPeopleTab('connect')">PEOPLE</button>
-    <button class="people-subtab" id="pst-promo" onclick="switchPeopleTab('promo')">PROMO</button>
-    <!-- legacy stubs -->
-    <span id="pst-contacts" style="display:none;"></span>
-    <span id="pst-messages" style="display:none;"></span>
+    <button type="button" class="people-subtab active" id="pst-connect" onclick="switchPeopleTab('connect')">People <span class="side-badge" id="connect-pending-badge" style="display:none"></span></button>
+    <button type="button" class="people-subtab" id="pst-promo" onclick="switchPeopleTab('promo')">Send a promo</button>
   </div>
 
-  <!-- ══ PEOPLE PANEL ══ -->
-  <div id="people-panel-connect" class="promo-body" style="padding:0;">
-
-    <!-- Search bar always visible at top -->
-    <div class="ppl-search-bar">
-      <input class="finput" type="text" id="connect-search-input"
-             placeholder="Search PromoCat users..."
-             autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false"
-             oninput="searchConnectUsers(this.value)">
-      <button class="ppl-send-btn" onclick="sendConnectRequest()">🤝 CONNECT</button>
+  <!-- ══ PEOPLE ══ -->
+  <div id="people-panel-connect">
+    <div class="ppl-list" id="people-unified-list">
+      <input class="finput ppl-find" type="search" id="connect-search-input" placeholder="Find someone on PromoCat" aria-label="Find someone on PromoCat"
+             autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" oninput="searchConnectUsers(this.value)">
+      <div id="connect-search-results"></div>
+      <section id="ppl-requests-section" class="ppl-req" style="display:none"><h3>Requests</h3><div id="connect-pending-list"></div></section>
+      <section><h3>Connections <small id="ppl-conn-count"></small></h3><div id="connect-accepted-list"><p class="pg-empty">Log in to see your connections.</p></div></section>
+      <section id="ppl-sent-section" style="display:none"><h3>Requests you sent</h3><div id="connect-sent-list"></div></section>
+      <!-- Hidden stubs for compat -->
+      <div hidden><span id="contacts-total-count"></span><div id="contacts-full-list"></div><input type="hidden" id="contact-search-input"><div id="contact-search-results"></div></div>
     </div>
-    <div id="connect-search-results" style="padding:0 10px;"></div>
 
-    <!-- Two-column layout: contacts left 40%, chat right 60% -->
-    <div style="display:flex;flex:1;min-height:0;overflow:hidden;border-top:1px solid var(--border-lo);min-height:0;">
-
-      <!-- LEFT COLUMN: Unified people list -->
-      <div style="width:40%;flex-shrink:0;border-right:1px solid var(--border-lo);display:flex;flex-direction:column;overflow:hidden;">
-
-        <!-- Header -->
-        <div class="ppl-section-hdr" style="flex-shrink:0;padding:8px 12px;background:var(--pl-bar-bg);">
-          <span style="font-family:Inter,sans-serif;font-size:12px;font-weight:700;color:var(--lcd-green);letter-spacing:.5px;">
-            PEOPLE
-            <span id="connect-pending-badge" style="display:none;background:#ff4444;color:#fff;font-family:Inter,sans-serif;font-size:11px;padding:2px 7px;border-radius:10px;margin-left:4px;"></span>
-          </span>
-          <button class="ppl-refresh" onclick="loadConnectTab()">↻</button>
-        </div>
-
-        <!-- Unified scrollable list -->
-        <div style="flex:1;overflow-y:auto;" id="people-unified-list">
-
-          <!-- Pending incoming requests -->
-          <div id="ppl-requests-section" style="display:none;">
-            <div style="font-family:Inter,sans-serif;font-size:10px;font-weight:700;color:var(--cat-orange);letter-spacing:.5px;padding:8px 12px 4px;border-bottom:1px solid var(--border-lo);background:rgba(255,136,0,.04);">
-              PENDING REQUESTS
-            </div>
-            <div id="connect-pending-list"></div>
+    <!-- Messages: desktop only, phones use the chat button at the top -->
+    <div class="connections-chat-col">
+      <div class="chat-sidebar">
+        <h3>Messages <span class="side-badge" id="msg-subtab-badge" style="display:none"></span></h3>
+        <div class="chat-convo-list" id="chat-convo-list"></div>
+      </div>
+      <div class="chat-main" id="chat-main">
+        <div class="chat-no-selection" id="chat-no-selection">Choose a conversation, or use the message button next to someone.</div>
+        <div id="chat-active-area" style="display:none;flex:1;flex-direction:column;overflow:hidden;">
+          <div class="chat-main-hdr">
+            <div class="chat-main-name" id="chat-panel-name" style="cursor:pointer;" onclick="if(_currentChatUser)openUserProfile(_currentChatUser)">—</div>
+            <div class="chat-main-status" id="chat-panel-status"></div>
           </div>
-
-          <!-- Sent requests -->
-          <div id="ppl-sent-section" style="display:none;">
-            <div style="font-family:Inter,sans-serif;font-size:10px;font-weight:700;color:var(--text-muted);letter-spacing:.5px;padding:8px 12px 4px;border-bottom:1px solid var(--border-lo);">
-              SENT REQUESTS
-            </div>
-            <div id="connect-sent-list"></div>
-          </div>
-
-          <!-- Connections section label -->
-          <div id="ppl-connections-label" style="font-family:Inter,sans-serif;font-size:10px;font-weight:700;color:#44aa66;letter-spacing:.5px;padding:8px 12px 4px;border-bottom:1px solid var(--border-lo);background:rgba(68,221,136,.03);">
-            CONNECTED
-          </div>
-          <div id="connect-accepted-list">
-            <div class="soc-empty">NO CONNECTIONS YET — SEARCH ABOVE</div>
-          </div>
-
-          <!-- Hidden stubs for compat -->
-          <span id="contacts-total-count" style="display:none;"></span>
-          <div id="contacts-full-list" style="display:none;"></div>
-          <div id="add-contact-form" style="display:none;">
-            <input type="hidden" id="c-name"><input type="hidden" id="c-email">
-            <input type="hidden" id="contact-search-input">
-            <div id="contact-search-results"></div>
-          </div>
-
-        </div><!-- end unified list -->
-
-      </div><!-- end left column -->
-
-      <!-- RIGHT COLUMN: Chat (60%) — hidden on mobile, accessible via msg icon -->
-      <div class="connections-chat-col" style="flex:1;min-width:0;display:flex;flex-direction:column;overflow:hidden;">
-        <div style="display:flex;align-items:center;padding:8px 12px;border-bottom:1px solid var(--border-lo);background:rgba(0,0,0,.2);flex-shrink:0;">
-          <span style="font-family:Inter,sans-serif;font-size:12px;font-weight:700;color:var(--cat-orange);letter-spacing:.5px;">
-            MESSAGES <span id="msg-subtab-badge" style="display:none;background:var(--cat-orange);color:#000;font-family:Inter,sans-serif;font-size:11px;padding:2px 7px;border-radius:10px;margin-left:4px;"></span>
-          </span>
-        </div>
-        <div style="display:flex;flex:1;min-height:0;overflow:hidden;">
-          <!-- Conversation list -->
-          <div class="chat-sidebar" style="width:35%;min-width:80px;">
-            <div class="chat-sidebar-hdr">CONVERSATIONS</div>
-            <div class="chat-convo-list" id="chat-convo-list">
-              <div style="padding:20px 10px;font-family:Inter,sans-serif;font-size:12px;color:var(--text-muted);text-align:center;line-height:2;">NO CONVERSATIONS YET</div>
-            </div>
-          </div>
-          <!-- Active chat -->
-          <div class="chat-main" id="chat-main">
-            <div class="chat-no-selection" id="chat-no-selection">SELECT A CONVERSATION</div>
-            <div id="chat-active-area" style="display:none;flex:1;flex-direction:column;overflow:hidden;">
-              <div class="chat-main-hdr">
-                <div class="chat-main-name" id="chat-panel-name" style="cursor:pointer;" onclick="if(_currentChatUser)openUserProfile(_currentChatUser)">—</div>
-                <div class="chat-main-status" id="chat-panel-status"></div>
-              </div>
-              <div class="chat-messages" id="chat-messages-panel"></div>
+          <div class="chat-messages" id="chat-messages-panel"></div>
               <div class="chat-input-row">
                 <input class="chat-input" id="chat-input-panel" type="text"
-                  placeholder="Type a message..." autocomplete="off" autocorrect="off"
+                  placeholder="Message" autocomplete="off" autocorrect="off"
                   autocapitalize="sentences" spellcheck="false"
                   onkeydown="if(event.key==='Enter')sendChatMessagePanel()">
-                <button class="chat-send-btn" onclick="sendChatMessagePanel()">► SEND</button>
+                <button type="button" class="pg-btn main" onclick="sendChatMessagePanel()">Send</button>
               </div>
-            </div>
-          </div>
-        </div>
-      </div><!-- end right column -->
-
-    </div><!-- end two-column layout -->
-
-  </div>
-  <button class="back-btn" onclick="switchTab('player')" style="flex-shrink:0;margin:8px 12px;">← BACK TO PLAYER</button>
-
-  <!-- ══ PROMO PANEL ══ -->
-  <div id="people-panel-promo" class="promo-body" style="display:none;">
-
-    <!-- STEP 1: MY PLAYLISTS -->
-    <div class="promo-section open">
-      <div class="promo-section-hdr" style="justify-content:space-between;">
-        <span>MY PLAYLISTS</span>
-        <button class="promo-btn primary" onclick="newPromoPlaylist()" style="padding:8px 14px;font-size:12px;">+ NEW PLAYLIST</button>
-      </div>
-      <div class="promo-section-body" style="padding:0;">
-        <div id="saved-promo-list" style="max-height:180px;overflow-y:auto;"></div>
-      </div>
-    </div>
-
-    <!-- STEP 2: BUILD PLAYLIST (shown when editing) -->
-    <div class="promo-section open" id="promo-build-section">
-      <div class="promo-section-hdr" style="justify-content:space-between;">
-        <span id="promo-build-title">BUILD PLAYLIST</span>
-        <div style="display:flex;gap:6px;">
-          <button class="promo-btn" onclick="selectAllTracks()" style="padding:6px 10px;font-size:12px;">ALL</button>
-          <button class="promo-btn" onclick="clearPromoSelection()" style="padding:6px 10px;font-size:12px;">CLEAR</button>
-        </div>
-      </div>
-      <div class="promo-section-body">
-        <div class="frow" style="margin-bottom:10px;">
-          <label class="flbl">PLAYLIST NAME</label>
-          <input class="finput" type="text" id="promo-pl-name" placeholder="e.g. Summer Drum & Bass Promos"
-                 autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"
-                 oninput="updatePromoNameStatus()">
-          <div id="promo-name-status" style="font-family:Inter,sans-serif;font-size:12px;color:var(--text-muted);margin-top:3px;height:14px;"></div>
-        </div>
-        <div class="flbl" style="margin-bottom:6px;">SELECT TRACKS:</div>
-        <div class="track-picker" id="promo-track-picker" style="max-height:220px;overflow-y:auto;">
-          <div class="contact-empty">ADD TRACKS TO YOUR PLAYLIST FIRST</div>
-        </div>
-        <div style="display:flex;gap:8px;margin-top:10px;">
-          <button class="promo-btn primary" onclick="savePromoPlaylistAndContinue()" style="flex:1;">SAVE PLAYLIST</button>
-        </div>
-        <div class="promo-link-box" id="promo-link-box">
-          <span class="promo-link-label">SHAREABLE LINK — CLICK TO COPY</span>
-          <div id="promo-link-text" onclick="copyPromoLink()" style="cursor:pointer;word-break:break-all;"></div>
         </div>
       </div>
     </div>
-
-    <!-- STEP 3: SEND / SHARE -->
-    <div class="promo-section open" id="promo-send-section">
-      <div class="promo-section-hdr">
-        <span>🚀 SEND & SHARE</span>
-      </div>
-      <div class="promo-section-body">
-
-        <!-- Shareable link -->
-        <div style="margin-bottom:14px;">
-          <div style="font-family:Inter,sans-serif;font-size:12px;font-weight:700;color:var(--cat-orange);letter-spacing:.4px;margin-bottom:8px;">🔗 SHAREABLE LINK</div>
-          <div style="font-family:Inter,sans-serif;font-size:13px;color:var(--text-muted);margin-bottom:8px;line-height:1.5;">Anyone with this link can listen to the playlist in their browser — no account needed.</div>
-          <button class="promo-btn" onclick="generateAndCopyLink()" style="width:100%;margin-bottom:6px;">🔗 GENERATE & COPY LINK</button>
-          <div id="promo-share-link" style="font-family:Inter,sans-serif;font-size:12px;color:var(--lcd-green);word-break:break-all;display:none;cursor:pointer;" onclick="navigator.clipboard.writeText(this.textContent).then(()=>notify('📋','Link copied!'))"></div>
-        </div>
-
-        <!-- Drop to PromoCat inboxes -->
-        <div style="border-top:1px solid var(--border-lo);padding-top:14px;margin-bottom:14px;">
-          <div style="font-family:Inter,sans-serif;font-size:12px;font-weight:700;color:var(--cat-orange);letter-spacing:.4px;margin-bottom:8px;">DROP TO INBOXES</div>
-          <div style="font-family:Inter,sans-serif;font-size:13px;color:var(--text-muted);margin-bottom:10px;line-height:1.5;">Send tracks directly to your connections' PromoCat inboxes. They'll get a push notification.</div>
-          <div style="display:flex;gap:6px;align-items:center;margin-bottom:8px;flex-wrap:wrap;">
-            <span id="contact-count" style="font-family:Inter,sans-serif;font-size:12px;color:var(--lcd-green);flex:1;">0 CONNECTIONS SELECTED</span>
-            <button class="promo-btn" onclick="selectAllContacts()" style="padding:6px 10px;font-size:12px;">ALL</button>
-            <button class="promo-btn" onclick="clearContactSelection()" style="padding:6px 10px;font-size:12px;">NONE</button>
-          </div>
-          <div class="contact-list" id="contact-list" style="max-height:140px;margin-bottom:10px;">
-            <div class="contact-empty" id="contact-empty">NO CONNECTIONS YET — ADD IN CONNECT TAB</div>
-          </div>
-          <button class="promo-btn primary" onclick="dropToInboxes()" style="width:100%;">⤓ DROP TO SELECTED INBOXES</button>
-        </div>
-
-        <!-- Email -->
-        <div style="border-top:1px solid var(--border-lo);padding-top:14px;">
-          <div style="font-family:Inter,sans-serif;font-size:12px;font-weight:700;color:var(--cat-orange);letter-spacing:.4px;margin-bottom:8px;">EMAIL (EXTERNAL CONTACTS)</div>
-          <div style="font-family:Inter,sans-serif;font-size:13px;color:var(--text-muted);margin-bottom:10px;line-height:1.5;">Opens your email client with a pre-written promo message for contacts outside PromoCat.</div>
-          <div class="frow">
-            <label class="flbl" for="t-subject">SUBJECT LINE</label>
-            <input class="finput" type="text" id="t-subject" placeholder="New Music From [Your Name] 🐱">
-          </div>
-          <div class="frow">
-            <label class="flbl">EMAIL BODY <span style="color:#556655;font-size:11px;">(optional — auto-generated if blank)</span></label>
-            <textarea class="template-textarea" id="t-body" placeholder="Hey {name},&#10;&#10;Check out my latest tracks:{tracklist}&#10;&#10;Listen: {link}"></textarea>
-          </div>
-          <div class="template-hints">PLACEHOLDERS: <span>{name}</span> contact name &nbsp;·&nbsp; <span>{tracklist}</span> track list &nbsp;·&nbsp; <span>{link}</span> player link</div>
-          <div style="display:flex;gap:8px;margin-top:10px;">
-            <button class="promo-btn" onclick="saveTemplate()" style="flex:1;">💾 SAVE TEMPLATE</button>
-            <button class="promo-btn primary" onclick="firePromo()" style="flex:1;">✉️ OPEN EMAIL</button>
-          </div>
-        </div>
-
-      </div>
-    </div>
-
-    <button class="back-btn" onclick="switchTab('player')">← BACK TO PLAYER</button>
   </div>
 
+  <!-- ══ SEND A PROMO ══ -->
+  <div id="people-panel-promo" style="display:none;">
+    <section class="step" id="promo-step-1">
+      <h3><i>1</i>Choose what to send</h3>
+      <div id="saved-promo-list" class="pr-cards"></div>
+      <div id="promo-chosen" class="pr-chosen" hidden><span id="promo-chosen-name"></span><button type="button" class="pg-btn" onclick="showPromoBuilder(true)">Edit tracks</button><button type="button" class="row-btn" onclick="openPlaylistMenu(event,activePromoPlIdx)" title="More" aria-label="More options for this playlist"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 10a2 2 0 1 0 0 4 2 2 0 0 0 0-4m6 0a2 2 0 1 0 0 4 2 2 0 0 0 0-4m6 0a2 2 0 1 0 0 4 2 2 0 0 0 0-4"/></svg></button></div>
+      <div id="promo-build-section" class="pr-build" hidden>
+        <h4 id="promo-build-title">New playlist</h4>
+        <label>Name<input class="finput" type="text" id="promo-pl-name" placeholder="Summer promos" maxlength="60" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"></label>
+        <div id="promo-name-status"></div>
+        <div class="pr-bar"><span>Tracks</span><button type="button" class="pg-btn" onclick="selectAllTracks()">All</button><button type="button" class="pg-btn" onclick="clearPromoSelection()">None</button></div>
+        <div class="pk-list" id="promo-track-picker"></div>
+        <div class="pr-bar end"><button type="button" class="pg-btn" onclick="cancelPromoBuild()">Cancel</button><button type="button" class="pg-btn main" onclick="savePromoPlaylistAndContinue()">Save playlist</button></div>
+      </div>
+    </section>
+
+    <section class="step" id="promo-step-2">
+      <h3><i>2</i>Choose who gets it</h3>
+      <div class="pr-bar"><span id="contact-count"></span><button type="button" class="pg-btn" onclick="selectAllContacts()">All</button><button type="button" class="pg-btn" onclick="clearContactSelection()">None</button></div>
+      <div class="pk-list" id="contact-list"></div>
+      <details class="pr-more"><summary>Add someone by email</summary>
+        <form class="pr-mail" onsubmit="event.preventDefault();addContact()"><input class="finput" id="c-name" placeholder="Name" aria-label="Name" autocomplete="off"><input class="finput" id="c-email" type="email" placeholder="Email address" aria-label="Email address" autocomplete="off"><button class="pg-btn main">Add</button></form>
+      </details>
+    </section>
+
+    <section class="step" id="promo-step-3">
+      <h3><i>3</i>Send it</h3>
+      <p class="pr-ready" id="promo-ready"></p>
+      <div class="pr-send"><button type="button" class="pg-btn main" id="promo-send-btn" onclick="dropToInboxes()">Send to inboxes</button><span>Goes straight to their Promos on PromoCat.</span></div>
+      <div class="pr-send"><button type="button" class="pg-btn" id="promo-link-btn" onclick="generateAndCopyLink()">Copy link</button><span>Anyone with the link can listen. No account needed.</span></div>
+      <div id="promo-share-link" class="pr-link" style="display:none" title="Copy" onclick="navigator.clipboard.writeText(this.textContent).then(()=>notify('✓','Link copied'))"></div>
+      <div class="pr-send"><button type="button" class="pg-btn" id="promo-email-btn" onclick="firePromo()">Email it</button><span>For contacts who aren’t on PromoCat. You see a preview first.</span></div>
+      <details class="pr-more"><summary>Customize the email</summary>
+        <label>Subject<input class="finput" type="text" id="t-subject" placeholder="New music from [your name]"></label>
+        <label>Message<textarea class="finput" rows="6" id="t-body" placeholder="Hey {name},&#10;&#10;Check out my latest tracks:{tracklist}&#10;&#10;Listen: {link}"></textarea></label>
+        <p class="pg-hint"><b>{name}</b>, <b>{tracklist}</b> and <b>{link}</b> are filled in for you.</p>
+        <button type="button" class="pg-btn" onclick="saveTemplate()">Save message</button>
+      </details>
+    </section>
+  </div>
 </div><!-- /panel-connections -->
 
 
@@ -7465,6 +7330,7 @@ body { background: var(--s-base) !important; overflow: hidden !important; height
 <div class="theme-toast" id="theme-toast"></div>
 
 <!-- Notification -->
+<div id="act-sheet"><div class="as-box" role="dialog" aria-label="Options"></div></div>
 <div class="notif" id="notif">
   <span class="notif-icon" id="notif-icon">♪</span><span id="notif-text"></span>
 </div>
@@ -7493,6 +7359,12 @@ const ICON = (() => {
     panel: 'M3 4h18v16H3zm2 2v12h8V6z', down: 'm5 8 7 7 7-7 1.500 1.500L12 18 3.500 9.500z', close: 'm6 4.600 6 6 6-6L19.400 6l-6 6 6 6-1.400 1.400-6-6-6 6L4.600 18l6-6-6-6z',
     share: 'M14 4v5C7 10 4 15 3 20c2.500-3.500 6-5.100 11-5.100V20l8-8z', edit: 'M3 17.200V21h3.800L17.800 9.900 14.100 6.200zM20.700 7a1 1 0 0 0 0-1.400l-2.300-2.300a1 1 0 0 0-1.400 0l-1.800 1.800 3.700 3.700z',
     trash: 'M9 3h6l1 2h4v2H4V5h4zM6 8h12l-1 13H7z',
+    more: 'M6 10a2 2 0 1 0 0 4 2 2 0 0 0 0-4m6 0a2 2 0 1 0 0 4 2 2 0 0 0 0-4m6 0a2 2 0 1 0 0 4 2 2 0 0 0 0-4', minus: 'M4 11h16v2H4z', check: 'm9.500 16.200-4-4L4 13.700l5.500 5.500L20.500 8.200 19 6.700z',
+    send: 'M2 21 23 12 2 3v7l14 2-14 2z', chat: 'M4 3h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H7l-5 5V5a2 2 0 0 1 2-2', user: 'M12 12a4.500 4.500 0 1 0 0-9 4.500 4.500 0 0 0 0 9m0 2c-5 0-9 2.500-9 6v1h18v-1c0-3.500-4-6-9-6',
+    info: 'M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20m-1 5h2v2h-2zm0 4h2v6h-2z', download: 'M11 3h2v9l3.500-3.500L18 10l-6 6-6-6 1.500-1.500L11 12zM4 18h16v2H4z',
+    link: 'M10.600 13.400a1 1 0 0 1-1.400 1.400 5 5 0 0 1 0-7.100l3.500-3.500a5 5 0 0 1 7.100 7.100l-1.500 1.500c0-.800-.100-1.600-.400-2.400l.500-.500a3 3 0 1 0-4.300-4.300l-3.500 3.500a3 3 0 0 0 0 4.300m2.800-4.200a1 1 0 0 1 1.400 0 5 5 0 0 1 0 7.100l-3.500 3.500a5 5 0 0 1-7.100-7.100l1.500-1.500c0 .800.100 1.600.400 2.400l-.500.500a3 3 0 1 0 4.300 4.300l3.500-3.500a3 3 0 0 0 0-4.300 1 1 0 0 1 0-1.400',
+    camera: 'M9 4 7.200 6H4a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-3.200L15 4zm3 4.500a4.500 4.500 0 1 1 0 9 4.500 4.500 0 0 1 0-9m0 2a2.500 2.500 0 1 0 0 5 2.500 2.500 0 0 0 0-5',
+    code: 'm9.400 16.600-4.600-4.600 4.600-4.600L8 6l-6 6 6 6zm5.200 0 4.600-4.600-4.600-4.600L16 6l6 6-6 6z', palette: 'M12 3a9 9 0 0 0 0 18c1 0 1.500-.700 1.500-1.500 0-1-1-1.300-1-2.500 0-.800.700-1.500 1.500-1.500h2a5 5 0 0 0 5-5c0-4.200-4-7.500-9-7.500M6.500 12a1.500 1.500 0 1 1 0-3 1.500 1.500 0 0 1 0 3m3-4a1.500 1.500 0 1 1 0-3 1.500 1.500 0 0 1 0 3m5 0a1.500 1.500 0 1 1 0-3 1.500 1.500 0 0 1 0 3m3 4a1.500 1.500 0 1 1 0-3 1.500 1.500 0 0 1 0 3',
     refresh: 'M17.600 6.400A8 8 0 1 0 19.700 14h-2.100a6 6 0 1 1-1.400-6.200L13 11h8V3z',
   };
   const o = {}; for (const k in p) o[k] = `<svg viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="${p[k]}"/></svg>`;
@@ -7543,8 +7415,8 @@ const ICON = (() => {
 
   // library header, search box and column titles
   const sec = document.querySelector('#panel-player .pl-section');
-  const head = el('div', 'lib-head', `<div class="lib-cover" id="lib-cover"></div><div class="lib-meta"><h1 id="lib-title">My Tracks</h1><p id="lib-sub"></p></div>
-    <div class="lib-btns"><button type="button" class="lib-ic opt" id="lib-edit" onclick="openActivePlaylistEdit()" title="Edit playlist" aria-label="Edit playlist">${ICON.edit}</button><button type="button" class="lib-ic" id="lib-share" onclick="playlistMode==='inbox'?copyInboxUrl():copyFullPlaylistUrl()" title="Copy share link" aria-label="Copy share link">${ICON.share}</button><button type="button" class="lib-ic" id="lib-clear" onclick="clearAllInbox()" title="Clear all promos" aria-label="Clear all promos" hidden>${ICON.trash}</button><button type="button" class="lib-ic" onclick="refreshFromCloud()" title="Refresh" aria-label="Refresh">${ICON.refresh}</button><button type="button" class="lib-play" onclick="playCurrentView()" title="Play" aria-label="Play">${ICON.play}</button></div>`);
+  const head = el('div', 'lib-head', `<button type="button" class="lib-cover" id="lib-cover" onclick="openCoverMenu(event,_activePlPlaylistIdx)" disabled></button><div class="lib-meta"><h1 id="lib-title">My Tracks</h1><p id="lib-sub"></p></div>
+    <div class="lib-btns"><button type="button" class="lib-ic opt" id="lib-edit" onclick="openActivePlaylistEdit()" title="Edit playlist" aria-label="Edit playlist">${ICON.edit}</button><button type="button" class="lib-ic" id="lib-share" onclick="playlistMode==='inbox'?copyInboxUrl():copyFullPlaylistUrl()" title="Copy share link" aria-label="Copy share link">${ICON.share}</button><button type="button" class="lib-ic" id="lib-more" onclick="openPlaylistMenu(event,_activePlPlaylistIdx)" title="More" aria-label="Playlist options" hidden>${ICON.more}</button><button type="button" class="lib-ic" id="lib-clear" onclick="clearAllInbox()" title="Clear all promos" aria-label="Clear all promos" hidden>${ICON.trash}</button><button type="button" class="lib-ic" onclick="refreshFromCloud()" title="Refresh" aria-label="Refresh">${ICON.refresh}</button><button type="button" class="lib-play" onclick="playCurrentView()" title="Play" aria-label="Play">${ICON.play}</button></div>`);
   head.className = 'lib-head';
   sec.insertBefore(head, sec.firstChild);
   const search = el('input', 'lib-search'); search.type = 'search'; search.placeholder = 'Search tracks'; search.setAttribute('aria-label', 'Search tracks');
@@ -7731,7 +7603,7 @@ function switchTab(name) {
 
   // Rebuild theme picker when opening settings
   if (name === 'settings') { buildThemePicker(); loadUserProfileSection(); loadUserPromoCode(); }
-  if (name === 'playlists') { renderPlTab(); }
+  if (_plEditorOpen) resetPlEditor(); else if (name === 'playlists') renderPlTab();
   // Clear any stale status messages when leaving upload tab
   if (name !== 'upload') {
     const st = document.getElementById('audio-url-status');
@@ -9752,8 +9624,8 @@ const catRig = (() => {
     el: null,
     playing: false, energy: 0,          // energy fades motion in/out on play/pause
     sleeping: false,
-    baseTop: 0, baseBot: 0, baseShine: 0.9, pupil: 3,   // mood (set from BPM/genre)
-    lt: 0, lb: 0, shine: 0.9, pr: 3,                   // current (smoothed) values
+    baseTop: 0, baseBot: 0, baseShine: 0.9, pupil: 9.6,   // mood (set from BPM/genre)
+    lt: 0, lb: 0, shine: 0.9, pr: 9.6,                   // current (smoothed) values
     blinkAt: 0, blinkN: 0, nextBlink: performance.now() + 2500,
     look: { x: 2, y: 1, tx: 2, ty: 1, next: 0 },
     ear: { side: null, at: 0 }, nextEar: performance.now() + 5000,
@@ -9764,7 +9636,7 @@ const catRig = (() => {
   };
 
   const ids = ['cat-head', 'cat-ear-l', 'cat-ear-r', 'cat-tail', 'cat-paw-l', 'cat-paw-r', 'cat-whiskers-l', 'cat-whiskers-r',
-    'eye-l-look', 'eye-r-look', 'eyelid-l', 'eyelid-r', 'eyelid-bl', 'eyelid-br', 'shine-l', 'shine-r', 'eye-l-pupil', 'eye-r-pupil', 'cat-body'];
+    'eye-l-look', 'eye-r-look', 'eyelid-l', 'eyelid-r', 'eyelid-bl', 'eyelid-br', 'shine-l', 'shine-r', 'shut-l', 'shut-r', 'eye-l-pupil', 'eye-r-pupil', 'cat-body'];
   function els() {
     if (S.el && S.el['cat-head'] && S.el['cat-head'].isConnected) return S.el;
     const o = {};
@@ -9898,14 +9770,16 @@ const catRig = (() => {
     const lt = S.lt.toFixed(3), lb = S.lb.toFixed(3);
     for (const k of ['eyelid-l', 'eyelid-r']) if (E[k]) E[k].style.transform = `scaleY(${lt})`;
     for (const k of ['eyelid-bl', 'eyelid-br']) if (E[k]) E[k].style.transform = `scaleY(${lb})`;
+    const shut = Math.min(1, Math.max(0, (S.lt - 0.75) / 0.2)).toFixed(2);
+    for (const k of ['shut-l', 'shut-r']) if (E[k]) E[k].style.opacity = shut;
     S.shine = ease(S.shine, S.lt > 0.85 ? 0 : S.baseShine, dt, 0.15);
     for (const k of ['shine-l', 'shine-r']) if (E[k]) E[k].style.opacity = S.shine.toFixed(2);
 
     const L = S.look;
     if (now > L.next) {
       const playingLook = S.playing && Math.random() < 0.6;   // while playing, mostly look at you
-      L.tx = playingLook ? R(-0.6, 0.6) : R(-3, 3.2);
-      L.ty = playingLook ? R(-0.3, 0.5) : R(-1.4, 1.6);
+      L.tx = playingLook ? R(-0.5, 0.5) : R(-2.4, 2.4);
+      L.ty = playingLook ? R(-0.3, 0.4) : R(-1.2, 1.2);
       L.next = now + 900 + Math.random() * 2800;
     }
     L.x = ease(L.x, L.tx, dt, 0.045); L.y = ease(L.y, L.ty, dt, 0.045);
@@ -9915,7 +9789,7 @@ const catRig = (() => {
 
     // pupils: mood baseline, widened by loudness when the visualizer feeds it
     const lvl = S.level != null && S.playing ? S.level : 0;
-    S.pr = ease(S.pr, S.pupil + lvl * 2.2, dt, 0.2);
+    S.pr = ease(S.pr, S.pupil + lvl * 1.4, dt, 0.2);
     for (const k of ['eye-l-pupil', 'eye-r-pupil']) if (E[k]) E[k].setAttribute('rx', S.pr.toFixed(2));
 
     // whole cat: tiny bounce in screen space
@@ -9929,7 +9803,7 @@ const catRig = (() => {
     start,
     setPlaying(on) { S.playing = !!on; if (on) S.clock.ok = false; },
     setSleeping(on) { S.sleeping = !!on; },
-    setMood({ top = 0, bottom = 0, shine = 0.9, pupil = 3, peaceful = false } = {}) {
+    setMood({ top = 0, bottom = 0, shine = 0.95, pupil = 9.6, peaceful = false } = {}) {
       S.baseTop = top; S.baseBot = bottom; S.baseShine = shine; S.pupil = pupil; S.peaceful = peaceful;
     },
     blink(n = 1) { S.blinkAt = performance.now(); S.blinkN = n; },
@@ -11410,24 +11284,6 @@ function setArtist(a) {
   renderPlaylist();
 }
 
-function openActivePlaylistEdit() {
-  if (_activePlPlaylistIdx < 0) return;
-  switchTab('playlists');
-  setTimeout(() => {
-    // Use the full pl-tab-edit panel — completely isolated per playlist
-    const i = _activePlPlaylistIdx;
-    const pl = promoPlaylists[i];    if (!pl) return;
-    _plTabEditIdx = i;
-    _plTabOrder = plGetIndices(pl);
-    _plTabPicked = new Set(_plTabOrder);
-    document.getElementById('pl-tab-name').value = pl.name || '';
-    document.getElementById('pl-tab-edit-title').textContent = 'EDITING: ' + (pl.name || '').toUpperCase();
-    renderPlTabPicker();
-    document.getElementById('pl-tab-list').style.display  = 'none';
-    document.getElementById('pl-tab-empty').style.display = 'none';
-    document.getElementById('pl-tab-edit').style.display  = '';
-  }, 100);
-}
 
 function populateInboxArtistFilter() {
   const dd = document.getElementById('fd-artist');
@@ -11469,30 +11325,8 @@ function populateArtistFilter() {
     + artists.map(a => `<button class="cat-btn ${current===a?'on':''}" data-artist="${a.replace(/"/g,'&quot;')}" onclick="setArtist(this.dataset.artist);closeFilters()">${a}</button>`).join('');
 }
 
-function togglePlActions(btn) {
-  const actions = btn.nextElementSibling;
-  if (!actions) return;
-  const isOpen = actions.classList.contains('expanded');
-  // Close any other open rows first
-  document.querySelectorAll('.pl-actions.expanded').forEach(a => {
-    a.classList.remove('expanded');
-    const b = a.previousElementSibling;
-    if (b) b.classList.remove('open');
-  });
-  if (!isOpen) {
-    actions.classList.add('expanded');
-    btn.classList.add('open');
-  }
-}
 
 function renderPlaylist() {
-  // Preserve any expanded action row index before rebuilding DOM
-  let _expandedOrigIdx = null;
-  const _expandedActions = document.querySelector('.pl-actions.expanded');
-  if (_expandedActions) {
-    const row = _expandedActions.closest('.pl-item');
-    if (row) _expandedOrigIdx = parseInt(row.querySelector('[data-track-idx]')?.dataset?.trackIdx ?? '-1');
-  }
   const list = document.getElementById('pl-list');
   document.getElementById('pl-count').textContent = playlist.length + ' TRACK' + (playlist.length !== 1 ? 'S' : '');
   if (!playlist.length) {
@@ -11508,7 +11342,7 @@ function renderPlaylist() {
       : 'NO TRACKS MATCH THIS FILTER') + '</div>';
     return;
   }
-  renderPlaylistRows(list, filtered, _expandedOrigIdx);
+  renderPlaylistRows(list, filtered);
 }
 
 // The exact list (and order) of MY TRACKS / active playlist as shown on screen.
@@ -11570,7 +11404,7 @@ function getPlayOrder() {
   return getVisibleTrackEntries().map(e => e.origIdx);
 }
 
-function renderPlaylistRows(list, filtered, _expandedOrigIdx) {
+function renderPlaylistRows(list, filtered) {
   requestAnimationFrame(() => { initPlListTouch(); populateArtistFilter(); });
 
   list.innerHTML = filtered.map(({ t, origIdx }, dispIdx) => {
@@ -11603,18 +11437,11 @@ function renderPlaylistRows(list, filtered, _expandedOrigIdx) {
 
       <!-- RIGHT: actions -->
       <div class="pl-right" onclick="event.stopPropagation()">
-        <button class="pl-act-expand-btn" onclick="togglePlActions(this)" title="Actions">⋯</button>
-        <div class="pl-actions">
-          ${!isSharedView ? `<button class="pl-act-btn pl-promo-add" onclick="showAddToPlaylistMenu(event,${origIdx})" title="Add to playlist" style="font-size:16px;font-family:Inter,sans-serif;font-weight:700;">+</button>` : ''}
-          ${!isSharedView && currentUser ? `<button class="pl-act-btn pl-drop-btn" onclick="openDropPicker(event,${origIdx})" data-tip="DROP TO A CONNECTION'S INBOX" title="Drop to inbox" style="font-size:15px;">⤓</button>` : ''}
-          ${!isSharedView ? `<button class="pl-act-btn" onclick="shareTrackLink(event,${origIdx})" title="Copy share link" style="font-size:13px;font-family:Inter,sans-serif;letter-spacing:-1px;">⊙</button>` : ''}
-          <button class="pl-act-btn" onclick="toggleTrackInfo(event,${origIdx})" title="Track info" style="font-size:13px;font-family:Inter,sans-serif;font-style:italic;font-weight:700;">i</button>
-          ${!isSharedView ? `<button class="pl-act-btn" onclick="editTrack(event,${origIdx})" title="Edit" style="font-size:15px;">✎</button>` : ''}
-          ${!isSharedView ? `<button class="pl-act-btn pl-act-del" onclick="deleteTrackInEditMode(${origIdx})" title="Delete track" style="font-size:15px;">✕</button>` : ''}
-        </div>
+        ${!isSharedView ? `<button type="button" class="row-btn add" onclick="showAddToPlaylistMenu(event,${origIdx})" title="Add to playlist" aria-label="Add ${esc(t.title)} to a playlist">${ICON.plus}</button>` : ''}
+        <button type="button" class="row-btn" onclick="openTrackMenu(event,${origIdx})" title="More" aria-label="More options for ${esc(t.title)}">${ICON.more}</button>
       </div>
 
-      <!-- INFO PANEL (hidden by default, toggled by ℹ button) -->
+      <!-- INFO PANEL (hidden until "Track details") -->
       <div class="pl-info-panel" id="track-info-${origIdx}" style="display:none;">
         <div class="pl-info-panel-inner">
           ${t.artUrl ? `<img class="pl-info-art" src="${esc(t.artUrl)}" alt="art" onerror="this.style.display='none'">` : ''}
@@ -11661,17 +11488,6 @@ function renderPlaylistRows(list, filtered, _expandedOrigIdx) {
     </div>`;
   }).join('');
 
-  // Restore expanded action row if one was open before the DOM rebuild
-  if (_expandedOrigIdx !== null && _expandedOrigIdx >= 0) {
-    requestAnimationFrame(() => {
-      const row = list.querySelector(`.pl-left[data-track-idx="${_expandedOrigIdx}"]`)?.closest('.pl-item');
-      if (row) {
-        const btn     = row.querySelector('.pl-act-expand-btn');
-        const actions = row.querySelector('.pl-actions');
-        if (btn && actions) { btn.classList.add('open'); actions.classList.add('expanded'); }
-      }
-    });
-  }
 }
 
 function toggleTrackInfo(e, origIdx) {
@@ -11704,13 +11520,13 @@ function delTrack(e, i) {
 // ─────────────── PLAYBACK ───────────────
 // Eye mood from tempo. The rig blends this with blinks, sleep and gaze every frame.
 function setEyeSquint(bpm) {
-  if (bpm === -1) { catRig.setMood({ top: 0.92, bottom: 0.1, shine: 0, pupil: 4.6, peaceful: true }); return; } // ambient: blissed out
-  if (!bpm || bpm <= 0) { catRig.setMood({ top: 0, bottom: 0, pupil: 3.4 }); return; }
-  if (bpm < 90)       catRig.setMood({ top: 0.45, bottom: 0.05, pupil: 4.2 });  // chilled, heavy-lidded
-  else if (bpm < 136) catRig.setMood({ top: 0.08, bottom: 0,    pupil: 3.0 });  // grooving
-  else if (bpm < 166) catRig.setMood({ top: 0.12, bottom: 0.35, pupil: 2.5 });  // focused
-  else if (bpm < 191) catRig.setMood({ top: 0.32, bottom: 0.5,  pupil: 2.1 });  // intense
-  else                catRig.setMood({ top: 0.42, bottom: 0.6,  pupil: 1.6 });  // feral
+  if (bpm === -1) { catRig.setMood({ top: 1, bottom: 0.2, shine: 0, pupil: 9.6, peaceful: true }); return; } // ambient: blissed out
+  if (!bpm || bpm <= 0) { catRig.setMood(); return; }
+  if (bpm < 90)       catRig.setMood({ top: 0.24, pupil: 10 });                  // chilled, sleepy
+  else if (bpm < 136) catRig.setMood({ top: 0.03 });                             // grooving
+  else if (bpm < 166) catRig.setMood({ bottom: 0.2 });                           // smiling
+  else if (bpm < 191) catRig.setMood({ bottom: 0.08, pupil: 10.2 });             // excited
+  else                catRig.setMood({ pupil: 8.4 });                            // wide-eyed
 }
 
 function setCatMouth(bpm) {
@@ -11722,10 +11538,9 @@ function setCatMouth(bpm) {
   // philtrum from the nose, then the two lip curves. Mood: 40 BPM happy → 300 BPM furious
   const t = !bpm || bpm < 40 ? 0 : Math.min(1, Math.max(0, (bpm - 40) / 260));
   let L, Rt, show = 0;
-  if (t < 0.25)      { L = 'M120,121 Q114,126 108,122'; Rt = 'M120,121 Q126,126 132,122'; }   // content smile
-  else if (t < 0.5)  { L = 'M120,121 Q114,124.5 107.5,123.5'; Rt = 'M120,121 Q126,124.5 132.5,123.5'; } // neutral
-  else if (t < 0.75) { L = 'M120,121 Q113,122 108,126'; Rt = 'M120,121 Q127,122 132,126'; }   // frown
-  else               { L = 'M120,121 Q113,121 107,127'; Rt = 'M120,121 Q127,121 133,127'; show = 1; } // snarl
+  if (t < 0.5)       { L = 'M120,121 Q114,126 108,122'; Rt = 'M120,121 Q126,126 132,122'; }   // content smile
+  else if (t < 0.85) { L = 'M120,121 Q114,124.5 107.5,123.5'; Rt = 'M120,121 Q126,124.5 132.5,123.5'; } // neutral
+  else               { L = 'M120,121 Q113,121 107,127'; Rt = 'M120,121 Q127,121 133,127'; show = 1; } // 260+ BPM only
   main.setAttribute('d', 'M120,116 L120,121');
   left.setAttribute('d', L); right.setAttribute('d', Rt);
   if (teeth) teeth.setAttribute('opacity', String(show));
@@ -13907,67 +13722,8 @@ function loadPromoPlaylists() {
   renderSavedPromoList();
 }
 
-function renderSavedPromoList() {
-  const el = document.getElementById('saved-promo-list');
-  if (!el) return;
-  if (!promoPlaylists.length) {
-    el.innerHTML = '<div style="font-family:\'Inter\',monospace;font-size:12px;color:var(--text-muted);padding:10px 12px;opacity:.5;">NO SAVED PLAYLISTS — BUILD ONE BELOW</div>';
-    return;
-  }
-  // Show newest first (id is Date.now() at creation time)
-  const sorted = promoPlaylists
-    .map((pl, i) => ({ pl, i }))
-    .sort((a, b) => (b.pl.id || 0) - (a.pl.id || 0));
-  el.innerHTML = sorted.map(({ pl, i }, dispIdx) => {
-    const trackCount = plGetIndices(pl).length;
-    const iLink   = `<svg viewBox="0 0 24 24" width="13" height="13" fill="currentColor"><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg>`;
-    const iDel    = `<svg viewBox="0 0 24 24" width="13" height="13" fill="currentColor"><path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>`;
-    return `
-    <div class="saved-promo-item${activePromoPlIdx===i?' active':''}" onclick="loadPromoPlaylist(${i})">
-      <div style="flex:1;min-width:0;">
-        <div class="saved-promo-name">${esc(pl.name)}</div>
-        <div class="saved-promo-count">${trackCount} track${trackCount!==1?'s':''}${pl.slug?' · shared':''}</div>
-      </div>
-      <div class="saved-promo-actions">
-        <button class="saved-promo-link-btn" onclick="event.stopPropagation();copyPromoPlaylistUrl(${i})" title="Copy share link">${iLink}</button>
-        <button class="saved-promo-del-btn" onclick="event.stopPropagation();deletePromoPlaylist(${i})" title="Delete">${iDel}</button>
-      </div>
-    </div>`;
-  }).join('');
-}
 
-function newPromoPlaylist() {
-  activePromoPlIdx = -1;
-  pickedTracks.clear();
-  const nameEl = document.getElementById('promo-pl-name');
-  if (nameEl) nameEl.value = '';
-  const statusEl = document.getElementById('promo-name-status');
-  if (statusEl) statusEl.textContent = '';
-  const linkBox = document.getElementById('promo-link-box');
-  if (linkBox) linkBox.classList.remove('show');
-  const buildTitle = document.getElementById('promo-build-title');
-  if (buildTitle) buildTitle.textContent = '📝 NEW PLAYLIST';
-  const shareLink = document.getElementById('promo-share-link');
-  if (shareLink) shareLink.style.display = 'none';
-  renderPromoPicker();
-  renderSavedPromoList();
-  if (nameEl) setTimeout(() => nameEl.focus(), 100);
-  notify('➕', 'Name your playlist and pick tracks below');
-}
 
-async function savePromoPlaylistAndContinue() {
-  const name = document.getElementById('promo-pl-name')?.value.trim();
-  if (!name) { notify('😾', 'Give the playlist a name first!'); document.getElementById('promo-pl-name')?.focus(); return; }
-  if (!pickedTracks.size) { notify('😾', 'Pick at least one track!'); return; }
-  upsertActivePromoPlaylist(name, [...pickedTracks]);
-  savePromoPlaylists();
-  renderSavedPromoList();
-  const buildTitle = document.getElementById('promo-build-title');
-  if (buildTitle) buildTitle.textContent = '📝 ' + name.toUpperCase();
-  notify('✅', 'Playlist "' + name + '" saved! Now share it below.');
-  // Auto-generate the share link
-  generateAndCopyLink(false);
-}
 
 // Create or update the public share for a playlist. Share links used to be a
 // frozen snapshot — editing the playlist never changed what listeners saw.
@@ -14026,28 +13782,6 @@ async function generateAndCopyLink(copy = true) {
   } catch(e) { notify('😾', 'Server unreachable'); }
 }
 
-async function dropToInboxes() {
-  const toSend = contacts.filter((_, i) => selectedContacts.has(i));
-  if (!toSend.length) { notify('😾', 'Select at least one connection!'); return; }
-  const pl = activePromoPlIdx >= 0 ? promoPlaylists[activePromoPlIdx] : null;
-  if (!pl || !plGetIndices(pl).length) { notify('😾', 'Save a playlist first!'); return; }
-  const tracks = plGetTracks(pl);
-  let sent = 0;
-  for (const contact of toSend) {
-    if (!contact.username) continue; // skip email-only contacts
-    try {
-      for (const track of tracks) {
-        const { ok } = await api('POST', '/submit-track/' + contact.username, {
-          title: track.title, artist: track.artist, album: track.album,
-          bpm: track.bpm, genre: track.genre, artUrl: track.artUrl,
-          url: track.url, note: pl.name, permission: track.avail === 'free' ? 'free' : 'stream',
-        });
-        if (ok) sent++;
-      }
-    } catch(e) {}
-  }
-  notify('📬', sent + ' track' + (sent !== 1 ? 's' : '') + ' dropped to ' + toSend.length + ' inbox' + (toSend.length !== 1 ? 'es' : '') + '!');
-}
 
 function updatePromoNameStatus() {
   const name = document.getElementById('promo-pl-name').value.trim();
@@ -14065,58 +13799,6 @@ function updatePromoNameStatus() {
 }
 
 // Combined: require name → save → generate short link
-async function saveAndGenerateLink() {
-  const name = document.getElementById('promo-pl-name').value.trim();
-  if (!name) {
-    notify('😾', 'Give the playlist a name first!');
-    document.getElementById('promo-pl-name').focus();
-    return;
-  }
-  if (!pickedTracks.size) {
-    notify('😾', 'Pick at least one track!');
-    return;
-  }
-
-  const _savedPl = upsertActivePromoPlaylist(name, [...pickedTracks]);
-  const tracks = plGetTracks(_savedPl);
-
-  // Show generating state
-  const btn = document.getElementById('btn-save-generate');
-  if (btn) { btn.textContent = '⏳ SAVING...'; btn.disabled = true; }
-  { const _apn = document.getElementById('active-promo-name'); if (_apn) _apn.textContent = name; }
-
-  try {
-    // Generate (or update) short link via Worker
-    const slug = await sharePlaylist(_savedPl);
-    if (slug) {
-      const link = playlistShareUrl(slug);
-      window._promoLink = link;
-
-      // Show the link
-      const box = document.getElementById('promo-link-box');
-      document.getElementById('promo-link-text').textContent = link;
-      box.classList.add('show');
-      // scrollIntoView skipped on mobile
-
-      // Copy to clipboard automatically
-      navigator.clipboard.writeText(link)
-        .then(() => notify('🔗', '"' + name + '" saved & link copied!'))
-        .catch(() => notify('💾', '"' + name + '" saved! Click link to copy.'));
-    } else throw new Error('no slug');
-  } catch(e) {
-    // Fallback to long URL
-    const encoded = encodePlaylistToUrl(tracks);
-    const link = window.location.origin + window.location.pathname + '#playlist=' + encoded;
-    window._promoLink = link;
-    document.getElementById('promo-link-text').textContent = link;
-    document.getElementById('promo-link-box').classList.add('show');
-    notify('💾', '"' + name + '" saved!');
-  }
-
-  savePromoPlaylists();
-  renderSavedPromoList();
-  if (btn) { btn.textContent = '💾 SAVE & GET LINK'; btn.disabled = false; }
-}
 
 // Keep genPromoLink as alias for backwards compat / fire promo flow
 function savePromoPlaylist() {
@@ -14131,27 +13813,6 @@ function savePromoPlaylist() {
   notify('💾', '"' + name + '" saved!');
 }
 
-function loadPromoPlaylist(i) {
-  activePromoPlIdx = i;
-  const pl = promoPlaylists[i];
-  pickedTracks = new Set(plGetIndices(pl));
-  const nameEl = document.getElementById('promo-pl-name');
-  if (nameEl) nameEl.value = pl.name;
-  const buildTitle = document.getElementById('promo-build-title');
-  if (buildTitle) buildTitle.textContent = pl.name.toUpperCase();
-  updatePromoNameStatus();
-  // Show existing share link if we have a slug
-  const shareEl = document.getElementById('promo-share-link');
-  if (pl.slug) {
-    const link = window.location.origin + '/player#p=' + pl.slug;
-    if (shareEl) { shareEl.textContent = link; shareEl.style.display = 'block'; }
-    window._promoLink = link;
-  } else if (shareEl) {
-    shareEl.style.display = 'none';
-  }
-  renderPromoTab();
-  notify('▶', '"' + pl.name + '" loaded');
-}
 
 // Keep every "index into promoPlaylists" pointer valid after a playlist is removed
 function onPromoPlaylistRemoved(i) {
@@ -14159,60 +13820,227 @@ function onPromoPlaylistRemoved(i) {
   else if (_activePlPlaylistIdx > i) _activePlPlaylistIdx--;
   if (activePromoPlIdx === i) { activePromoPlIdx = -1; pickedTracks.clear(); const el = document.getElementById('active-promo-name'); if (el) el.textContent = ''; }
   else if (activePromoPlIdx > i) activePromoPlIdx--;
-  if (_plInlineEditIdx === i) { _plInlineEditIdx = -1; _plInlineOrder = []; }
-  else if (_plInlineEditIdx > i) _plInlineEditIdx--;
   if (_plTabEditIdx === i) _plTabEditIdx = -1;
   else if (_plTabEditIdx > i) _plTabEditIdx--;
 }
 
-function deletePromoPlaylist(i) {
-  if (!promoPlaylists[i]) return;
-  if (!confirm('Delete "' + promoPlaylists[i].name + '"?')) return;
-  promoPlaylists.splice(i, 1);
-  onPromoPlaylistRemoved(i);
-  savePromoPlaylists();
-  renderSavedPromoList();
-  notify('🗑️', 'Playlist deleted');
-}
 
-async function copyPromoPlaylistUrl(i) {
-  const pl = promoPlaylists[i];
-  if (!pl) return;
-  const tracks = plGetTracks(pl);
-  if (!tracks.length) { notify('😾', 'No valid tracks in this playlist!'); return; }
 
-  if (!pl.slug) notify('⏳', 'Generating link...');
-  try {
-    const slug = await sharePlaylist(pl);
-    const link = playlistShareUrl(slug);
-    navigator.clipboard.writeText(link)
-      .then(() => notify('🔗', '"' + pl.name + '" link copied!'))
-      .catch(() => prompt('Copy this link:', link));
-  } catch(e) {
-    const encoded = encodePlaylistToUrl(tracks);
-    const link = window.location.origin + window.location.pathname + '#playlist=' + encoded;
-    navigator.clipboard.writeText(link)
-      .then(() => notify('🔗', '"' + pl.name + '" URL copied!'))
-      .catch(() => prompt('Copy this link:', link));
-  }
-}
-
-function clearPromoSelection() {
-  pickedTracks.clear();
-  activePromoPlIdx = -1;
-  { const _apn = document.getElementById('active-promo-name'); if (_apn) _apn.textContent = ''; }
-  document.getElementById('promo-pl-name').value = '';
-  renderPromoTab();
-  updateTitlebar();
-}
 
 // ── CONTACTS ──
+const _contactKey = c => (c.username || c.email || c.name || '').toLowerCase();
+const _isEmailContact = c => !c.username && /@/.test(c.email || '');
+let _promoSending = false;
 let selectedContacts = new Set(); // indices of selected contacts
 
 let _contactSyncTimer = null;
 function debouncedContactSync() {
   clearTimeout(_contactSyncTimer);
   _contactSyncTimer = setTimeout(scheduleSyncToCloud, 2000);
+}
+
+// ── Send a promo ──
+// Replace the contact list (cloud refresh) without changing who is ticked
+function setContacts(list) {
+  const on = new Set([...selectedContacts].map(i => contacts[i]).filter(Boolean).map(_contactKey));
+  contacts = list;
+  selectedContacts = new Set(contacts.map((c, i) => on.has(_contactKey(c)) ? i : -1).filter(i => i >= 0));
+  mergeConnectionsIntoContacts();
+}
+// Everyone you're connected with can receive promos. Not saved from here: the
+// cloud list may not have loaded yet, and saving now could overwrite it.
+function mergeConnectionsIntoContacts() {
+  const have = new Set(contacts.filter(c => c.username).map(_contactKey));
+  for (const f of window._connectedCache || []) {
+    if (!have.has(_contactKey(f))) contacts.push({ username: f.username, name: f.name || f.displayName || f.username, email: f.username, source: 'user', addedAt: Date.now() });
+  }
+  renderContacts();
+}
+
+function renderPromoTab() {
+  renderSavedPromoList();
+  renderPromoPicker();
+  renderContacts();
+  const tmpl = cacheGet('promo_template_' + (currentUser?.username||''));
+  if (tmpl) {
+    if (tmpl.subject) document.getElementById('t-subject').value = tmpl.subject;
+    if (tmpl.body)    document.getElementById('t-body').value    = tmpl.body;
+  }
+}
+
+function showPromoBuilder(on) {
+  document.getElementById('promo-build-section').hidden = !on;
+  if (on) renderPromoPicker();
+  updatePromoSummary();
+}
+
+function renderSavedPromoList() {
+  const el = document.getElementById('saved-promo-list');
+  if (!el) return;
+  const list = promoPlaylists.map((pl, i) => ({ pl, i })).reverse(); // newest first
+  const x = el.scrollLeft;
+  el.innerHTML = `<button type="button" class="pr-card new" onclick="newPromoPlaylist()"><span class="pr-art">${ICON.plus}</span><b>New playlist</b><small>Pick tracks</small></button>` +
+    list.map(({ pl, i }) => {
+      const n = plGetIndices(pl).length, on = activePromoPlIdx === i;
+      return `<button type="button" class="pr-card${on ? ' on' : ''}" aria-pressed="${on}" onclick="loadPromoPlaylist(${i})"><span class="pr-art">${plArtHtml(pl)}${on ? `<i>${ICON.check}</i>` : ''}</span><b>${esc(pl.name)}</b><small>${n} track${n !== 1 ? 's' : ''}</small></button>`;
+    }).join('');
+  el.scrollLeft = x;
+  updatePromoSummary();
+}
+
+// Says what will be sent and to how many, and enables only what can work
+function updatePromoSummary() {
+  const $ = id => document.getElementById(id), pl = promoPlaylists[activePromoPlIdx], building = !$('promo-build-section').hidden;
+  const n = pl && !building ? plGetIndices(pl).length : 0, sel = contacts.filter((_, i) => selectedContacts.has(i));
+  const users = sel.filter(c => c.username).length, mails = sel.filter(_isEmailContact).length;
+  const tr = n + ' track' + (n !== 1 ? 's' : '');
+  $('contact-count').textContent = contacts.length ? `${sel.length} of ${contacts.length} selected` : '';
+  $('promo-chosen').hidden = !pl || building;
+  if (pl) $('promo-chosen-name').textContent = pl.name + ' · ' + tr;
+  $('promo-send-btn').textContent = users ? `Send to ${users} inbox${users !== 1 ? 'es' : ''}` : 'Send to inboxes';
+  $('promo-send-btn').disabled = !n || !users || _promoSending;
+  $('promo-email-btn').textContent = mails ? `Email ${mails} contact${mails !== 1 ? 's' : ''}` : 'Email it';
+  $('promo-email-btn').disabled = !n || !mails;
+  $('promo-link-btn').disabled = !n;
+  $('promo-ready').textContent = building ? 'Save your playlist in step 1 first.'
+    : !pl ? 'Choose a playlist in step 1 to get started.'
+    : !n ? `“${pl.name}” has no tracks yet. Add some in step 1.`
+    : !sel.length ? `“${pl.name}” is ready. Choose people in step 2, or just copy the link.`
+    : `“${pl.name}” (${tr}) is ready for ${sel.length} ${sel.length === 1 ? 'person' : 'people'}.`;
+}
+
+function newPromoPlaylist() {
+  activePromoPlIdx = -1;
+  pickedTracks.clear();
+  document.getElementById('promo-pl-name').value = '';
+  document.getElementById('promo-name-status').textContent = '';
+  document.getElementById('promo-build-title').textContent = 'New playlist';
+  hidePromoLink();
+  showPromoBuilder(true);
+  renderSavedPromoList();
+  setTimeout(() => document.getElementById('promo-pl-name').focus(), 100);
+}
+function hidePromoLink() { window._promoLink = ''; document.getElementById('promo-share-link').style.display = 'none'; }
+
+function loadPromoPlaylist(i) {
+  const pl = promoPlaylists[i];
+  if (!pl) return;
+  activePromoPlIdx = i;
+  pickedTracks = new Set(plGetIndices(pl));
+  document.getElementById('promo-pl-name').value = pl.name;
+  document.getElementById('promo-build-title').textContent = 'Edit playlist';
+  document.getElementById('promo-name-status').textContent = '';
+  hidePromoLink();
+  if (pl.slug) window._promoLink = playlistShareUrl(pl.slug);
+  showPromoBuilder(false);
+  renderSavedPromoList();
+}
+function cancelPromoBuild() {
+  showPromoBuilder(false);
+  if (promoPlaylists[activePromoPlIdx]) loadPromoPlaylist(activePromoPlIdx); else pickedTracks.clear();
+}
+
+function clearPromoSelection() {
+  pickedTracks.clear();
+  renderPromoPicker();
+}
+function selectAllTracks() {
+  playlist.forEach((_, i) => pickedTracks.add(i));
+  renderPromoPicker();
+}
+function togglePick(i) {
+  if (pickedTracks.has(i)) pickedTracks.delete(i);
+  else pickedTracks.add(i);
+}
+
+function renderPromoPicker() {
+  const el = document.getElementById('promo-track-picker');
+  if (!el) return;
+  const y = el.scrollTop;
+  el.innerHTML = playlist.map((t, i) => ({ t, i })).reverse().map(({ t, i }) => `
+    <label class="pk-row tap"><input type="checkbox" ${pickedTracks.has(i) ? 'checked' : ''} onchange="togglePick(${i})"><span class="pl-thumb">${t.artUrl ? _coverImg(t.artUrl) : ICON.note}</span><span class="pk-text"><b>${esc(t.title)}</b><small>${esc(t.artist)}${t.bpm ? ' · ' + formatBpm(t.bpm) + ' BPM' : ''}</small></span></label>`).join('')
+    || '<p class="pg-empty">Add some tracks to your library first.</p>';
+  el.scrollTop = y;
+}
+
+function savePromoPlaylistAndContinue() {
+  const name = document.getElementById('promo-pl-name').value.trim();
+  if (!name) { notify('😾', 'Give the playlist a name first!'); document.getElementById('promo-pl-name').focus(); return; }
+  if (!pickedTracks.size) { notify('😾', 'Pick at least one track!'); return; }
+  const cur = promoPlaylists[activePromoPlIdx], limits = getTierLimits();
+  if (!cur && limits.maxPlaylists !== Infinity && promoPlaylists.length >= limits.maxPlaylists) {
+    notify('🔒', `Your plan allows max ${limits.maxPlaylists} playlists. Upgrade to add more.`); return;
+  }
+  // keep the saved order for tracks already in it; new picks go at the end
+  const old = cur ? plGetIndices(cur).filter(i => pickedTracks.has(i)) : [];
+  upsertActivePromoPlaylist(name, [...new Set([...old, ...pickedTracks])]);
+  savePromoPlaylists();
+  showPromoBuilder(false);
+  renderSavedPromoList();
+  notify('✓', '"' + name + '" saved. Now choose who gets it.');
+  document.getElementById('promo-step-2').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+function renderContacts() {
+  const el = document.getElementById('contact-list');
+  if (!el) return;
+  const y = el.scrollTop, linked = new Set((window._connectedCache || []).map(_contactKey));
+  el.innerHTML = contacts.map((c, i) => ({ c, i })).sort((a, b) => (a.c.name || '').localeCompare(b.c.name || '')).map(({ c, i }) => `
+    <div class="pk-row"><label class="pk-hit tap"><input type="checkbox" ${selectedContacts.has(i) ? 'checked' : ''} onchange="toggleContactSelect(${i})">${personAvatar(c)}<span class="pk-text"><b>${esc(c.name || c.username || c.email)}</b><small>${c.username ? '@' + esc(c.username) + ' · PromoCat inbox' : esc(c.email || '') + ' · Email'}</small></span></label>${c.username && linked.has(_contactKey(c)) ? '' : `<button type="button" class="row-btn" onclick="removeContact(${i})" title="Delete contact" aria-label="Delete ${esc(c.name || c.email)}">${ICON.trash}</button>`}</div>`).join('')
+    || '<p class="pg-empty">Nobody here yet. Connect with people in the People tab, or add an email address below.</p>';
+  el.scrollTop = y;
+  updatePromoSummary();
+}
+function toggleContactSelect(i) {
+  if (selectedContacts.has(i)) selectedContacts.delete(i);
+  else selectedContacts.add(i);
+  updatePromoSummary();
+}
+
+async function dropToInboxes() {
+  const toSend = contacts.filter((c, i) => selectedContacts.has(i) && c.username);
+  const pl = promoPlaylists[activePromoPlIdx], tracks = pl ? plGetTracks(pl) : [];
+  if (_promoSending || !toSend.length || !tracks.length) return;
+  const btn = document.getElementById('promo-send-btn'), failed = [];
+  let sent = 0;
+  _promoSending = true;
+  btn.disabled = true;
+  try {
+    for (const [k, c] of toSend.entries()) {
+      btn.textContent = `Sending ${k + 1} of ${toSend.length}…`;
+      let got = 0;
+      for (const track of tracks) {
+        try {
+          const { ok } = await api('POST', '/submit-track/' + c.username, {
+            title: track.title, artist: track.artist, album: track.album,
+            bpm: track.bpm, genre: track.genre, artUrl: track.artUrl,
+            url: track.url, note: pl.name, permission: track.avail === 'free' ? 'free' : 'stream',
+          });
+          if (ok) got++;
+        } catch(e) {}
+      }
+      sent += got;
+      if (got < tracks.length) failed.push('@' + c.username);
+    }
+  } finally { _promoSending = false; updatePromoSummary(); }
+  notify(failed.length ? '😾' : '✓', failed.length ? `${sent} of ${tracks.length * toSend.length} tracks sent. Not everything reached ${failed.join(', ')}.`
+    : `“${pl.name}” sent to ${toSend.length} inbox${toSend.length !== 1 ? 'es' : ''}`);
+}
+
+async function firePromo() {
+  const toSend = contacts.filter((c, i) => selectedContacts.has(i) && _isEmailContact(c));
+  if (!toSend.length)     { notify('😾', 'Choose at least one email contact first!'); return; }
+  if (!pickedTracks.size) { notify('😾', 'Pick at least one track!');           return; }
+
+  if (!window._promoLink) await generateAndCopyLink(false);
+  saveTemplate(true);
+  const link      = window._promoLink || '';
+  const tracklist = buildTracklistText();
+  const subject   = promoTemplate.subject;
+  const profile   = artistProfiles[activeProfileIdx];
+
+  // Show HTML email preview modal
+  showEmailPreview(toSend, subject, link, tracklist, profile?.name || '', profile?.tagline || '');
 }
 
 function addContact() {
@@ -14239,11 +14067,6 @@ function removeContact(i) {
   scheduleSyncToCloud();
 }
 
-function toggleContactSelect(i) {
-  if (selectedContacts.has(i)) selectedContacts.delete(i);
-  else selectedContacts.add(i);
-  renderContacts();
-}
 
 function selectAllContacts() {
   contacts.forEach((_, i) => selectedContacts.add(i));
@@ -14255,40 +14078,13 @@ function clearContactSelection() {
   renderContacts();
 }
 
-function renderContacts() {
-  // Also update full contacts tab if visible
-  const connPanel = document.getElementById('panel-connections');
-  const contactsSubPanel = document.getElementById('people-panel-contacts');
-  if (connPanel?.classList.contains('active') && contactsSubPanel?.style.display !== 'none') renderContactsTab();
-  const el = document.getElementById('contact-list');
-  const selCount = selectedContacts.size;
-  const total = contacts.length;
-  document.getElementById('contact-count').textContent =
-    total + ' CONTACT' + (total !== 1 ? 'S' : '') +
-    (total ? ' · ' + selCount + ' SELECTED' : '');
-
-  if (!total) {
-    el.innerHTML = '<div class="contact-empty">NO CONTACTS YET — ADD EMAILS ABOVE</div>';
-    return;
-  }
-  el.innerHTML = contacts.map((c, i) => {
-    const isUser = !!c.username;
-    return `
-    <div class="contact-item${selectedContacts.has(i) ? ' selected' : ''}" onclick="toggleContactSelect(${i})">
-      <div class="contact-check"></div>
-      <span class="contact-name" ${isUser ? `style="cursor:pointer;text-decoration:underline dotted;" onclick="event.stopPropagation();openUserProfile('${jsq(c.username)}')"` : ''}>${esc(c.name)}</span>
-      <span class="contact-email">${esc(c.email)}</span>
-      <button class="contact-del" onclick="event.stopPropagation();removeContact(${i})" title="Remove">✕</button>
-    </div>`;
-  }).join('');
-}
 
 // ── TEMPLATE ──
-function saveTemplate() {
+function saveTemplate(quiet) {
   promoTemplate.subject = document.getElementById('t-subject')?.value.trim() || promoTemplate.subject;
   promoTemplate.body    = document.getElementById('t-body')?.value || promoTemplate.body;
   try { localStorage.setItem('promo_template_' + (currentUser?.username||''), JSON.stringify(promoTemplate)); } catch(e) {}
-  notify('💾', 'Email template saved!');
+  if (!quiet) notify('✓', 'Message saved');
 }
 
 function loadTemplate() {
@@ -14306,71 +14102,11 @@ function renderPromoPickerDebounced() {
   _promoPickerTimer = setTimeout(renderPromoPicker, 60);
 }
 
-function renderPromoTab() {
-  renderSavedPromoList();
-  renderPromoPicker();
-  renderContacts();
-  // Restore template if saved
-  const tmpl = cacheGet('promo_template_' + (currentUser?.username||''));
-  if (tmpl) {
-    if (tmpl.subject) document.getElementById('t-subject').value = tmpl.subject;
-    if (tmpl.body)    document.getElementById('t-body').value    = tmpl.body;
-  }
-}
-function renderPromoPicker() {
-  const el = document.getElementById('promo-track-picker');
-  if (!el) return;
-  if (!playlist.length) {
-    el.innerHTML = '<div class="contact-empty">NO TRACKS LOADED — ADD TRACKS FIRST</div>';
-    return;
-  }
-  // If list already built and same length, just update picked classes (no DOM rebuild)
-  const existing = el.querySelectorAll('.pick-item');
-  if (existing.length === playlist.length) {
-    // Items are in reversed order, so index from end
-    existing.forEach((row, dispIdx) => {
-      const realIdx = playlist.length - 1 - dispIdx;
-      row.classList.toggle('picked', pickedTracks.has(realIdx));
-    });
-    return;
-  }
-  // Full build only when track count changes — newest first (reverse index order)
-  const reversed = playlist.map((t, i) => ({ t, i })).reverse();
-  el.innerHTML = reversed.map(({ t, i }) => `
-    <div class="pick-item${pickedTracks.has(i) ? ' picked' : ''}" onclick="togglePick(${i})">
-      <div class="pick-check"></div>
-      <div class="pick-info">
-        <div class="pick-title">${esc(t.title)}</div>
-        <div class="pick-artist">${esc(t.artist)}${t.album && t.album !== 'Unknown Album' ? ' · ' + esc(t.album) : ''}${t.bpm ? ' · ' + t.bpm + ' BPM' : ''}</div>
-      </div>
-      <div class="pick-meta">
-        <span class="avail-badge ${t.avail||'undecided'}">${(t.avail||'?').toUpperCase()}</span>
-        ${t.genre ? `<div style="margin-top:2px;color:var(--text-muted);">${esc(t.genre)}</div>` : ''}
-      </div>
-    </div>`).join('');
-}
 
-function togglePick(i) {
-  if (pickedTracks.has(i)) pickedTracks.delete(i);
-  else pickedTracks.add(i);
-  renderPromoPickerDebounced();
-}
 
-function selectAllTracks() {
-  if (pickedTracks.size === playlist.length) {
-    pickedTracks.clear();
-  } else {
-    playlist.forEach((_, i) => pickedTracks.add(i));
-  }
-  renderPromoPicker();
-}
 
 // genPromoLink → now handled by saveAndGenerateLink()
 
-function copyPromoLink() {
-  const txt = document.getElementById('promo-link-text').textContent;
-  navigator.clipboard.writeText(txt).then(() => notify('🔗', 'Link copied!'));
-}
 
 // ── BUILD TRACKLIST TEXT ──
 function buildTracklistText() {
@@ -14480,22 +14216,6 @@ function buildHtmlEmail(name, tracklist, link, profileName, profileTagline) {
 }
 
 // ── FIRE PROMO ──
-function firePromo() {
-  const toSend = contacts.filter((_, i) => selectedContacts.has(i));
-  if (!toSend.length)     { notify('😾', 'Select at least one contact first!'); return; }
-  if (!pickedTracks.size) { notify('😾', 'Pick at least one track!');           return; }
-
-  saveTemplate();
-  const link      = window._promoLink || '';
-  const tracklist = buildTracklistText();
-  const subject   = promoTemplate.subject;
-  const profile   = artistProfiles[activeProfileIdx];
-  const profileName    = profile?.name    || '';
-  const profileTagline = profile?.tagline || '';
-
-  // Show HTML email preview modal
-  showEmailPreview(toSend, subject, link, tracklist, profileName, profileTagline);
-}
 
 function showEmailPreview(toSend, subject, link, tracklist, profileName, profileTagline) {
   // Build HTML for first recipient (personalised) or generic
@@ -15005,6 +14725,9 @@ async function unsubscribePush() {
 // ═══════════════════════════════════════════════════════
 // PLAYLISTS TAB
 // ═══════════════════════════════════════════════════════
+let _plEditorOpen = false;
+let _plTabCover   = null;  // picture chosen in the editor, saved with the rest
+let _plTabReturn  = null;  // playlist to go back to when opened from its own page
 let _plTabEditIdx  = -1;
 let _plTabPicked   = new Set();
 let _plTabOrder    = []; // ordered indices — respects drag order
@@ -15262,347 +14985,19 @@ function escHtml(s) {
   return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
 }
 
-function plTabUploadCover(idx) {
-  const input = document.createElement('input');
-  input.type = 'file';
-  input.accept = 'image/*';
-  input.style.display = 'none';
-  document.body.appendChild(input);
-  input.onchange = async () => {
-    const file = input.files[0];
-    document.body.removeChild(input);
-    if (!file) return;
-    if (file.size > 2 * 1024 * 1024) { notify('😾', 'Cover image too large — max 2MB'); return; }
-    // Convert to base64
-    const reader = new FileReader();
-    reader.onload = e => {
-      const dataUrl = e.target.result;
-      // Resize to max 400x400 via canvas to keep storage small
-      const img = new Image();
-      img.onload = () => {
-        const canvas = document.createElement('canvas');
-        const size = Math.min(img.width, img.height, 400);
-        canvas.width = size;
-        canvas.height = size;
-        const ctx2 = canvas.getContext('2d');
-        // Crop to square
-        const sx = (img.width  - Math.min(img.width, img.height)) / 2;
-        const sy = (img.height - Math.min(img.width, img.height)) / 2;
-        const sSize = Math.min(img.width, img.height);
-        ctx2.drawImage(img, sx, sy, sSize, sSize, 0, 0, size, size);
-        const compressed = canvas.toDataURL('image/jpeg', 0.8);
-        promoPlaylists[idx] = { ...promoPlaylists[idx], cover: compressed };
-        savePromoPlaylists();
-        renderPlTab();
-        notify('🖼', 'Cover photo saved!');
-      };
-      img.src = dataUrl;
-    };
-    reader.readAsDataURL(file);
-  };
-  input.click();
-}
 
 function renderPlaylists() { renderPlTab(); }
-function renderPlTab() {
-  // Only close the separate edit panel, not the inline edit state
-  const editEl = document.getElementById('pl-tab-edit');
-  if (editEl) editEl.style.display = 'none';
-  const listEl  = document.getElementById('pl-tab-list');
-  const emptyEl = document.getElementById('pl-tab-empty');
-  if (listEl) listEl.style.display = '';
-  if (emptyEl) emptyEl.style.display = 'none';
-  const listEl2 = document.getElementById('pl-tab-list');
-  if (!listEl2) return;
-  if (!promoPlaylists.length) {
-    listEl2.innerHTML = '';
-    if (emptyEl) emptyEl.style.display = 'block';
-    return;
-  }
-  if (emptyEl) emptyEl.style.display = 'none';
-  listEl2.innerHTML = promoPlaylists.map((pl, i) => {
-    const isEditing = _plInlineEditIdx === i;
-    // Use working copy when editing so drag order is preserved across re-renders
-    let sourceIndices;
-    if (isEditing) {
-      sourceIndices = plIdsToIndices(_plInlineOrder);
-    } else {
-      sourceIndices = plGetIndices(pl);
-    }
-    const tracks = sourceIndices.filter(idx => idx < playlist.length).map((idx, pos) => ({ t: playlist[idx], idx, pos }));
-    const link   = pl.slug ? (window.location.origin + '/player#p=' + pl.slug) : '';
-    return `
-    <div id="pl-card-${i}" data-pl-idx="${i}" style="background:var(--win-bg);border:1px solid ${isEditing ? 'var(--lcd-green)' : 'var(--border-lo)'};border-radius:6px;margin-bottom:10px;overflow:hidden;">
-
-      <!-- Card header -->
-      <div onclick="${isEditing ? '' : `plTabToggleExpand(this,${i})`}" style="display:flex;align-items:center;gap:12px;padding:14px;cursor:${isEditing ? 'default' : 'pointer'};">
-        <div style="width:44px;height:44px;border-radius:8px;flex-shrink:0;overflow:hidden;background:rgba(68,221,136,.1);display:flex;align-items:center;justify-content:center;">
-          ${pl.cover
-            ? `<img src="${esc(pl.cover)}" style="width:100%;height:100%;object-fit:cover;" onclick="event.stopPropagation();plTabUploadCover(${i})">`
-            : `<span style="font-size:22px;color:var(--text-muted);cursor:pointer;" onclick="event.stopPropagation();plTabUploadCover(${i})" title="Add cover photo">+</span>`}
-        </div>
-        <div style="flex:1;min-width:0;">
-          <div style="font-family:Inter,sans-serif;font-size:15px;font-weight:700;color:${isEditing ? 'var(--cat-orange)' : 'var(--lcd-green)'};overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc(pl.name)}${isEditing ? ' — EDITING' : ''}</div>
-          <div style="font-family:Inter,sans-serif;font-size:12px;color:var(--text-muted);margin-top:2px;">${tracks.length} track${tracks.length !== 1 ? 's' : ''}${link ? ' · shared' : ''}</div>
-        </div>
-        ${!isEditing ? `<span style="font-family:Inter,sans-serif;font-size:18px;color:var(--text-muted);">›</span>` : ''}
-      </div>
-
-      <!-- Action row -->
-      <div style="display:flex;border-top:1px solid var(--border-lo);">
-        ${isEditing ? `
-          <button onclick="plTabInlineSave(${i})" style="flex:2;padding:11px 6px;background:rgba(68,221,136,.1);border:none;border-right:1px solid var(--border-lo);color:var(--lcd-green);font-family:Inter,sans-serif;font-size:12px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:3px;">
-            <span style="font-size:16px;">✓</span><span>SAVE</span>
-          </button>
-          <button onclick="plTabInlineCancel()" style="flex:1;padding:11px 6px;background:none;border:none;color:#884422;font-family:Inter,sans-serif;font-size:12px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:3px;">
-            <span style="font-size:16px;">✕</span><span>CANCEL</span>
-          </button>
-        ` : `
-          <button onclick="plTabLoadInPlayer(${i})" style="flex:1;padding:11px 6px;background:none;border:none;border-right:1px solid var(--border-lo);color:var(--lcd-green);font-family:Inter,sans-serif;font-size:12px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:3px;">
-            <span style="font-size:16px;">▶</span><span>PLAY</span>
-          </button>
-          <button onclick="plTabGetLink(${i})" style="flex:1;padding:11px 6px;background:none;border:none;border-right:1px solid var(--border-lo);color:var(--cat-orange);font-family:Inter,sans-serif;font-size:12px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:3px;">
-            <span style="font-size:16px;">⊙</span><span>SHARE</span>
-          </button>
-          <button onclick="plTabInlineEdit(${i})" style="flex:1;padding:11px 6px;background:none;border:none;border-right:1px solid var(--border-lo);color:var(--lcd-green);font-family:Inter,sans-serif;font-size:12px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:3px;">
-            <span style="font-size:16px;">✎</span><span>EDIT</span>
-          </button>
-          <button onclick="plTabUploadCover(${i})" style="flex:1;padding:11px 6px;background:none;border:none;border-right:1px solid var(--border-lo);color:#44aaff;font-family:Inter,sans-serif;font-size:12px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:3px;">
-            <span style="font-size:16px;">🖼</span><span>COVER</span>
-          </button>
-          ${pl.slug ? `
-          <button onclick="showEmbedCode('${jsq(pl.slug)}','${jsq(pl.name)}')" style="flex:1;padding:11px 6px;background:none;border:none;border-right:1px solid var(--border-lo);color:var(--lcd-green);font-family:Inter,sans-serif;font-size:12px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:3px;">
-            <span style="font-size:14px;font-family:Inter,sans-serif;">&lt;/&gt;</span><span>EMBED</span>
-          </button>
-          <button onclick="plTabPickSkin(${i},this)" style="flex:1;padding:11px 6px;background:${pl.skinName ? 'rgba(68,221,136,.08)' : 'none'};border:none;border-right:1px solid var(--border-lo);color:${pl.skinName ? 'var(--cat-orange)' : 'var(--text-muted)'};font-family:Inter,sans-serif;font-size:12px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:3px;" title="${pl.skinName ? 'Skin: ' + pl.skinName + ' — click to change' : 'No skin assigned — click to assign'}">
-            <span style="font-size:16px;">🎨</span><span style="max-width:60px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${pl.skinName ? pl.skinName : 'SKIN'}</span>
-          </button>` : ''}
-          <button onclick="plTabDelete(${i})" style="flex:1;padding:11px 6px;background:none;border:none;color:#884422;font-family:Inter,sans-serif;font-size:12px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:3px;">
-            <span style="font-size:16px;">✕</span><span>DELETE</span>
-          </button>
-        `}
-      </div>
-
-      <!-- Track list / edit list -->
-      <div class="pl-card-tracks" style="display:${isEditing ? 'block' : 'none'};">
-        ${isEditing ? `
-          <div style="padding:10px 14px 0;display:flex;flex-direction:column;gap:8px;">
-            <input id="pl-name-input-${i}" class="finput" type="text" value="${esc(pl.name||'')}" placeholder="Playlist name…" maxlength="60" autocorrect="off" spellcheck="false" style="width:100%;font-size:14px;font-weight:700;box-sizing:border-box;">
-            <textarea id="pl-desc-input-${i}" class="finput" placeholder="Add a short description… (optional)" rows="2" autocorrect="on" spellcheck="true" style="width:100%;resize:none;font-size:13px;box-sizing:border-box;">${esc(pl.description||'')}</textarea>
-          </div>
-          <div style="font-family:Inter,sans-serif;font-size:11px;color:var(--text-muted);letter-spacing:.5px;padding:8px 14px 4px;">DRAG TO REORDER — TAP ✕ TO REMOVE</div>
-          <div id="pl-inline-list-${i}">
-            ${tracks.map(({ t, idx, pos }) => `
-              <div class="pl-sort-item" data-sort-idx="${pos}"
-                ondragstart="plInlineDragStart()" ondragover="plInlineDragOver(event)" ondrop="plInlineDrop()" ondragend="plInlineDragEnd()"
-                style="display:flex;align-items:center;gap:10px;padding:10px 14px;border-top:1px solid var(--border-lo);background:var(--win-bg);">
-                <span data-sort-handle style="font-size:22px;color:var(--text-muted);flex-shrink:0;cursor:grab;padding:4px 6px;touch-action:none;user-select:none;">⠿</span>
-                ${t.artUrl
-                  ? `<img src="${esc(t.artUrl)}" style="width:36px;height:36px;object-fit:cover;border-radius:4px;flex-shrink:0;">`
-                  : `<div style="width:36px;height:36px;background:rgba(68,221,136,.08);border-radius:4px;display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0;">♪</div>`}
-                <div style="flex:1;min-width:0;">
-                  <div style="font-family:Inter,sans-serif;font-size:13px;font-weight:600;color:var(--lcd-green);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc(t.title)}</div>
-                  <div style="font-family:Inter,sans-serif;font-size:12px;color:var(--text-muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc(t.artist)}</div>
-                </div>
-                <button onclick="plInlineRemove(${pos},${i})" style="background:none;border:none;color:#884422;font-size:18px;cursor:pointer;flex-shrink:0;padding:4px 8px;">✕</button>
-              </div>`).join('')}
-          </div>` :
-          (!tracks.length
-            ? `<div style="font-family:Inter,sans-serif;font-size:13px;color:var(--text-muted);padding:12px 14px;">No tracks yet — tap EDIT to add some</div>`
-            : tracks.map(({ t }) => `
-              <div style="display:flex;align-items:center;gap:10px;padding:10px 14px;border-top:1px solid var(--border-lo);">
-                ${t.artUrl
-                  ? `<img src="${esc(t.artUrl)}" style="width:40px;height:40px;object-fit:cover;border-radius:4px;flex-shrink:0;">`
-                  : `<div style="width:40px;height:40px;background:rgba(68,221,136,.08);border-radius:4px;display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0;">♪</div>`}
-                <div style="flex:1;min-width:0;">
-                  <div style="font-family:Inter,sans-serif;font-size:13px;font-weight:600;color:var(--lcd-green);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc(t.title)}</div>
-                  <div style="font-family:Inter,sans-serif;font-size:12px;color:var(--text-muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc(t.artist)}${t.bpm ? ' · ' + t.bpm + ' BPM' : ''}</div>
-                </div>
-              </div>`).join(''))
-        }
-        ${!isEditing && link ? `
-          <div style="padding:10px 14px;border-top:1px solid var(--border-lo);display:flex;align-items:center;gap:8px;background:rgba(68,221,136,.04);">
-            <div style="flex:1;min-width:0;font-family:Inter,sans-serif;font-size:12px;color:var(--cat-orange);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc(link)}</div>
-            <button onclick="navigator.clipboard.writeText('${jsq(link)}').then(()=>notify('✓','Copied!'))" style="font-family:Inter,sans-serif;font-size:12px;color:var(--lcd-green);background:none;border:1px solid var(--border-lo);padding:5px 10px;cursor:pointer;flex-shrink:0;">⊙</button>
-          </div>` : ''}
-      </div>
-
-    </div>`;
-  }).join('');
-}
 
 
 // ── Inline edit state ──
-let _plInlineEditIdx = -1;
-let _plInlineDragPos = null;
-// Working copy (stable track IDs, in order) for the card being edited.
-// IDs, not array positions, so a background sync can't scramble the edit.
-let _plInlineOrder  = [];
 
-function _plInlineWireSort(i) {
-  requestAnimationFrame(() => {
-    const container = document.getElementById('pl-inline-list-' + i);
-    if (!container) return;
-    initSortable(container, (newOrder) => {
-      // newOrder = original positions in new DOM order. Commit, then re-render so
-      // positions (data-sort-idx and ✕ buttons) match the new order.
-      const snapshot = plIdsToIndices(_plInlineOrder).map(j => playlist[j].id);
-      _plInlineOrder = newOrder.map(pos => snapshot[pos]).filter(Boolean);
-      _plInlineRerender(i);
-    });
-  });
-}
 // Re-render the card being edited without losing typed name/description
-function _plInlineRerender(i) {
-  const nameVal = document.getElementById('pl-name-input-' + i)?.value;
-  const descVal = document.getElementById('pl-desc-input-' + i)?.value;
-  renderPlTab();
-  const n = document.getElementById('pl-name-input-' + i); if (n && nameVal !== undefined) n.value = nameVal;
-  const d = document.getElementById('pl-desc-input-' + i); if (d && descVal !== undefined) d.value = descVal;
-  _plInlineWireSort(i);
-}
 
-function plTabInlineEdit(i) {
-  if (!promoPlaylists[i]) return;
-  _plInlineEditIdx = i;
-  ensureTrackIds();
-  _plInlineOrder = plGetIndices(promoPlaylists[i]).map(j => playlist[j].id);
-  renderPlTab();
-  _plInlineWireSort(i);
-}
-function plTabInlineCancel() {
-  _plInlineEditIdx = -1;
-  _plInlineOrder   = [];
-  renderPlTab();
-}
-function plTabInlineSave(i) {
-  const pl = promoPlaylists[i];
-  if (!pl) return;
-  plSetIndices(pl, plIdsToIndices(_plInlineOrder));
-  const nameInput = document.getElementById('pl-name-input-' + i);
-  if (nameInput && nameInput.value.trim()) pl.name = nameInput.value.trim();
-  const descInput = document.getElementById('pl-desc-input-' + i);
-  if (descInput) pl.description = descInput.value.trim();
-  _plInlineEditIdx = -1;
-  _plInlineOrder   = [];
-  savePromoPlaylists();
-  refreshPlaylistShare(pl);
-  if (_activePlPlaylistIdx === i) loadPlaylistView(i, true);
-  notify('✓', '"' + (pl.name || 'Playlist') + '" saved!');
-  updatePlModeSelect();
-  renderPlTab();
-}
-function plInlineRemove(pos, i) {
-  const ids = plIdsToIndices(_plInlineOrder).map(j => playlist[j].id);
-  ids.splice(pos, 1);
-  _plInlineOrder = ids;
-  _plInlineRerender(i);
-}
 
 // Inline drag-to-reorder handlers — now handled by initSortable
-function plInlineDragStart(){}
-function plInlineDragOver(e){e.preventDefault();}
-function plInlineDrop(){}
-function plInlineDragEnd(){}
-
-function plTabToggleExpand(hdr, i) {
-  const card   = document.getElementById('pl-card-' + i);
-  const tracks = card?.querySelector('.pl-card-tracks');
-  const arrow  = hdr.querySelector('span:last-child');
-  if (!tracks) return;
-  const open = tracks.style.display !== 'none';
-  tracks.style.display = open ? 'none' : 'block';
-  if (arrow) arrow.style.transform = open ? '' : 'rotate(90deg)';
-}
 
 
-function plTabNewPlaylist() {
-  const limits = getTierLimits();
-  if (limits.maxPlaylists !== Infinity && promoPlaylists.length >= limits.maxPlaylists) {
-    notify('🔒', `Your plan allows max ${limits.maxPlaylists} playlists. Upgrade to Pro for unlimited.`);
-    return;
-  }
-  _plTabEditIdx = -1;
-  _plTabPicked  = new Set();
-  _plTabOrder   = [];
-  document.getElementById('pl-tab-name').value = '';
-  document.getElementById('pl-tab-edit-title').textContent = 'NEW PLAYLIST';
-  renderPlTabPicker();
-  document.getElementById('pl-tab-list').style.display  = 'none';
-  document.getElementById('pl-tab-empty').style.display = 'none';
-  document.getElementById('pl-tab-edit').style.display  = '';
-  const bb = document.querySelector('#panel-playlists .back-btn');
-  if (bb) bb.style.display = 'none';
-  setTimeout(() => document.getElementById('pl-tab-name')?.focus(), 80);
-}
-function plTabStartEdit(i) {
-  const pl = promoPlaylists[i];
-  if (!pl) return;
-  _plTabEditIdx = i;
-  _plTabOrder   = plGetIndices(pl); // preserve saved order
-  _plTabPicked  = new Set(_plTabOrder);
-  document.getElementById('pl-tab-name').value = pl.name;
-  document.getElementById('pl-tab-edit-title').textContent = 'EDITING: ' + pl.name.toUpperCase();
-  renderPlTabPicker();
-  document.getElementById('pl-tab-list').style.display  = 'none';
-  document.getElementById('pl-tab-empty').style.display = 'none';
-  document.getElementById('pl-tab-edit').style.display  = '';
-  const bb = document.querySelector('#panel-playlists .back-btn');
-  if (bb) bb.style.display = 'none';
-}
-function plTabCloseEdit() {
-  _plTabEditIdx = -1;
-  _plTabPicked  = new Set();
-  _plTabOrder   = [];
-  const editEl = document.getElementById('pl-tab-edit');
-  if (editEl) editEl.style.display = 'none';
-  const listEl = document.getElementById('pl-tab-list');
-  if (listEl) listEl.style.display = '';
-  const bb = document.querySelector('#panel-playlists .back-btn');
-  if (bb) bb.style.display = '';
-}
-function renderPlTabPicker() {
-  const el = document.getElementById('pl-tab-picker');
-  const countEl = document.getElementById('pl-tab-edit-count');
-  if (!el) return;
-  if (!playlist.length) { el.innerHTML = '<div class="contact-empty">NO TRACKS YET</div>'; return; }
-  if (countEl) countEl.textContent = _plTabOrder.length + ' selected';
 
-  // ── Section 1: tracks in playlist, drag to reorder ──
-  const inList = _plTabOrder.length ? `
-    <div style="font-family:Inter,sans-serif;font-size:11px;color:var(--text-muted);letter-spacing:.5px;margin-bottom:6px;">IN PLAYLIST — DRAG TO REORDER</div>
-    <div id="pl-sort-container">
-    ${_plTabOrder.map((trackIdx, pos) => {
-      const t = playlist[trackIdx];
-      if (!t) return '';
-      return `<div class="pl-sort-item" data-pos="${pos}">
-          <span class="pl-sort-handle" style="cursor:grab;touch-action:none;">⠿</span>
-          <div style="flex:1;min-width:0;">
-            <div style="font-family:Inter,sans-serif;font-size:13px;font-weight:600;color:var(--lcd-green);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc(t.title)}</div>
-            <div style="font-family:Inter,sans-serif;font-size:12px;color:var(--text-muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc(t.artist)}${t.bpm ? ' · ' + t.bpm + ' BPM' : ''}</div>
-          </div>
-          <button onclick="plTabRemoveTrack(${pos})" style="background:none;border:none;color:#884422;font-size:15px;cursor:pointer;flex-shrink:0;padding:2px 6px;">✕</button>
-        </div>`;
-    }).join('')}
-    </div>
-    <div style="margin-bottom:14px;"></div>` : `<div style="font-family:Inter,sans-serif;font-size:12px;color:var(--text-muted);padding:8px 0 12px;">No tracks yet — add from below</div>`;
-
-  // ── Section 2: unselected tracks to add ──
-  const unselected = playlist.map((t, i) => ({ t, i })).filter(({ i }) => !_plTabPicked.has(i));
-  const addList = unselected.length ? `
-    <div style="font-family:Inter,sans-serif;font-size:11px;color:var(--text-muted);letter-spacing:.5px;margin-bottom:6px;">ADD TRACKS</div>
-    ${unselected.map(({ t, i }) => `
-      <div class="pick-item" onclick="plTabAddTrack(${i})">
-        <div class="pick-check"></div>
-        <div class="pick-info">
-          <div class="pick-title">${esc(t.title)}</div>
-          <div class="pick-artist">${esc(t.artist)}${t.album && t.album !== 'Unknown Album' ? ' · ' + esc(t.album) : ''}${t.bpm ? ' · ' + t.bpm + ' BPM' : ''}</div>
-        </div>
-      </div>`).join('')}` : '';
-
-  el.innerHTML = inList + addList;
-  _plTabWireDrag();
-}
 
 function _plTabWireDrag() {
   const container = document.getElementById('pl-sort-container');
@@ -15634,7 +15029,7 @@ function _plTabWireDrag() {
     }
 
     // Auto-scroll the picker container when near edges
-    const picker = document.getElementById('pl-tab-picker');
+    const picker = document.getElementById('panel-playlists');
     if (picker) {
       const pr = picker.getBoundingClientRect();
       const zone = 60;
@@ -15654,8 +15049,7 @@ function _plTabWireDrag() {
     container.insertBefore(state.item, state.placeholder);
     state.placeholder.remove();
     state.ghost.remove();
-    state.item.style.opacity = '';
-    state.item.style.pointerEvents = '';
+    state.item.style.display = '';
 
     // Read final DOM order and commit
     const newOrder = getItems().map(el => parseInt(el.dataset.pos));
@@ -15690,9 +15084,8 @@ function _plTabWireDrag() {
       placeholder.style.cssText = `height:${rect.height}px; background:var(--border-lo); opacity:.3; margin:1px 0;`;
       container.insertBefore(placeholder, item);
 
-      // Hide original
-      item.style.opacity = '0';
-      item.style.pointerEvents = 'none';
+      // Take the original out of the layout: the placeholder stands in for it
+      item.style.display = 'none';
 
       const mouseMove = e => onMove(e.clientY);
       const touchMove = e => { e.preventDefault(); onMove(e.touches[0].clientY); };
@@ -15733,7 +15126,6 @@ function plTabSelectAll() {
   playlist.forEach((_, i) => { if (!_plTabPicked.has(i)) { _plTabPicked.add(i); _plTabOrder.push(i); } });
   renderPlTabPicker();
 }
-function plTabClearAll() { _plTabPicked.clear(); _plTabOrder = []; renderPlTabPicker(); }
 
 // ═══════════════════════════════════════════════════════
 // UNIFIED TOUCH + MOUSE DRAG-TO-REORDER
@@ -15827,46 +15219,289 @@ function initSortable(container, onReorder) {
   container._sortCleanup = () => obs.disconnect();
 }
 
+function openTrackMenu(e, i) {
+  const t = playlist[i];
+  if (!t) return;
+  const ev = menuEvent(e), pl = promoPlaylists[_activePlPlaylistIdx], mine = !isSharedView;
+  openActionSheet(e, { title: t.title, sub: t.artist, art: t.artUrl }, [
+    mine && { icon: 'plus', label: 'Add to playlist', act: () => showAddToPlaylistMenu(ev, i) },
+    mine && pl && { icon: 'minus', label: 'Remove from “' + pl.name + '”', act: () => removeTrackFromPlaylist(_activePlPlaylistIdx, i) },
+    mine && currentUser && { icon: 'send', label: 'Send to someone', act: () => openDropPicker(ev, i) },
+    mine && { icon: 'link', label: 'Copy share link', act: () => shareTrackLink(ev, i) },
+    { icon: 'info', label: 'Track details', act: () => { toggleTrackInfo(ev, i); document.getElementById('track-info-' + i)?.scrollIntoView({ block: 'nearest' }); } },
+    mine && { icon: 'edit', label: 'Edit track', act: () => editTrack(ev, i) },
+    mine && { icon: 'trash', label: 'Delete track', danger: true, act: () => deleteTrackInEditMode(i) },
+  ]);
+}
+
+function removeTrackFromPlaylist(plIdx, trackIdx) {
+  const pl = promoPlaylists[plIdx];
+  if (!pl) return;
+  plSetIndices(pl, plGetIndices(pl).filter(x => x !== trackIdx));
+  savePromoPlaylists();
+  refreshPlaylistShare(pl);
+  loadPlaylistView(plIdx, true);
+  notify('✓', 'Removed from ' + pl.name);
+}
+
+function openInboxMenu(e, i) {
+  const t = inbox[i];
+  if (!t) return;
+  const perm = t.permission || 'stream', canDl = perm === 'download' || perm === 'free' || t.downloadable;
+  const wav = canDl ? (t.wavLink || (t.url ? resolveDownloadUrl(t.url) : '')) : '', mp3 = canDl ? (t.mp3Link || '') : '';
+  const file = (t.title || 'track').replace(/[^a-zA-Z0-9 _-]/g, ''), from = t.senderUsername || '';
+  openActionSheet(e, { title: t.title, sub: t.artist, art: t.artUrl }, [
+    { icon: 'plus', label: 'Add to playlist', act: () => addInboxTrackToPlaylist(i) },
+    { icon: 'star', label: t.rating || t.feedback ? 'Change feedback' : 'Give feedback', act: () => openInboxFeedback(i) },
+    wav && { icon: 'download', label: t.wavLink ? 'Download WAV' : 'Download', act: () => triggerDownload(wav, file) },
+    mp3 && mp3 !== wav && { icon: 'download', label: 'Download MP3', act: () => triggerDownload(mp3, file + '.mp3') },
+    from && { icon: 'user', label: 'View @' + from, act: () => openUserProfile(from) },
+    from && { icon: 'chat', label: 'Message @' + from, act: () => openChat(from, t.senderDisplay || from) },
+    t.viaPage && { icon: 'people', label: 'Open ' + (t.viaPageName || 'page'), act: () => openPage(t.viaPage) },
+    { icon: 'trash', label: 'Remove from promos', danger: true, act: () => deleteInboxTrack(i) },
+  ]);
+}
+
+function renderInboxRows(rows) {
+  return rows.map(({ t, i }, n) => {
+    const from = t.senderUsername || t.senderName || '';
+    return `
+    <div class="pl-item promo-row${!t.listened ? ' unlistened' : ''}${i === inboxCurIdx ? ' cur' : ''}" data-inbox-idx="${i}">
+      <div class="pl-left" onclick="_userHasInteracted=true;loadInboxTrack(${i})">
+        <span class="pl-num">${n + 1}</span>
+        <span class="pl-thumb">${t.artUrl ? `<img src="${esc(t.artUrl)}" alt="" loading="lazy" onerror="this.outerHTML=ICON.note">` : ICON.note}</span>
+        <div class="pl-info">
+          <div class="pl-title">${!t.listened ? '<i class="new-dot" title="New"></i>' : ''}${esc(t.title)}</div>
+          <div class="pl-artist">${esc(t.artist)}${t.album && t.album !== 'Unknown Album' ? ' · ' + esc(t.album) : ''}</div>
+          <div class="pl-from">${from ? 'From @' + esc(from) : 'Anonymous'}${t.viaPage ? ' via ' + esc(t.viaPageName) : ''} · ${new Date(t.submittedAt || t.receivedAt || Date.now()).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}</div>
+          ${t.note ? `<div class="pl-note">“${esc(t.note)}”</div>` : ''}
+          ${t.rating || t.feedback ? `<div class="pl-note">${t.rating ? `<span class="stars">${'★'.repeat(t.rating)}</span> ` : ''}${t.feedback ? 'You said: ' + esc(t.feedback) : ''}</div>` : ''}
+        </div>
+        <span class="pl-c genre">${esc((t.genre || '').replace(/-/g, ' '))}</span>
+        <span class="pl-c bpm">${formatBpm(t.bpm)}</span>
+        <span class="pl-c key" title="${esc(t.key || '')}">${esc(t.camelot || t.key || '')}</span>
+        <span class="pl-c dur r">${t.duration ? fmt(t.duration) : ''}</span>
+      </div>
+      <div class="pl-right">
+        <button type="button" class="row-btn add" onclick="addInboxTrackToPlaylist(${i})" title="Add to playlist" aria-label="Add ${esc(t.title)} to a playlist">${ICON.plus}</button>
+        <button type="button" class="row-btn" onclick="openInboxMenu(event,${i})" title="More" aria-label="More options for ${esc(t.title)}">${ICON.more}</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+// ── Covers ──
+// A playlist's picture: its own cover, or one made from its tracks' artwork
+function plArtHtml(pl) {
+  if (pl.cover) return _coverImg(pl.cover);
+  const arts = [...new Set(plGetTracks(pl).map(t => t.artUrl).filter(Boolean))];
+  if (arts.length >= 4) return `<span class="mosaic">${arts.slice(0, 4).map(_coverImg).join('')}</span>`;
+  return arts.length ? _coverImg(arts[0]) : ICON.list;
+}
+
+// Choose a photo, crop it square and shrink it, so any phone photo works
+function pickCoverImage(done) {
+  const input = document.createElement('input');
+  input.type = 'file'; input.accept = 'image/*'; input.style.display = 'none';
+  document.body.appendChild(input);
+  input.oncancel = () => input.remove();
+  input.onchange = () => {
+    const file = input.files[0];
+    input.remove();
+    if (!file) return;
+    const url = URL.createObjectURL(file), img = new Image();
+    img.onload = () => {
+      const side = Math.min(img.naturalWidth, img.naturalHeight), size = Math.min(side, 400);
+      const c = document.createElement('canvas');
+      c.width = c.height = size;
+      c.getContext('2d').drawImage(img, (img.naturalWidth - side) / 2, (img.naturalHeight - side) / 2, side, side, 0, 0, size, size);
+      URL.revokeObjectURL(url);
+      done(c.toDataURL('image/jpeg', 0.82));
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); notify('😾', 'That picture can’t be opened. Try a JPG or PNG.'); };
+    img.src = url;
+  };
+  input.click();
+}
+
+function coverMenu(e, pl, set) {
+  if (!pl.cover) { e?.stopPropagation?.(); pickCoverImage(set); return; }
+  openActionSheet(e, { title: pl.name || 'Playlist', sub: 'Playlist picture', artHtml: plArtHtml(pl) }, [
+    { icon: 'camera', label: 'Choose a new picture', act: () => pickCoverImage(set) },
+    { icon: 'list', label: 'Use the tracks’ artwork instead', act: () => set(null) },
+  ]);
+}
+function openCoverMenu(e, i) {
+  const pl = promoPlaylists[i];
+  if (pl) coverMenu(e, pl, cover => setPlaylistCover(pl.id, cover));
+}
+function setPlaylistCover(id, cover) {
+  const pl = promoPlaylists.find(p => p.id === id); // look it up again: a sync may have replaced it meanwhile
+  if (!pl) return;
+  pl.cover = cover;
+  savePromoPlaylists();
+  renderPlTab();
+  renderSavedPromoList();
+  updateShell();
+  notify('✓', cover ? 'Picture updated' : 'Using the tracks’ artwork');
+}
+
+// ── Playlists page ──
+function renderPlTab() {
+  const $ = id => document.getElementById(id);
+  if (!$('pl-tab-list') || _plEditorOpen) return; // never redraw over an open editor
+  $('pl-tab-edit').style.display = 'none';
+  $('pl-tab-head').style.display = $('pl-tab-list').style.display = promoPlaylists.length ? '' : 'none';
+  $('pl-tab-empty').style.display = promoPlaylists.length ? 'none' : 'block';
+  $('pl-tab-count').textContent = promoPlaylists.length + (promoPlaylists.length === 1 ? ' playlist' : ' playlists');
+  $('pl-tab-list').innerHTML = promoPlaylists.map((pl, i) => {
+    const n = plGetIndices(pl).length, name = esc(pl.name || 'Untitled');
+    return `
+    <div class="plc">
+      <div class="plc-pic">
+        <button type="button" class="plc-art" onclick="navPlaylist(${i})" aria-label="Open ${name}">${plArtHtml(pl)}</button>
+        <button type="button" class="plc-cam" onclick="openCoverMenu(event,${i})" title="Change picture" aria-label="Change picture for ${name}">${ICON.camera}</button>
+        ${n ? `<button type="button" class="plc-play" onclick="playPlaylist(${i})" title="Play" aria-label="Play ${name}">${ICON.play}</button>` : ''}
+      </div>
+      <div class="plc-foot">
+        <button type="button" class="plc-text" onclick="navPlaylist(${i})"><b>${name}</b><small>${n} track${n !== 1 ? 's' : ''}${pl.slug ? ' · Shared' : ''}</small></button>
+        <button type="button" class="row-btn" onclick="openPlaylistMenu(event,${i})" title="More" aria-label="More options for ${name}">${ICON.more}</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function openPlaylistMenu(e, i) {
+  const pl = promoPlaylists[i];
+  if (!pl) return;
+  const ev = menuEvent(e), n = plGetIndices(pl).length;
+  openActionSheet(e, { title: pl.name, sub: n + ' track' + (n !== 1 ? 's' : ''), artHtml: plArtHtml(pl) }, [
+    n && { icon: 'play', label: 'Play', act: () => playPlaylist(i) },
+    { icon: 'edit', label: 'Edit name and tracks', act: () => editPlaylistHere(i) },
+    { icon: 'camera', label: pl.cover ? 'Change picture' : 'Add a picture', act: () => openCoverMenu(ev, i) },
+    n && { icon: 'send', label: 'Send as a promo', act: () => { _activePeopleTab = 'promo'; switchTab('connections'); loadPromoPlaylist(i); } },
+    n && { icon: 'link', label: 'Copy share link', act: () => plTabGetLink(i) },
+    pl.slug && { icon: 'code', label: 'Get embed code', act: () => showEmbedCode(pl.slug, pl.name) },
+    pl.slug && { icon: 'palette', label: pl.skinName ? 'Share page skin: ' + pl.skinName : 'Choose share page skin', act: () => plTabPickSkin(i, ev.currentTarget) },
+    { icon: 'trash', label: 'Delete playlist', danger: true, act: () => plTabDelete(i) },
+  ]);
+}
+
+function playPlaylist(i) {
+  navPlaylist(i);
+  playCurrentView();
+}
+
+// ── Playlist editor ──
+function openPlEditor(pl, i) {
+  _plEditorOpen = true;
+  _plTabEditIdx = i;
+  _plTabOrder   = pl ? plGetIndices(pl) : [];
+  _plTabPicked  = new Set(_plTabOrder);
+  _plTabCover   = pl?.cover || null;
+  document.getElementById('pl-tab-name').value = pl?.name || '';
+  document.getElementById('pl-tab-desc').value = pl?.description || '';
+  document.getElementById('pl-tab-search').value = '';
+  document.getElementById('pl-tab-edit-title').textContent = pl ? 'Edit playlist' : 'New playlist';
+  renderPlEditorCover();
+  renderPlTabPicker();
+  for (const id of ['pl-tab-head', 'pl-tab-list', 'pl-tab-empty']) document.getElementById(id).style.display = 'none';
+  document.getElementById('pl-tab-edit').style.display = '';
+  document.getElementById('panel-playlists').scrollTop = 0;
+}
+function plEditorDraft() {
+  return { name: document.getElementById('pl-tab-name').value, cover: _plTabCover, trackIds: _plTabOrder.map(x => playlist[x]?.id).filter(Boolean) };
+}
+function renderPlEditorCover() {
+  document.getElementById('pl-tab-cover').innerHTML = plArtHtml(plEditorDraft()) + `<span class="cov-edit">${ICON.camera}${_plTabCover ? 'Change' : 'Add picture'}</span>`;
+}
+function editPlEditorCover(e) { coverMenu(e, plEditorDraft(), c => { _plTabCover = c; renderPlEditorCover(); }); }
+
+function plTabNewPlaylist() {
+  const limits = getTierLimits();
+  if (limits.maxPlaylists !== Infinity && promoPlaylists.length >= limits.maxPlaylists) {
+    notify('🔒', `Your plan allows max ${limits.maxPlaylists} playlists. Upgrade to Pro for unlimited.`);
+    return;
+  }
+  _plTabReturn = null;
+  ensureTrackIds();
+  openPlEditor(null, -1);
+  setTimeout(() => document.getElementById('pl-tab-name')?.focus(), 80);
+}
+function plTabStartEdit(i) {
+  if (!promoPlaylists[i]) return;
+  _plTabReturn = null;
+  ensureTrackIds();
+  openPlEditor(promoPlaylists[i], i);
+}
+function openActivePlaylistEdit() {
+  const i = _activePlPlaylistIdx, pl = promoPlaylists[i];
+  if (!pl) return;
+  switchTab('playlists');
+  plTabStartEdit(i);
+  _plTabReturn = pl.id; // Save and Cancel go back to the playlist itself
+}
+function resetPlEditor() {
+  _plEditorOpen = false; _plTabEditIdx = -1; _plTabPicked = new Set(); _plTabOrder = []; _plTabCover = null; _plTabReturn = null;
+  renderPlTab();
+}
+function plTabCloseEdit() {
+  const back = _plTabReturn;
+  resetPlEditor();
+  const i = back == null ? -1 : promoPlaylists.findIndex(p => p.id === back);
+  if (i >= 0) navPlaylist(i);
+}
+
+function renderPlTabPicker() {
+  const el = document.getElementById('pl-tab-picker');
+  if (!el) return;
+  document.getElementById('pl-tab-edit-count').textContent = _plTabOrder.length + ' track' + (_plTabOrder.length !== 1 ? 's' : '');
+  const row = (t, attrs, before, after) => `<div ${attrs}>${before}<span class="pl-thumb">${t.artUrl ? _coverImg(t.artUrl) : ICON.note}</span><span class="pk-text"><b>${esc(t.title)}</b><small>${esc(t.artist)}${t.bpm ? ' · ' + formatBpm(t.bpm) + ' BPM' : ''}</small></span>${after}</div>`;
+  const q = document.getElementById('pl-tab-search').value.trim().toLowerCase();
+  const rest = playlist.map((t, i) => ({ t, i })).filter(({ t, i }) => !_plTabPicked.has(i) && (!q || `${t.title} ${t.artist}`.toLowerCase().includes(q)));
+  el.innerHTML = `${_plTabOrder.length ? '' : '<p class="pg-empty">Nothing here yet. Add tracks from the list below.</p>'}
+    <div id="pl-sort-container">${_plTabOrder.map((x, pos) => playlist[x] ? row(playlist[x], `class="pl-sort-item pk-row" data-pos="${pos}"`,
+      '<span class="pl-sort-handle" title="Drag to reorder">⠿</span>', `<button type="button" class="row-btn" onclick="plTabRemoveTrack(${pos})" title="Remove from playlist" aria-label="Remove ${esc(playlist[x].title)}">${ICON.minus}</button>`) : '').join('')}</div>`;
+  document.getElementById('pl-tab-add').innerHTML = rest.length
+    ? rest.map(({ t, i }) => row(t, `class="pk-row tap" onclick="plTabAddTrack(${i})"`, '', `<button type="button" class="row-btn" title="Add" aria-label="Add ${esc(t.title)}">${ICON.plus}</button>`)).join('')
+    : `<p class="pg-empty">${!playlist.length ? 'Add some tracks to your library first.' : q ? 'No tracks match.' : 'Every track is already in this playlist.'}</p>`;
+  if (!_plTabCover) renderPlEditorCover();
+  _plTabWireDrag();
+}
+
 function plTabSaveEdit() {
   const name = document.getElementById('pl-tab-name')?.value.trim();
-  if (!name) { notify('😾', 'Give the playlist a name!'); return; }
+  if (!name) { notify('😾', 'Give the playlist a name!'); document.getElementById('pl-tab-name').focus(); return; }
   if (!_plTabOrder.length) { notify('😾', 'Pick at least one track!'); return; }
-
-  // Enforce tier playlist limit for new playlists
-  if (_plTabEditIdx < 0) {
+  let pl = promoPlaylists[_plTabEditIdx];
+  if (!pl) {
     const limits = getTierLimits();
     if (limits.maxPlaylists !== Infinity && promoPlaylists.length >= limits.maxPlaylists) {
       notify('🔒', `Your plan allows max ${limits.maxPlaylists} playlists. Upgrade to add more.`);
       return;
     }
-  }
-  const indices = [..._plTabOrder]; // current position indices
-  if (_plTabEditIdx >= 0 && promoPlaylists[_plTabEditIdx]) {
-    const pl = promoPlaylists[_plTabEditIdx];
-    pl.name = name;
-    plSetIndices(pl, indices);
-    refreshPlaylistShare(pl);
-  } else {
-    const pl = { id: Date.now(), name, slug: null };
-    plSetIndices(pl, indices);
+    pl = { id: Date.now(), name, slug: null };
     promoPlaylists.push(pl);
   }
-  // Capture index BEFORE plTabCloseEdit resets it to -1
-  const _justSavedIdx = _plTabEditIdx >= 0 ? _plTabEditIdx : promoPlaylists.length - 1;
-
+  pl.name = name;
+  pl.description = document.getElementById('pl-tab-desc').value.trim();
+  pl.cover = _plTabCover;
+  plSetIndices(pl, [..._plTabOrder]);
+  const i = promoPlaylists.indexOf(pl);
   savePromoPlaylists();
-  renderPlTab();
+  refreshPlaylistShare(pl);
+  if (_activePlPlaylistIdx === i) loadPlaylistView(i, true); // only if it's the one on screen
   plTabCloseEdit();
   notify('✓', '"' + name + '" saved!');
-
-  // Update header name if visible
-  const _hdrName = document.getElementById('pl-playlist-header-name');
-  if (_hdrName && _justSavedIdx === _activePlPlaylistIdx) _hdrName.textContent = name;
-
-  // Only refresh the player if THIS playlist is the one loaded there
-  // (previously saving any playlist hijacked whatever playlist you were viewing)
-  if (_activePlPlaylistIdx === _justSavedIdx) loadPlaylistView(_justSavedIdx, true);
 }
+// Edit from wherever the menu was opened: Playlists page, Send a promo, or the playlist itself
+function editPlaylistHere(i) {
+  const tab = document.querySelector('.tab-panel.active')?.id;
+  if (tab === 'panel-connections') showPromoBuilder(true);
+  else if (tab === 'panel-player') openActivePlaylistEdit();
+  else plTabStartEdit(i);
+}
+
 function plTabDelete(i) {
   if (!promoPlaylists[i]) return;
   if (!confirm('Delete "' + promoPlaylists[i].name + '"?')) return;
@@ -15874,12 +15509,9 @@ function plTabDelete(i) {
   onPromoPlaylistRemoved(i);
   savePromoPlaylists();
   renderPlTab();
-  notify('🗑️', 'Playlist deleted');
-}
-function plTabLoadInPlayer(i) {
-  loadPlaylistView(i);
-  switchTab('player');
-  notify('📋', 'Playing: ' + promoPlaylists[i].name);
+  renderSavedPromoList();
+  updateShell();
+  notify('✓', 'Playlist deleted');
 }
 async function shareTrackLink(e, trackIdx) {
   e.stopPropagation();
@@ -16260,10 +15892,7 @@ let _suppressThemeToast = false; // true during auto-applied theme changes
 function hasUnsavedLocalChanges() {
   return _syncTimer !== null || _saveInFlight || _localRev !== _savedRev;
 }
-function isPlaylistEditorOpen() {
-  return _plInlineEditIdx >= 0 || _plTabEditIdx >= 0 ||
-    document.getElementById('pl-tab-edit')?.style.display === '' && document.getElementById('pl-tab-edit')?.offsetParent !== null;
-}
+function isPlaylistEditorOpen() { return _plEditorOpen; }
 
 async function syncPlaylistData() {
   _syncPlaylistDataCount++;
@@ -16278,7 +15907,7 @@ async function syncPlaylistData() {
     const lockedOut = stale || _trackEditMode || Date.now() < _playlistSaveLock;
     let changed = false;
     // Playlist — sync from cloud (needed for feedbacks, ratings, other devices)
-    if (Array.isArray(data.playlist) && !lockedOut) {
+    if (Array.isArray(data.playlist) && !lockedOut && !isPlaylistEditorOpen()) {
       // Restore any in-memory base64 art (matched by track ID, not position)
       const localById = new Map(playlist.filter(t => t.id).map(t => [t.id, t]));
       const merged = data.playlist.map(ct => {
@@ -16316,10 +15945,8 @@ async function syncPlaylistData() {
       const serverUsernames = data.contacts.filter(c=>c.username).map(c=>c.username).sort().join(',');
       const localUsernames  = contacts.filter(c=>c.username).map(c=>c.username).sort().join(',');
       if (data.contacts.length !== contacts.length || serverUsernames !== localUsernames) {
-        contacts = data.contacts;
+        setContacts(data.contacts);
         cacheSet(CACHE_CONTACTS(), contacts);
-        selectedContacts = new Set(contacts.map((_,i) => i));
-        renderContacts();
         renderContactsTab();
       }
     }
@@ -16401,17 +16028,15 @@ async function loadCloudPlaylist() {
     }
     if (Array.isArray(data.promoPlaylists)) {
       // Don't clobber unsaved inline edit in progress
-      if (_plInlineEditIdx < 0) {
+      if (!isPlaylistEditorOpen()) {
         promoPlaylists = data.promoPlaylists;
         cacheSet(CACHE_PROMO_PL(), promoPlaylists);
         renderPlTab();
       }
     }
     if (Array.isArray(data.contacts) && data.contacts.length > 0) {
-      contacts = data.contacts;
+      setContacts(data.contacts);
       cacheSet(CACHE_CONTACTS(), contacts);
-      selectedContacts = new Set(contacts.map((_, i) => i));
-      renderContacts();
       renderContactsTab();
     }
   } catch(e) {
@@ -16420,7 +16045,7 @@ async function loadCloudPlaylist() {
     const cachedCt  = cacheGet(CACHE_CONTACTS());
     if (cachedPl)  playlist       = cachedPl;
     if (cachedPpl) promoPlaylists = cachedPpl;
-    if (cachedCt)  { contacts = cachedCt; selectedContacts = new Set(contacts.map((_,i)=>i)); renderContacts(); }
+    if (cachedCt)  setContacts(cachedCt);
   }
   if (playlist.length && curIdx < 0) loadTrack(0); // pre-load first track, isPlaying=false so no autoplay
   renderPlaylist();
@@ -16611,61 +16236,7 @@ function renderInbox() {
   // Populate inbox artist filter
   requestAnimationFrame(populateInboxArtistFilter);
 
-  list.innerHTML = sortedInbox.map(({ t, i }) => {
-    const senderUser = t.senderUsername || t.senderName || 'Anonymous';
-    const senderDisplay = t.senderDisplay || senderUser;
-    const senderPhoto = t.senderPhoto || '';
-    const avatarHtml = senderPhoto
-      ? `<img src="${esc(senderPhoto)}" alt="${esc(senderDisplay)}" style="width:36px;height:36px;border-radius:50%;object-fit:cover;border:1px solid var(--border-lo);flex-shrink:0;">`
-      : `<div style="width:36px;height:36px;border-radius:50%;background:rgba(68,221,136,.12);border:1px solid var(--border-lo);display:flex;align-items:center;justify-content:center;font-family:Inter,sans-serif;font-size:16px;font-weight:700;color:var(--lcd-green);flex-shrink:0;">${esc(senderDisplay.charAt(0).toUpperCase())}</div>`;
-
-    return `
-    <div class="inbox-item${!t.listened ? ' unlistened' : ''}${i === inboxCurIdx ? ' cur' : ''}"
-         onclick="loadInboxTrack(${i})">
-      <!-- Left: track info (clickable) -->
-      <div style="display:flex;align-items:center;gap:10px;flex:1;min-width:0;">
-        ${!t.listened ? `<span class="inbox-unread-dot" title="Unlistened"></span>` : '<span style="width:6px;flex-shrink:0;"></span>'}
-        <div style="flex:1;min-width:0;">
-          <div class="inbox-title">${esc(t.title)}</div>
-          <div class="inbox-artist">${
-            t.senderUsername
-              ? `<span style="cursor:pointer;text-decoration:underline dotted;text-underline-offset:2px;" onclick="event.stopPropagation();openUserProfile('${jsq(t.senderUsername)}')">${esc(t.artist)}</span>`
-              : esc(t.artist)
-          }${t.album && t.album !== 'Unknown Album' ? ' · <span class="inbox-album">' + esc(t.album) + '</span>' : ''}</div>
-          <div class="inbox-meta">
-            <span style="cursor:pointer;color:var(--text-muted);" onclick="event.stopPropagation();${senderUser !== 'Anonymous' ? `openUserProfile('${jsq(senderUser)}')` : ''}">@${esc(senderUser)}</span>
-            ${t.viaPage ? `<span style="cursor:pointer;color:var(--cat-orange);" onclick="event.stopPropagation();openPage('${jsq(t.viaPage)}')">via ${esc(t.viaPageName)}</span>` : ''}
-            ${t.genre ? `<span>${esc(t.genre.toUpperCase())}</span>` : ''}
-            ${t.bpm ? `<span>${t.bpm} BPM</span>` : ''}
-            <span>${new Date(t.submittedAt || t.receivedAt || Date.now()).toLocaleDateString()}</span>
-          </div>
-          ${t.note ? `<div class="inbox-note">"${esc(t.note)}"</div>` : ''}
-        </div>
-        <!-- Right: actions -->
-        <div class="inbox-actions" style="position:relative;flex-shrink:0;" onclick="event.stopPropagation()">
-          <button class="pl-act-btn" style="font-size:12px;width:auto;padding:0 12px;height:36px;"
-            onclick="toggleInboxActionMenu(this,${i})">⚙ ▾</button>
-          <div id="inbox-action-menu-${i}" style="display:none;position:absolute;top:100%;right:0;z-index:9999;background:var(--win-bg);border:1px solid var(--border-hi);border-radius:4px;min-width:180px;box-shadow:0 4px 16px rgba(0,0,0,.9);">
-            ${(() => {
-              const _p = t.permission || 'stream';
-              const _canDl = _p === 'download' || _p === 'free' || t.downloadable;
-              const _wav = _canDl ? (t.wavLink || (t.url ? resolveDownloadUrl(t.url) : '')) : '';
-              const _mp3 = _canDl ? (t.mp3Link || '') : '';
-              const _dlFilename = (t.title || 'track').replace(/[^a-zA-Z0-9 _-]/g, '');
-              const _btn = (lbl, act, col) => '<button onclick="event.stopPropagation();closeAllInboxMenus();'+act+'" style="display:block;width:100%;text-align:left;background:none;border:none;border-bottom:1px solid var(--border-lo);padding:10px 14px;font-family:var(--skin-body-font,Inter,sans-serif);font-size:13px;color:'+(col||'var(--lcd-green)')+';cursor:pointer;" onmouseover="this.style.background=\'rgba(68,221,136,.08)\'" onmouseout="this.style.background=\'none\'">'+lbl+'</button>';
-              return ''
-                + _btn('📋 Add to Playlist', 'addInboxTrackToPlaylist('+i+')')
-                + _btn('⭐ Feedback', 'openInboxFeedback('+i+')', 'var(--cat-orange)')
-                + (_wav ? _btn('⬇ Download'+( t.wavLink?' WAV':''), 'triggerDownload(\''+_wav.replace(/'/g,"\\'")+'\',\''+_dlFilename.replace(/'/g,"\\'")+'\')', '#88ddff') : '')
-                + (_mp3 && _mp3 !== _wav ? _btn('⬇ MP3', 'triggerDownload(\''+_mp3.replace(/'/g,"\\'")+'\',\''+_dlFilename.replace(/'/g,"\\'")+'.mp3\')', '#88ddff') : '')
-                + _btn('✕ Remove', 'deleteInboxTrack('+i+')', '#ff4444');
-            })()}
-          </div>
-        </div>
-      </div>
-    </div>
-  `;
-  }).join('');
+  list.innerHTML = renderInboxRows(sortedInbox) || '<div class="pl-empty">No promos match.</div>';
 }
 
 // ═══════════════════════════════════════════════
@@ -16721,12 +16292,9 @@ function loadInboxTrack(i) {
     inbox[i].listened = true;
     saveInbox();
     updateInboxBadge();
-    // Find this item's row by its onclick attribute and remove the dot
-    const item = document.querySelector(`.inbox-item[onclick="loadInboxTrack(${i})"]`);
-    if (item) {
-      item.querySelector('.inbox-unread-dot')?.remove();
-      item.classList.remove('unlistened');
-    }
+    const item = document.querySelector(`[data-inbox-idx="${i}"]`);
+    item?.querySelector('.new-dot')?.remove();
+    item?.classList.remove('unlistened');
   }
   // Load into player — keep inbox index so next/prev work within inbox
   const t = inbox[i];
@@ -16785,20 +16353,7 @@ function loadInboxTrack(i) {
   notify('📬', 'Playing: ' + t.title);
 }
 
-function closeAllInboxMenus() {
-  document.querySelectorAll('[id^="inbox-action-menu-"]').forEach(m => m.style.display = 'none');
-}
 
-function toggleInboxActionMenu(btn, i) {
-  closeAllInboxMenus();
-  const menu = document.getElementById('inbox-action-menu-' + i);
-  if (!menu) return;
-  const show = menu.style.display === 'none';
-  menu.style.display = show ? 'block' : 'none';
-  if (show) {
-    setTimeout(() => { document.addEventListener('click', closeAllInboxMenus, { once: true }); }, 10);
-  }
-}
 
 async function recalcMyStorage() {
   try {
@@ -17571,15 +17126,6 @@ async function respondFollower(username, action) {
   } catch(e) { notify('😾', 'Could not reach server'); }
 }
 
-async function removeFollower(username) {
-  if (!confirm('Disconnect from @' + username + '?')) return;
-  try {
-    const { ok, data } = await api('DELETE', '/follow-request/' + username, null);
-    if (!ok) { notify('😾', data.error || 'Failed'); return; }
-    notify('🗑️', 'Disconnected from @' + username);
-    loadFollowers();
-  } catch(e) { notify('😾', 'Could not reach server'); }
-}
 
 // Remove button in the Following list called this, but it didn't exist
 async function removeFollowing(username) {
@@ -17603,8 +17149,7 @@ async function addFollowerToPromo(username) {
     // Reload contacts
     const pl = await api('GET', '/playlist', null);
     if (pl.ok && pl.data.contacts) {
-      contacts = pl.data.contacts;
-      renderContacts();
+      setContacts(pl.data.contacts);
     }
   } catch(e) { notify('😾', 'Could not reach server'); }
 }
@@ -17950,44 +17495,6 @@ async function submitFeedback() {
   } catch(e) { notify('😾', 'Could not reach server'); }
 }
 
-// ── Add feedback button to inbox items ──
-// Override renderInbox to include ⭐ FEEDBACK button on follower-submitted tracks
-const _origRenderInbox = renderInbox;
-renderInbox = function() {
-  _origRenderInbox();
-  // Add feedback buttons to follower tracks
-  const list = document.getElementById('pl-list');
-  if (!list || playlistMode !== 'inbox') return;
-  inbox.forEach((t, i) => {
-    if (t.source !== 'follower' && !t.senderUsername) return;
-    const item = list.children[i];
-    if (!item) return;
-    // If feedback exists, add a small star button that toggles it — don't show inline
-    if ((t.rating || t.feedback) && !item.querySelector('.inbox-feedback-toggle')) {
-      const actionsDiv = item.querySelector('.inbox-actions');
-      const stars = t.rating ? '★'.repeat(t.rating) + '☆'.repeat(5 - t.rating) : '';
-      const fbBtn = document.createElement('button');
-      fbBtn.className = 'pl-act-btn inbox-feedback-toggle';
-      fbBtn.title = 'View feedback';
-      fbBtn.style.cssText = 'width:auto;padding:0 8px;font-size:12px;color:#ffaa22;border-color:rgba(255,170,34,.3);';
-      fbBtn.textContent = '★';
-      fbBtn.onclick = (e) => {
-        e.stopPropagation();
-        let fb = item.querySelector('.inbox-feedback-show');
-        if (!fb) {
-          fb = document.createElement('div');
-          fb.className = 'inbox-feedback-show';
-          fb.style.cssText = 'font-size:12px;color:#ffaa22;margin-top:4px;padding:4px 8px;background:rgba(255,170,34,.06);border-left:2px solid #ffaa22;';
-          fb.textContent = stars + (t.feedback ? '  ' + t.feedback : '');
-          item.appendChild(fb);
-        } else {
-          fb.remove();
-        }
-      };
-      if (actionsDiv) actionsDiv.prepend(fbBtn);
-    }
-  });
-};
 
 // ── Load social data when settings tab opens ──
 const _origSwitchTab = switchTab;
@@ -18051,13 +17558,6 @@ requestAccess = async function() {
 // ═══════════════════════════════════════════════════════
 
 // ── Render the full contacts list in the Contacts tab ──
-function toggleAddContact() {
-  const form = document.getElementById('add-contact-form');
-  if (!form) return;
-  const isOpen = form.style.display !== 'none';
-  form.style.display = isOpen ? 'none' : 'block';
-  if (!isOpen) document.getElementById('c-name')?.focus();
-}
 
 function renderContactsTab() {
   const el = document.getElementById('contacts-full-list');
@@ -18444,7 +17944,6 @@ loadSocialData = function() {
 // ═══════════════════════════════════════════════════════
 
 let _connectSearchTimer = null;
-let _connectSelectedUser = null;
 
 async function loadConnectTab() {
   await Promise.all([ loadFollowers(), loadAllConnections() ]);
@@ -18482,58 +17981,8 @@ async function loadAllConnections() {
 }
 
 // ── Search ──
-function searchConnectUsers(q) {
-  clearTimeout(_connectSearchTimer);
-  const el = document.getElementById('connect-search-results');
-  if (!el) return;
-  if (!q || q.length < 2) { el.innerHTML = ''; _connectSelectedUser = null; return; }
-  el.innerHTML = '<div style="font-family:Inter,sans-serif;font-size:14px;color:var(--text-muted);padding:6px 0;">SEARCHING...</div>';
-  _connectSearchTimer = setTimeout(async () => {
-    try {
-      const { ok, data } = await api('GET', '/search-users?q=' + encodeURIComponent(q), null);
-      if (!ok || !data.results?.length) {
-        el.innerHTML = '<div style="font-family:Inter,sans-serif;font-size:14px;color:var(--text-muted);padding:6px 0;">NO USERS FOUND</div>';
-        return;
-      }
-      el.innerHTML = data.results.map(u => `
-        <div style="display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid var(--border-lo);margin-bottom:4px;background:var(--vis-bg);">
-          <div style="flex:1;cursor:pointer;" onclick="openUserProfile('${jsq(u.username)}')">
-            <div style="font-family:Inter,sans-serif;font-size:12px;color:var(--lcd-green);">${esc(u.name||u.displayName||u.username)}</div>
-            <div style="font-family:Inter,sans-serif;font-size:13px;color:var(--text-muted);">@${esc(u.username)}</div>
-            ${u.tagline ? `<div style="font-family:Inter,sans-serif;font-size:11px;color:var(--text-muted);">${esc(u.tagline)}</div>` : ''}
-          </div>
-          <button class="soc-btn push" onclick="selectConnectUser('${jsq(u.username)}','${jsq(u.name||u.displayName||u.username)}',this)" style="flex-shrink:0;">SELECT</button>
-        </div>`).join('');
-    } catch(e) { el.innerHTML = ''; }
-  }, 400);
-}
 
-function selectConnectUser(username, name, el) {
-  _connectSelectedUser = { username, name };
-  document.getElementById('connect-search-input').value = name + ' (@' + username + ')';
-  document.getElementById('connect-search-results').innerHTML =
-    '<div style="font-family:Inter,sans-serif;font-size:14px;color:var(--lcd-green);padding:4px 0;">✓ ' + esc(name) + ' selected — hit SEND REQUEST</div>';
-}
 
-async function sendConnectRequest() {
-  if (!_connectSelectedUser) {
-    const input = document.getElementById('connect-search-input');
-    if (input && input.value.trim().length > 1) {
-      notify('😾', 'Select a user from the search results first'); return;
-    }
-    notify('😾', 'Search for a user first'); return;
-  }
-  const { username, name } = _connectSelectedUser;
-  try {
-    const { ok, data } = await api('POST', '/request-access/' + username, {});
-    if (!ok) { notify('😾', data.error || 'Could not send request'); return; }
-    notify('🤝', 'Connection request sent to ' + name + '!');
-    _connectSelectedUser = null;
-    document.getElementById('connect-search-input').value = '';
-    document.getElementById('connect-search-results').innerHTML = '';
-    setTimeout(loadFollowing, 500);
-  } catch(e) { notify('😾', 'Server unreachable'); }
-}
 
 // ── Override loadFollowers to also render connect tab ──
 const _origLoadFollowers = loadFollowers;
@@ -18546,33 +17995,98 @@ loadFollowers = async function() {
   } catch(e) { console.warn('loadFollowers:', e); }
 };
 
-function renderConnectIncoming(followers) {
-  const pending  = followers.filter(f => f.status === 'pending');
-  const el = document.getElementById('connect-pending-list');
-  const badge = document.getElementById('connect-pending-badge');
-  const section = document.getElementById('ppl-requests-section');
-  if (badge) { badge.style.display = pending.length ? 'inline' : 'none'; badge.textContent = pending.length || ''; }
-  // Show/hide entire requests section
-  if (section) section.style.display = pending.length ? '' : 'none';
-  if (!el) return;
 
-  if (!pending.length) {
-    el.innerHTML = '';
-    return;
-  }
-  el.innerHTML = pending.map(f => `
-    <div class="follower-item" style="background:rgba(68,221,136,.04);border-left:3px solid var(--cat-orange);">
-      <div style="flex:1;">
-        <div class="follower-name" style="cursor:pointer;" onclick="openUserProfile('${jsq(f.username)}')">@${esc(f.username)}</div>
-        ${f.note ? `<div class="follower-note">"${esc(f.note)}"</div>` : ''}
-        <div style="font-family:Inter,sans-serif;font-size:13px;color:var(--text-muted);">wants to connect with you</div>
-      </div>
-      <div class="follower-actions">
-        <button class="soc-btn accept" onclick="acceptConnect('${jsq(f.username)}')">✅ ACCEPT</button>
-        <button class="soc-btn decline" onclick="declineConnect('${jsq(f.username)}')">✕ DECLINE</button>
-      </div>
-    </div>`).join('');
+// ── People ──
+function personAvatar(f) {
+  const name = f.name || f.displayName || f.username || f.email || '?';
+  return `<span class="ppl-av">${f.photo ? `<img src="${esc(f.photo)}" alt="">` : esc(name.charAt(0).toUpperCase())}${f.role ? getRoleBadgeHtml(f.role) : ''}</span>`;
 }
+// One row: tap the person for their profile, actions on the right
+function personRow(f, sub, actions) {
+  return `<div class="ppl-row"><button type="button" class="ppl-who" onclick="openUserProfile('${jsq(f.username)}')">${personAvatar(f)}<span><b>${esc(f.name || f.displayName || f.username)}</b><small>${sub}</small></span></button><span class="ppl-acts">${actions}</span></div>`;
+}
+
+function renderConnectIncoming(followers) {
+  const pending = followers.filter(f => f.status === 'pending');
+  const el = document.getElementById('connect-pending-list'), badge = document.getElementById('connect-pending-badge');
+  badge.style.display = pending.length ? '' : 'none'; badge.textContent = pending.length || '';
+  document.getElementById('ppl-requests-section').style.display = pending.length ? '' : 'none';
+  el.innerHTML = pending.map(f => personRow(f, f.note ? '“' + esc(f.note) + '”' : 'Wants to connect',
+    `<button type="button" class="pg-btn main" onclick="acceptConnect('${jsq(f.username)}')">Accept</button><button type="button" class="pg-btn" onclick="declineConnect('${jsq(f.username)}')">Decline</button>`)).join('');
+}
+
+function renderConnectAccepted(following) {
+  const el = document.getElementById('connect-accepted-list');
+  const list = following.filter(f => f.status === 'accepted').sort((a, b) => (a.name || a.username).localeCompare(b.name || b.username));
+  window._connectedCache = list;
+  document.getElementById('ppl-conn-count').textContent = list.length || '';
+  el.innerHTML = list.length ? list.map(f => personRow(f, '@' + esc(f.username), `
+      <button type="button" class="row-btn" onclick="openChat('${jsq(f.username)}','${jsq(f.displayName || f.name || f.username)}')" title="Message" aria-label="Message ${esc(f.username)}">${ICON.chat}</button>
+      <button type="button" class="row-btn" onclick="openPushTrack('${jsq(f.username)}','${jsq(f.name || f.username)}')" title="Send a track" aria-label="Send ${esc(f.username)} a track">${ICON.send}</button>
+      <button type="button" class="row-btn" onclick="openPersonMenu(event,'${jsq(f.username)}')" title="More" aria-label="More options for ${esc(f.username)}">${ICON.more}</button>`)).join('')
+    : '<p class="pg-empty">No connections yet. Search for someone above and send them a request.</p>';
+  mergeConnectionsIntoContacts();
+}
+
+function openPersonMenu(e, username) {
+  const f = (window._connectedCache || []).find(x => x.username === username) || { username }, name = f.name || username;
+  openActionSheet(e, { title: name, sub: '@' + username, artHtml: personAvatar(f) }, [
+    { icon: 'user', label: 'View profile', act: () => openUserProfile(username) },
+    { icon: 'chat', label: 'Message', act: () => openChat(username, f.displayName || name) },
+    { icon: 'send', label: 'Send a track', act: () => openPushTrack(username, name) },
+    { icon: 'trash', label: 'Remove connection', danger: true, act: () => removeFollower(username) },
+  ]);
+}
+
+function renderConnectSent(following) {
+  const pending = following.filter(f => f.status === 'pending');
+  document.getElementById('ppl-sent-section').style.display = pending.length ? '' : 'none';
+  document.getElementById('connect-sent-list').innerHTML = pending.map(f => personRow(f, 'Waiting for a reply',
+    `<button type="button" class="pg-btn" onclick="resendConnectRequest('${jsq(f.username)}')">Resend</button><button type="button" class="pg-btn danger" onclick="cancelConnectRequest('${jsq(f.username)}')">Cancel</button>`)).join('');
+}
+
+function searchConnectUsers(q) {
+  clearTimeout(_connectSearchTimer);
+  const el = document.getElementById('connect-search-results');
+  q = (q || '').trim();
+  if (q.length < 2) { el.innerHTML = ''; return; }
+  el.innerHTML = '<p class="pg-empty">Searching…</p>';
+  _connectSearchTimer = setTimeout(async () => {
+    let users = null;
+    try { const { ok, data } = await api('GET', '/search-users?q=' + encodeURIComponent(q), null); if (ok) users = data.users || data.results || []; } catch(e) {}
+    if (document.getElementById('connect-search-input').value.trim() !== q) return; // typed on meanwhile
+    const status = u => (window._connectedCache || []).some(f => f.username === u.username) ? 'Connected'
+      : (window._followingCache || []).some(f => f.username === u.username && f.status === 'pending') ? 'Requested' : '';
+    el.innerHTML = !users ? '<p class="pg-empty">Search isn’t working right now. Try again in a moment.</p>'
+      : !users.length ? `<p class="pg-empty">Nobody called “${esc(q)}” on PromoCat.</p>`
+      : users.map(u => personRow(u, '@' + esc(u.username) + (u.tagline ? ' · ' + esc(u.tagline) : ''), status(u) ? `<small class="ppl-state">${status(u)}</small>`
+        : `<button type="button" class="pg-btn main" onclick="sendConnectRequest('${jsq(u.username)}','${jsq(u.name || u.displayName || u.username)}',this)">Connect</button>`)).join('');
+  }, 400);
+}
+
+async function sendConnectRequest(username, name, btn) {
+  btn.disabled = true;
+  try {
+    const { ok, data } = await api('POST', '/request-access/' + username, {});
+    if (!ok) { notify('😾', data?.error || 'Could not send request'); btn.disabled = false; return; }
+    notify('✓', 'Request sent to ' + name);
+    btn.outerHTML = '<small class="ppl-state">Requested</small>';
+    setTimeout(loadFollowing, 500);
+  } catch(e) { notify('😾', 'Server unreachable'); btn.disabled = false; }
+}
+
+async function removeFollower(username) {
+  if (!confirm('Disconnect from @' + username + '?')) return;
+  try {
+    const { ok, data } = await api('DELETE', '/follow-request/' + username, null);
+    if (!ok) { notify('😾', data?.error || 'Failed'); return; }
+    notify('✓', 'Disconnected from @' + username);
+    const i = contacts.findIndex(c => c.username === username);
+    if (i >= 0) removeContact(i);
+    loadConnectTab();
+  } catch(e) { notify('😾', 'Could not reach server'); }
+}
+
 
 async function acceptConnect(username) {
   const { ok, data } = await api('PUT', '/follow-request/' + username, { action: 'accept' });
@@ -18603,65 +18117,7 @@ loadFollowing = async function() {
   } catch(e) { console.warn('loadFollowing:', e); }
 };
 
-function renderConnectAccepted(following) {
-  const el = document.getElementById('connect-accepted-list');
-  if (!el) return;
-  const accepted = following.filter(f => f.status === 'accepted');
-  if (!accepted.length) {
-    el.innerHTML = '<div class="soc-empty">NO CONNECTIONS YET<br>SEARCH ABOVE AND SEND A REQUEST</div>';
-    return;
-  }
 
-  const iChat   = `<svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor"><path d="M20 2H4c-1.1 0-2 .9-2 2v18l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2z"/></svg>`;
-  const iDrop   = `<svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor"><path d="M19 9h-4V3H9v6H5l7 7 7-7zm-14 9v2h14v-2H5z"/></svg>`;
-  const iRemove = `<svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor"><path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>`;
-
-  el.innerHTML = accepted.map(f => `
-    <div class="follower-item">
-      <div style="width:36px;height:36px;border-radius:50%;background:rgba(68,221,136,.15);border:1px solid var(--border-lo);flex-shrink:0;overflow:visible;position:relative;display:flex;align-items:center;justify-content:center;cursor:pointer;" onclick="openUserProfile('${jsq(f.username)}')">
-        ${f.photo ? `<img src="${esc(f.photo)}" style="width:100%;height:100%;object-fit:cover;border-radius:50%;clip-path:circle(50%);">` : `<span style="font-family:Inter,sans-serif;font-size:15px;font-weight:700;color:var(--lcd-green);">${esc((f.name||f.username).charAt(0).toUpperCase())}</span>`}
-        ${f.role ? getRoleBadgeHtml(f.role) : ''}
-      </div>
-      <div style="flex:1;cursor:pointer;min-width:0;overflow:hidden;" onclick="openUserProfile('${jsq(f.username)}')">
-        <div class="follower-name" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(f.name || f.username)}</div>
-        <div style="font-family:Inter,sans-serif;font-size:11px;color:var(--text-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">@${esc(f.username)}</div>
-      </div>
-      <div style="display:flex;align-items:center;gap:4px;flex-shrink:0;">
-        <span title="Connected" style="width:9px;height:9px;border-radius:50%;background:#44ff88;display:inline-block;box-shadow:0 0 5px #44ff8866;flex-shrink:0;"></span>
-        <button class="soc-icon-btn" title="Chat" onclick="openChat('${jsq(f.username)}','${jsq(f.displayName||f.name||f.username)}')" style="color:var(--cat-orange);">${iChat}</button>
-        <button class="soc-icon-btn" title="Drop a track" onclick="openPushTrack('${jsq(f.username)}','${jsq(f.name||f.username)}')" style="color:#88ddff;">${iDrop}</button>
-        <button class="soc-icon-btn" title="Remove" onclick="removeFollower('${jsq(f.username)}')" style="color:#ff6666;">${iRemove}</button>
-      </div>
-    </div>`).join('');
-}
-
-function renderConnectSent(following) {
-  const el = document.getElementById('connect-sent-list');
-  const section = document.getElementById('ppl-sent-section');
-  const pending = following.filter(f => f.status === 'pending');
-  if (section) section.style.display = pending.length ? '' : 'none';
-  if (!el) return;
-  if (!pending.length) { el.innerHTML = ''; return; }
-
-  const iResend = `<svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor"><path d="M17.65 6.35A7.958 7.958 0 0 0 12 4c-4.42 0-7.99 3.58-7.99 8s3.57 8 7.99 8c3.73 0 6.84-2.55 7.73-6h-2.08A5.99 5.99 0 0 1 12 18c-3.31 0-6-2.69-6-6s2.69-6 6-6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z"/></svg>`;
-  const iCancel = `<svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor"><path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>`;
-
-  el.innerHTML = pending.map(f => `
-    <div class="follower-item">
-      <div style="width:36px;height:36px;border-radius:50%;background:rgba(255,204,68,.1);border:1px solid var(--border-lo);flex-shrink:0;display:flex;align-items:center;justify-content:center;cursor:pointer;" onclick="openUserProfile('${jsq(f.username)}')">
-        <span style="font-family:Inter,sans-serif;font-size:15px;font-weight:700;color:#ffcc44;">${esc((f.name||f.username).charAt(0).toUpperCase())}</span>
-      </div>
-      <div style="flex:1;min-width:0;cursor:pointer;overflow:hidden;" onclick="openUserProfile('${jsq(f.username)}')">
-        <div class="follower-name" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(f.name || f.username)}</div>
-        <div style="font-family:Inter,sans-serif;font-size:11px;color:var(--text-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">@${esc(f.username)}</div>
-      </div>
-      <div style="display:flex;align-items:center;gap:4px;flex-shrink:0;">
-        <span title="Pending" style="width:9px;height:9px;border-radius:50%;background:#ffcc44;display:inline-block;box-shadow:0 0 5px #ffcc4466;flex-shrink:0;"></span>
-        <button class="soc-icon-btn" title="Resend request" onclick="resendConnectRequest('${jsq(f.username)}')" style="color:var(--lcd-green);">${iResend}</button>
-        <button class="soc-icon-btn" title="Cancel request" onclick="cancelConnectRequest('${jsq(f.username)}')" style="color:#ff6666;">${iCancel}</button>
-      </div>
-    </div>`).join('');
-}
 
 async function cancelConnectRequest(username) {
   try {
@@ -19003,7 +18459,7 @@ function renderChatSidebar() {
   const el = document.getElementById('chat-convo-list');
   if (!el) return;
   if (!_convos.length) {
-    el.innerHTML = `<div style="padding:16px 10px;font-family:Inter,sans-serif;font-size:12px;color:var(--text-muted);text-align:center;line-height:2.4;">NO CONVERSATIONS<br>YET</div>`;
+    el.innerHTML = `<div style="padding:16px 10px;font-family:Inter,sans-serif;font-size:12px;color:var(--text-muted);text-align:center;line-height:2.4;">No conversations yet</div>`;
     return;
   }
   el.innerHTML = _convos.map(c => `
@@ -19169,7 +18625,7 @@ function cwRenderList() {
   const el = document.getElementById('cw-list');
   if (!el) return;
   if (!_convos.length) {
-    el.innerHTML = '<div style="font-family:Inter,sans-serif;font-size:13px;color:var(--text-muted);padding:24px;text-align:center;line-height:2;">NO CONVERSATIONS YET<br>Connect with users to chat</div>';
+    el.innerHTML = '<div style="font-family:Inter,sans-serif;font-size:13px;color:var(--text-muted);padding:24px;text-align:center;line-height:2;">No conversations yet<br>Connect with users to chat</div>';
     return;
   }
   el.innerHTML = _convos.map(c => `
@@ -19279,7 +18735,7 @@ function cmoRenderList() {
   const el = document.getElementById('cmo-list');
   if (!el) return;
   if (!_convos.length) {
-    el.innerHTML = '<div style="font-family:Inter,sans-serif;font-size:14px;color:var(--text-muted);padding:32px;text-align:center;line-height:2.5;">NO CONVERSATIONS YET</div>';
+    el.innerHTML = '<div style="font-family:Inter,sans-serif;font-size:14px;color:var(--text-muted);padding:32px;text-align:center;line-height:2.5;">No conversations yet</div>';
     return;
   }
   el.innerHTML = _convos.map(c => `
@@ -21472,10 +20928,52 @@ function togglePlayback() {
 }
 function playCurrentView() {
   _userHasInteracted = true;
-  const rows = [...document.querySelectorAll('#pl-list .pl-left[data-track-idx], #pl-list .inbox-item')];
+  const rows = [...document.querySelectorAll('#pl-list .pl-left')];
   if (!rows.length) { notify('😿', 'No tracks here yet'); return; }
   rows[doShuffle ? Math.floor(Math.random() * rows.length) : 0].click();
 }
+// ═══════════════════════════════════════════════════════════════
+// OPTIONS MENU — every ⋯ button opens this: a bottom sheet on phones, a
+// drop-down next to the button on desktop. Every action has a label; anything
+// destructive sits last, in red, with a bin icon.
+// ═══════════════════════════════════════════════════════════════
+// Stand-in for the click, for actions that position themselves next to the button
+function menuEvent(e) { const el = e?.currentTarget || document.body; return { currentTarget: el, target: el, stopPropagation() {}, preventDefault() {} }; }
+function openActionSheet(e, head, items) {
+  e?.stopPropagation?.();
+  const el = document.getElementById('act-sheet'), box = el.firstElementChild, btn = e?.currentTarget;
+  const r = btn?.isConnected && btn.getBoundingClientRect().width ? btn.getBoundingClientRect() : null;
+  items = items.filter(Boolean);
+  box.innerHTML = `<div class="as-head"><span class="as-art">${head.artHtml || (head.art ? _coverImg(head.art) : ICON.note)}</span><span><b>${esc(head.title)}</b><small>${esc(head.sub)}</small></span></div>` +
+    items.map((it, i) => `<button type="button" class="as-item${it.danger ? ' danger' : ''}" data-i="${i}">${ICON[it.icon]}<span>${esc(it.label)}</span></button>`).join('') +
+    '<button type="button" class="as-cancel" data-i="-1">Close</button>';
+  el.onclick = ev => {
+    ev.stopPropagation(); // pop-ups opened by an action would see this click as "outside" and close
+    const b = ev.target.closest('[data-i]');
+    if (!b && ev.target !== el) return;
+    closeActionSheet();
+    items[b?.dataset.i]?.act();
+  };
+  el.classList.add('open');
+  box.style.left = box.style.top = '';
+  box.scrollTop = 0;
+  if (_isDesktop.matches) {
+    const w = box.offsetWidth, h = box.offsetHeight, right = r ? r.right : (innerWidth + w) / 2, below = r ? r.bottom + 4 : (innerHeight - h) / 2;
+    box.style.left = Math.max(8, Math.min(innerWidth - w - 8, right - w)) + 'px';
+    box.style.top = Math.max(8, below + h > innerHeight - 8 && r ? Math.min(r.top - h - 4, innerHeight - h - 8) : below) + 'px';
+    box.querySelector('.as-item').focus({ preventScroll: true });
+  }
+}
+function closeActionSheet() { document.getElementById('act-sheet').classList.remove('open'); }
+document.addEventListener('keydown', e => {
+  if (!document.getElementById('act-sheet').classList.contains('open')) return;
+  if (e.key === 'Escape') closeActionSheet();
+  if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+    const b = [...document.querySelectorAll('#act-sheet .as-item')], i = b.indexOf(document.activeElement);
+    e.preventDefault(); b[(i + (e.key === 'ArrowDown' ? 1 : -1) + b.length) % b.length].focus();
+  }
+});
+
 let _preMute = 0.8;
 function setVolume(v) { volume = Math.max(0, Math.min(1, v)); audio.volume = volume; updateVolPopup(); document.getElementById('pb-vol').style.setProperty('--p', volume * 100 + '%'); }
 function toggleMute() { if (volume > 0) { _preMute = volume; setVolume(0); } else setVolume(_preMute); }
@@ -21522,10 +21020,10 @@ function updateShell() {
     ib.querySelector('.side-badge')?.remove();
     if (unread) ib.insertAdjacentHTML('beforeend', `<span class="side-badge">${unread}</span>`);
   }
-  const pls = promoPlaylists.map(p => [p.name || 'Untitled', p.cover || '', plGetIndices(p).length]);
+  const pls = promoPlaylists.map(p => [p.name || 'Untitled', plArtHtml(p), plGetIndices(p).length]);
   if (_changed('pls', [pls, inPl ? _activePlPlaylistIdx : -1, tab])) {
     $('side-playlists').innerHTML = pls.length ? pls.map(([n, c, k], i) =>
-      `<button type="button" class="side-pl${inPl && tab === 'player' && i === _activePlPlaylistIdx ? ' on' : ''}" title="${esc(n)}" onclick="navPlaylist(${i})"><span class="side-pl-art">${c ? _coverImg(c) : ICON.list}</span><span><b>${esc(n)}</b><small>${k} track${k !== 1 ? 's' : ''}</small></span></button>`).join('')
+      `<button type="button" class="side-pl${inPl && tab === 'player' && i === _activePlPlaylistIdx ? ' on' : ''}" title="${esc(n)}" onclick="navPlaylist(${i})"><span class="side-pl-art">${c}</span><span><b>${esc(n)}</b><small>${k} track${k !== 1 ? 's' : ''}</small></span></button>`).join('')
       : '<div class="side-empty">Playlists you make show up here.</div>';
   }
 
@@ -21540,11 +21038,13 @@ function updateShell() {
   const len = secs ? ' · ' + (secs >= 3600 ? Math.floor(secs / 3600) + ' hr ' : '') + Math.round(secs % 3600 / 60) + ' min' : '';
   const title = playlistMode === 'inbox' ? 'Promos' : playlistMode === 'sent' ? 'Sent Tracks' : playlistMode === 'stats' ? 'Your Stats' : pl ? (pl.name || 'Untitled') : 'My Tracks';
   const sub = playlistMode === 'sent' || playlistMode === 'stats' ? '' : `${list.length} track${list.length !== 1 ? 's' : ''}${len}${playlistMode === 'inbox' && unread ? ` · ${unread} new` : ''}${pl?.description ? ' · ' + pl.description : ''}`;
-  if (_changed('lib', [title, sub, pl?.cover, playlistMode])) {
+  const art = pl ? plArtHtml(pl) : playlistMode === 'inbox' ? ICON.inbox : ICON.note;
+  if (_changed('lib', [title, sub, art, playlistMode])) {
     $('lib-title').textContent = title; $('lib-sub').textContent = sub;
-    $('lib-cover').innerHTML = pl?.cover ? _coverImg(pl.cover) : playlistMode === 'inbox' ? ICON.inbox : pl ? ICON.list : ICON.note;
-    $('lib-edit').hidden = !pl; $('lib-clear').hidden = playlistMode !== 'inbox';
-    document.querySelector('.pl-cols-head').style.display = playlistMode === 'my' ? '' : 'none';
+    $('lib-cover').innerHTML = art + (pl ? `<span class="cov-edit">${ICON.camera}${pl.cover ? 'Change' : 'Add picture'}</span>` : '');
+    $('lib-cover').disabled = !pl; $('lib-cover').setAttribute('aria-label', pl ? 'Change playlist picture' : 'Cover');
+    $('lib-edit').hidden = $('lib-more').hidden = !pl; document.querySelector('.lib-head').classList.toggle('is-pl', !!pl); $('lib-clear').hidden = playlistMode !== 'inbox';
+    document.querySelector('.pl-cols-head').style.display = playlistMode === 'my' || playlistMode === 'inbox' ? '' : 'none';
   }
 
   // player bar
@@ -21599,6 +21099,8 @@ const NAV_LAYERS = [
   ['lightbox',     () => _has('gallery-lightbox', 'open'), () => closeGalleryLightbox()],
   ['quickstart',   () => _has('quickstart-overlay', 'open'), () => closeQuickStart()],
   ['login',        () => _has('login-modal', 'show'), () => hideLoginModal()],
+  ['act-sheet',    () => _has('act-sheet', 'open'), () => closeActionSheet()],
+  ['skin-picker',  () => !!document.querySelector('.pl-skin-picker'), () => document.querySelector('.pl-skin-picker')?.remove()],
 ];
 function openLayers() {
   const on = NAV_LAYERS.filter(l => l[1]()).map(([id, , close]) => ({ id, close }));
@@ -21622,6 +21124,7 @@ function navPlace() {
     if (_shown('artist-edit-view')) p.edit = _editPage?.id || 'new';
     if (p.edit !== 'new' && (p.edit || _shown('page-view'))) p.page = p.edit || _openPageId;
   } else if (tab === 'upload' && _editingTrackIdx >= 0) p.edit = playlist[_editingTrackIdx]?.id || 'track';
+  else if (tab === 'playlists' && _plEditorOpen) p.edit = promoPlaylists[_plTabEditIdx]?.id || 'new';
   else if (tab === 'connections') p.sub = _activePeopleTab === 'promo' ? 'promo' : 'connect';
   return p;
 }
