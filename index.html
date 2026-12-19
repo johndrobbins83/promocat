@@ -4635,6 +4635,65 @@ body { background: var(--s-base) !important; overflow: hidden !important; height
 #now-panel .lcd-bpm-display { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
 @media (min-width: 900px) and (max-width: 1239px) { #now-panel .lcd-time { font-size: 13px !important; } #now-panel .lcd-bpm-display { font-size: 12px !important; } }
 
+/* ── artist & label pages ── */
+#panel-artist h1, #panel-artist h2, #panel-artist h3 { margin: 0; color: var(--s-text); font-family: var(--s-font); text-shadow: none; }
+#panel-artist [hidden] { display: none !important; }
+.pg-sec { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 18px 20px 8px; }
+.pg-sec h2 { font-size: 20px; font-weight: 700; }
+.pg-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 4px; padding: 0 12px; }
+.pg-grid .pg-empty { grid-column: 1 / -1; }
+.pg-card { display: block; min-width: 0; padding: 12px; border: 0; border-radius: 9px; background: none; color: var(--s-text); text-align: left; font-family: var(--s-font); cursor: pointer; }
+.pg-card:hover { background: var(--s-2); }
+.pg-card b, .pg-card small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pg-card b { margin-top: 12px; font-size: 15px; } .pg-card small { margin-top: 3px; font-size: 13px; color: var(--s-dim); }
+.pg-card em { font-style: normal; font-weight: 600; color: var(--s-acc); }
+.pg-pic { display: grid; place-items: center; flex: none; width: 100%; aspect-ratio: 1; overflow: hidden; border-radius: 50%; background: var(--s-2); color: var(--s-dim); }
+.pg-card:hover .pg-pic { background: var(--s-base); }
+.pg-pic.label { border-radius: 9px; }
+.pg-pic img { width: 100%; height: 100%; object-fit: cover; } .pg-pic svg { width: 36%; fill: currentColor; }
+.pg-empty { margin: 0; padding: 10px 8px; max-width: 60ch; font-size: 14px; line-height: 1.5; color: var(--s-dim); }
+
+.pg-hero { position: relative; display: flex; align-items: flex-end; gap: 20px; min-height: 210px; padding: 56px 20px 20px; overflow: hidden; background: linear-gradient(180deg, color-mix(in srgb, var(--s-acc) 26%, transparent), transparent); }
+.pg-hero.has-img { min-height: 290px; }
+.pg-banner { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.pg-hero.has-img::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(0,0,0,.2), rgba(0,0,0,.82)); }
+.pg-hero > :not(.pg-banner) { position: relative; z-index: 1; }
+.pg-hero .pg-back { position: absolute; top: 12px; left: 16px; width: 36px; height: 36px; border: 0; border-radius: 50%; background: rgba(0,0,0,.55); color: #fff; font: 400 24px/1 var(--s-font); cursor: pointer; }
+.pg-hero .pg-pic { width: 128px; box-shadow: 0 8px 28px rgba(0,0,0,.5); }
+.pg-title { min-width: 0; color: #fff; }
+.pg-title small { font-size: 13px; font-weight: 600; } .pg-title p { margin: 6px 0 0; font-size: 14px; color: rgba(255,255,255,.8); }
+#panel-artist .pg-title h1 { font-size: clamp(28px, 4.5vw, 54px); font-weight: 800; line-height: 1.05; letter-spacing: -.02em; overflow-wrap: anywhere; color: #fff; }
+.pg-acts { display: flex; flex-wrap: wrap; gap: 8px; padding: 16px 20px 6px; }
+.pg-btn { padding: 8px 16px; border: 1px solid #5b6560; border-radius: 99px; background: none; color: var(--s-text); font: 600 13px/1.3 var(--s-font); white-space: nowrap; cursor: pointer; }
+.pg-btn:hover { border-color: var(--s-text); } .pg-btn:disabled { opacity: .45; cursor: default; }
+.pg-btn.main { border-color: var(--s-acc); background: var(--s-acc); color: #0a0c0b; }
+.pg-btn.danger { border-color: transparent; color: #ff8585; }
+.pg-tabs { display: flex; gap: 4px; padding: 6px 12px 0; border-bottom: 1px solid var(--s-line); overflow-x: auto; }
+.pg-tabs button { padding: 11px 10px; border: 0; border-bottom: 2px solid transparent; background: none; color: var(--s-dim); font: 600 14px/1.2 var(--s-font); white-space: nowrap; cursor: pointer; }
+.pg-tabs button[aria-selected=true] { border-color: var(--s-acc); color: var(--s-text); }
+.pg-tabs .side-badge { margin-left: 4px; padding: 2px 7px; border-radius: 10px; background: var(--s-acc); color: #0a0c0b; font-size: 11px; }
+.pg-body { padding: 14px 20px 32px; } .pg-body > .pg-empty { padding-left: 0; }
+#panel-artist .pg-body h3 { margin: 26px 0 8px; font-size: 16px; }
+.pg-bio { margin: 0 0 18px; max-width: 68ch; font-size: 15px; line-height: 1.65; white-space: pre-wrap; }
+.pg-body blockquote { margin: 4px 0 20px; max-width: 46ch; font-size: 20px; line-height: 1.4; } .pg-body cite { display: block; margin-top: 6px; font-size: 13px; font-style: normal; color: var(--s-dim); }
+.pg-links { display: flex; flex-wrap: wrap; gap: 8px; }
+.pg-links a { padding: 8px 14px; border-radius: 99px; background: var(--s-2); color: var(--s-text); font-size: 13px; text-decoration: none; text-transform: capitalize; }
+.pg-photos { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 8px; } .pg-photos img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 7px; cursor: pointer; }
+.pg-row { display: flex; align-items: center; gap: 10px; min-height: 56px; padding: 8px 0; border-bottom: 1px solid var(--s-line); font-size: 14px; }
+.pg-row > span, .pg-who { flex: 1; min-width: 0; } .pg-row b, .pg-row small { display: block; overflow-wrap: anywhere; } .pg-row small { margin-top: 2px; font-size: 13px; line-height: 1.45; color: var(--s-dim); }
+.pg-row a { color: var(--s-acc); } .pg-row > select { flex: none; width: 124px; padding: 8px; font-size: 14px; }
+.pg-who { display: flex; align-items: center; gap: 12px; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; } .pg-who .pg-pic { width: 44px; }
+.pg-play { flex: none; width: 40px; height: 40px; border: 0; border-radius: 50%; background: var(--s-2); color: var(--s-text); cursor: pointer; } .pg-play svg { width: 18px; height: 18px; fill: currentColor; vertical-align: middle; }
+.pg-state { flex: none; } .pg-state.approved { color: var(--s-acc) !important; } .pg-state.declined { color: #ff8585 !important; }
+.pg-add { display: flex; gap: 8px; margin-bottom: 10px; } .pg-add input { flex: 1; min-width: 0; } .pg-add select { flex: none; width: 124px; }
+.pg-hint { margin: 16px 0 0; max-width: 60ch; font-size: 13px; line-height: 1.5; color: var(--s-dim); }
+#artist-edit-title ~ .settings-save-btn { flex: none; width: auto !important; padding: 9px 26px; }
+#artist-edit-title { flex: 1; min-width: 0; font: 700 18px/1.3 var(--s-font) !important; color: var(--s-text) !important; }
+@media (max-width: 599px) {
+  .pg-grid { grid-template-columns: repeat(2, 1fr); } .pg-hero { gap: 14px; padding: 60px 16px 16px; } .pg-hero .pg-pic { width: 92px; }
+  .pg-row { flex-wrap: wrap; } .pg-row > span { flex-basis: calc(100% - 50px); } .pg-row > .pg-btn.main:not(:only-of-type) { margin-left: 50px; }
+}
+
 /* ── player bar ── */
 #player-bar { display: flex; align-items: center; background: var(--s-base); flex: none; position: relative; z-index: 20; }
 .pb-track { display: flex; align-items: center; gap: 12px; min-width: 0; background: none; border: 0; color: inherit; text-align: left; cursor: pointer; padding: 0; }
@@ -5402,7 +5461,6 @@ body { background: var(--s-base) !important; overflow: hidden !important; height
               <div id="r2-quota-bar" style="height:100%;width:0%;transition:width .4s;"></div>
             </div>
             <button onclick="recalcMyStorage()" style="margin-top:6px;font-family:Inter,sans-serif;font-size:11px;color:var(--text-muted);background:none;border:1px solid var(--border-lo);padding:3px 8px;cursor:pointer;border-radius:3px;" title="Recalculate from actual files on server">↻ RECALC</button>
-            <button onclick="adminListEntities()" style="margin-top:6px;font-family:Inter,sans-serif;font-size:11px;color:#44aaff;background:none;border:1px solid #44aaff44;padding:3px 8px;cursor:pointer;border-radius:3px;" title="List all entities in KV">⊕ LIST ENTITIES</button>
             <button onclick="restoreFromBackup()" style="margin-top:6px;font-family:Inter,sans-serif;font-size:11px;color:#44aaff;background:none;border:1px solid #44aaff44;padding:3px 8px;cursor:pointer;border-radius:3px;" title="Restore playlist from last auto-backup">↺ RESTORE BACKUP</button>
           </div>
         </div>
@@ -5661,74 +5719,15 @@ body { background: var(--s-base) !important; overflow: hidden !important; height
 
 
 
-      <!-- LABEL STAFF SECTION (label accounts only) -->
-      <div id="label-staff-section" style="display:none;margin-bottom:16px;border:1px solid rgba(255,68,170,.3);border-radius:6px;padding:12px 14px;background:rgba(255,68,170,.04);">
-        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;">
-          <div style="font-family:Inter,sans-serif;font-size:11px;font-weight:700;color:#ff44aa;letter-spacing:.5px;">LABEL STAFF</div>
-          <button onclick="showAddStaffModal()" style="font-family:Inter,sans-serif;font-size:11px;background:none;border:1px solid var(--border-lo);color:var(--lcd-green);padding:3px 10px;cursor:pointer;border-radius:3px;">+ ADD STAFF</button>
-        </div>
-        <div id="label-staff-list" style="font-family:Inter,sans-serif;font-size:13px;color:var(--text-muted);">No staff added yet.</div>
-      </div>
-  <!-- MY ARTISTS & LABELS ROSTER -->
-  <div id="artist-roster-view">
-
-    <!-- ARTISTS SECTION -->
-    <div class="roster-header" style="margin-bottom:8px;">
-      <span class="roster-title">MY ARTISTS</span>
-      <button class="roster-add-btn" onclick="newArtistProfile()">+ NEW ARTIST</button>
-    </div>
-    <div class="roster-grid" id="roster-grid"></div>
-    <div class="roster-grid" id="my-artists-list" style="margin-bottom:20px;"></div>
-
-    <!-- LABELS SECTION -->
-    <div class="roster-header" style="margin-top:16px;margin-bottom:8px;border-top:1px solid var(--border-lo);padding-top:16px;">
-      <span class="roster-title" style="color:#ff44aa;">MY LABELS</span>
-      <button class="roster-add-btn" onclick="showCreateEntityModal('label')" style="background:rgba(255,68,170,.15);border-color:#ff44aa55;color:#ff44aa;">+ NEW LABEL</button>
-    </div>
-    <div class="roster-grid" id="my-labels-list" style="margin-bottom:20px;"></div>
-
-    <!-- CONNECTED ARTISTS -->
-    <div class="promo-section open" id="connected-artists-section" style="margin:12px 12px 0;">
-      <div class="promo-section-hdr toggleable" onclick="togglePromoSection(this)">
-        🤝 ARTISTS I'M CONNECTED WITH
-      </div>
-      <div class="promo-section-body">
-        <div id="connected-artists-list">
-          <div class="soc-empty" style="font-size:13px;padding:16px;">Log in to see your connections</div>
-        </div>
-      </div>
-    </div>
+  <div id="pages-home">
+    <div class="pg-sec"><h2>Artists</h2><button type="button" class="pg-btn" onclick="newPage('artist')">New artist</button></div>
+    <div class="pg-grid" id="pages-artist"></div>
+    <div class="pg-sec"><h2>Labels</h2><button type="button" class="pg-btn" onclick="newPage('label')">New label</button></div>
+    <div class="pg-grid" id="pages-label"></div>
+    <div class="pg-sec"><h2>People you're connected with</h2></div>
+    <div id="connected-artists-list"><p class="pg-empty">Log in to see your connections.</p></div>
   </div>
-
-  <!-- INDIVIDUAL PROFILE VIEW -->
-  <div id="artist-profile-view" style="display:none">
-    <div style="display:flex;align-items:center;justify-content:space-between;padding:8px 12px;background:rgba(0,0,0,.3);border-bottom:1px solid var(--border-lo);">
-      <button class="artist-back-btn" style="position:static;margin:0;" onclick="showRoster()">← BACK</button>
-      <button onclick="showRoster()" style="font-family:Inter,sans-serif;font-size:13px;font-weight:700;background:none;border:1px solid var(--border-lo);color:var(--text-muted);padding:6px 16px;cursor:pointer;border-radius:3px;letter-spacing:.5px;">✕ CLOSE</button>
-    </div>
-    <div class="artist-body">
-      <div class="artist-hero" id="artist-hero">
-        <div class="artist-no-photo" id="artist-no-photo">🐱</div>
-        <img id="artist-hero-img" src="" alt="" class="artist-hero-img" style="display:none">
-        <div class="artist-hero-scanlines"></div>
-        <div class="artist-hero-overlay"></div>
-        <div class="artist-name-overlay" id="artist-name-display">PROMOCAT</div>
-        <div class="artist-hero-photo-wrap" id="artist-hero-photo-wrap" style="display:none;">
-          <img id="artist-hero-photo" src="" alt="" class="artist-hero-photo">
-        </div>
-      </div>
-      <div class="artist-content" id="artist-content-area">
-        <div class="artist-tagline" id="artist-tagline-display"></div>
-        <div class="artist-links" id="artist-links-display"></div>
-        <div class="artist-bio" id="artist-bio-display"></div>
-        <div id="artist-gallery-display"></div>
-        <div style="margin-top:18px;padding-top:14px;border-top:1px solid var(--border-lo);display:flex;gap:8px;flex-wrap:wrap;">
-          <button class="artist-link-btn" onclick="downloadEPK()" style="font-size:12px;padding:6px 12px;">⬇ DOWNLOAD EPK (PDF)</button>
-          <button class="artist-link-btn admin-unlocked" id="edit-current-btn" onclick="editCurrentArtist()" style="font-size:12px;padding:6px 12px;display:none;">✎ EDIT PROFILE</button>
-        </div>
-      </div>
-    </div>
-  </div>
+  <div id="page-view" style="display:none"></div>
 
   <!-- ARTIST EDIT FORM (shown when editing/creating) -->
   <div id="artist-edit-view" style="display:none">
@@ -5741,14 +5740,14 @@ body { background: var(--s-base) !important; overflow: hidden !important; height
 
       <!-- HERO BANNER IMAGE (full-width background) -->
       <div class="settings-section open">
-        <div class="settings-hdr" onclick="toggleSettingsSection(this)">🖼️ HEADER BANNER IMAGE</div>
+        <div class="settings-hdr" onclick="toggleSettingsSection(this)">Banner</div>
         <div class="settings-content">
           <div id="s-hero-preview" style="display:none;width:100%;height:100px;margin-bottom:8px;position:relative;overflow:hidden;border-radius:4px;">
             <img id="s-hero-preview-img" src="" alt="" style="width:100%;height:100%;object-fit:cover;">
             <button onclick="clearHeroImage()" style="position:absolute;top:4px;right:4px;background:#440000;border:1px solid #ff4444;color:#ff4444;font-size:11px;cursor:pointer;padding:2px 6px;border-radius:2px;">✕ REMOVE</button>
           </div>
           <label style="display:flex;align-items:center;gap:10px;cursor:pointer;padding:10px 12px;border:1px dashed var(--border-hi);background:var(--lcd-bg);border-radius:4px;margin-bottom:8px;">
-            <span style="font-family:Inter,sans-serif;font-size:13px;color:var(--lcd-green);">📁 UPLOAD BANNER</span>
+            <span style="font-family:Inter,sans-serif;font-size:13px;color:var(--lcd-green);">Upload banner</span>
             <span id="s-hero-filename" style="font-family:Inter,sans-serif;font-size:12px;color:var(--text-muted);">Wide image · JPG/PNG · max 4MB</span>
             <input type="file" accept="image/*" style="display:none;" onchange="handleHeroImageUpload(this)">
           </label>
@@ -5756,40 +5755,44 @@ body { background: var(--s-base) !important; overflow: hidden !important; height
             <span style="font-family:Inter,sans-serif;font-size:12px;color:var(--text-muted);">or URL:</span>
             <input class="finput" type="url" id="s-hero-url" placeholder="https://... wide banner image" style="flex:1;" oninput="handleHeroImageUrl(this.value)">
           </div>
-          <div style="font-family:Inter,sans-serif;font-size:12px;color:var(--text-muted);margin-top:6px;">This is the full-width background image behind your artist name. Use a wide/landscape photo.</div>
+          <div style="font-family:Inter,sans-serif;font-size:12px;color:var(--text-muted);margin-top:6px;">This is the full-width background image behind the page name. Use a wide, landscape photo.</div>
         </div>
       </div>
 
       <!-- BASIC INFO -->
       <div class="settings-section open">
-        <div class="settings-hdr" onclick="toggleSettingsSection(this)">🎤 BASIC INFO</div>
+        <div class="settings-hdr" onclick="toggleSettingsSection(this)">Basics</div>
         <div class="settings-content">
           <div class="frow">
-            <label class="flbl" for="s-artist-name">🎤 ARTIST / STAGE NAME</label>
+            <label class="flbl" for="s-artist-name" id="s-name-label">Artist name</label>
             <input class="finput" type="text" id="s-artist-name" placeholder="Your name or alias..." autocorrect="off" autocapitalize="words">
           </div>
           <div class="frow">
-            <label class="flbl" for="s-tagline">✨ TAGLINE / GENRE</label>
+            <label class="flbl" for="s-tagline">Tagline</label>
             <input class="finput" type="text" id="s-tagline" placeholder="e.g. Producer · Drum & Bass · Bristol" autocorrect="off">
           </div>
           <div class="frow">
             <label class="flbl" for="s-location">📍 LOCATION</label>
             <input class="finput" type="text" id="s-location" placeholder="City, Country" autocorrect="off" autocapitalize="words">
           </div>
+          <div class="frow" data-for="label" hidden>
+            <label class="flbl" for="s-founded">Founded</label>
+            <input class="finput" type="text" id="s-founded" placeholder="e.g. 2018" maxlength="20" inputmode="numeric">
+          </div>
           <div class="frow">
-            <label class="flbl" for="s-genre">🎛 PRIMARY GENRE</label>
+            <label class="flbl" for="s-genre">Genre</label>
             <input class="finput" type="text" id="s-genre" placeholder="e.g. Drum & Bass, House, Hip-Hop..." autocorrect="off">
           </div>
           <div class="frow">
-            <label class="flbl" for="s-bio">📝 ARTIST BIO</label>
+            <label class="flbl" for="s-bio">Bio</label>
             <textarea class="finput" id="s-bio" rows="5" placeholder="Write your bio here..." style="resize:vertical;line-height:1.5;min-height:100px;" autocorrect="off" spellcheck="true"></textarea>
           </div>
           <div class="frow">
-            <label class="flbl" for="s-press-quote">💬 PRESS QUOTE</label>
+            <label class="flbl" for="s-press-quote">Press quote</label>
             <input class="finput" type="text" id="s-press-quote" placeholder='"The future of the dancefloor" — DJ Mag' autocorrect="off">
           </div>
           <div class="frow">
-            <label class="flbl" for="s-press-source">📰 QUOTE SOURCE</label>
+            <label class="flbl" for="s-press-source">Quote source</label>
             <input class="finput" type="text" id="s-press-source" placeholder="DJ Mag, RA, Mixmag..." autocorrect="off">
           </div>
         </div>
@@ -5797,7 +5800,7 @@ body { background: var(--s-base) !important; overflow: hidden !important; height
 
       <!-- SOCIAL LINKS -->
       <div class="settings-section">
-        <div class="settings-hdr" onclick="toggleSettingsSection(this)">🔗 SOCIAL LINKS</div>
+        <div class="settings-hdr" onclick="toggleSettingsSection(this)">Links</div>
         <div class="settings-content">
           <div class="frow"><label class="flbl">🌐 WEBSITE</label><input class="finput" type="url" id="s-link1-url" placeholder="https://yourwebsite.com" autocorrect="off" autocapitalize="none" spellcheck="false"></div>
           <div class="frow"><label class="flbl">☁️ SOUNDCLOUD</label><input class="finput" type="url" id="s-link2-url" placeholder="https://soundcloud.com/..." autocorrect="off" autocapitalize="none" spellcheck="false"></div>
@@ -5813,7 +5816,7 @@ body { background: var(--s-base) !important; overflow: hidden !important; height
 
       <!-- PROMO PHOTO GALLERY -->
       <div class="settings-section">
-        <div class="settings-hdr" onclick="toggleSettingsSection(this)">📸 PROMO PHOTO GALLERY <span style="font-size:11px;color:var(--text-muted);font-weight:400;">(up to 10 photos)</span></div>
+        <div class="settings-hdr" onclick="toggleSettingsSection(this)">Photos <span style="font-size:11px;color:var(--text-muted);font-weight:400;">(up to 10 photos)</span></div>
         <div class="settings-content">
           <input type="hidden" id="s-artist-photo-url">
           <div style="font-family:Inter,sans-serif;font-size:12px;color:var(--text-muted);margin-bottom:12px;line-height:1.5;">Upload your promo photos here. Tap ⭐ on any photo to set it as your <b style="color:var(--cat-orange);">profile pic</b> — it appears as a circle in the hero banner on your profile.</div>
@@ -5824,22 +5827,22 @@ body { background: var(--s-base) !important; overflow: hidden !important; height
 
       <!-- BOOKING & CONTACTS -->
       <div class="settings-section">
-        <div class="settings-hdr" onclick="toggleSettingsSection(this)">📞 BOOKING & CONTACTS</div>
+        <div class="settings-hdr" onclick="toggleSettingsSection(this)">Contacts</div>
         <div class="settings-content">
-          <label class="flbl" style="margin-bottom:10px;display:block;">🎤 BOOKING</label>
+          <label class="flbl" id="s-booking-head" style="margin-bottom:10px;display:block;">Booking</label>
           <div class="frow"><label class="flbl">NAME</label><input class="finput" type="text" id="s-booking-name" placeholder="Booking agent name..."></div>
           <div class="frow"><label class="flbl">EMAIL</label><input class="finput" type="email" id="s-booking-email" placeholder="booking@agency.com"></div>
           <div class="frow"><label class="flbl">PHONE</label><input class="finput" type="text" id="s-booking-phone" placeholder="+1 555 000 0000"></div>
 
           <div style="margin-top:10px;border-top:1px solid var(--border-lo);padding-top:10px;">
-            <label class="flbl" style="margin-bottom:10px;display:block;">💼 MANAGEMENT</label>
+            <label class="flbl" id="s-mgmt-head" style="margin-bottom:10px;display:block;">Management</label>
           </div>
           <div class="frow"><label class="flbl">NAME</label><input class="finput" type="text" id="s-mgmt-name" placeholder="Manager name..."></div>
           <div class="frow"><label class="flbl">EMAIL</label><input class="finput" type="email" id="s-mgmt-email" placeholder="manager@company.com"></div>
           <div class="frow"><label class="flbl">PHONE</label><input class="finput" type="text" id="s-mgmt-phone" placeholder="+1 555 000 0000"></div>
 
           <div style="margin-top:10px;border-top:1px solid var(--border-lo);padding-top:10px;">
-            <label class="flbl" style="margin-bottom:10px;display:block;">📜 PUBLISHING / PRO</label>
+            <label class="flbl" id="s-pub-head" style="margin-bottom:10px;display:block;">Publishing</label>
           </div>
           <div class="frow"><label class="flbl">NAME</label><input class="finput" type="text" id="s-pub-name" placeholder="Publisher / PRO contact..."></div>
           <div class="frow"><label class="flbl">EMAIL</label><input class="finput" type="email" id="s-pub-email" placeholder="publishing@company.com"></div>
@@ -5848,7 +5851,7 @@ body { background: var(--s-base) !important; overflow: hidden !important; height
       </div>
 
       <div style="padding:12px;">
-        <button class="settings-save-btn" onclick="saveArtistProfile()" style="width:100%;padding:14px;">💾 SAVE ARTIST PROFILE</button>
+        <button class="settings-save-btn" onclick="saveArtistProfile()" style="width:100%;padding:14px;">Save</button>
       </div>
 
     </div>
@@ -5902,7 +5905,7 @@ body { background: var(--s-base) !important; overflow: hidden !important; height
           <input class="finput" type="email" id="up-contact-email" placeholder="contact@youremail.com">
         </div>
         <div class="frow">
-          <label class="flbl">MY ARTISTS</label>
+          <label class="flbl">MY PAGES</label>
           <div id="up-managed-artists" style="font-family:Inter,sans-serif;font-size:13px;color:var(--text-muted);padding:8px 0;line-height:2;">—</div>
         </div>
         <div class="frow">
@@ -6526,16 +6529,6 @@ body { background: var(--s-base) !important; overflow: hidden !important; height
                 <textarea class="finput" id="mass-msg-body-m" rows="4" placeholder="Write your announcement…" style="resize:vertical;min-height:80px;"></textarea>
               </div>
               <button class="promo-btn primary" onclick="sendMassMessage(document.getElementById('mass-msg-title-m').value,document.getElementById('mass-msg-body-m').value)" style="width:100%;padding:12px;">📢 SEND TO ALL USERS</button>
-            </div>
-          </div>
-          <div class="settings-section">
-            <div class="settings-hdr" onclick="toggleSettingsSection(this)">🔄 DATA MIGRATION</div>
-            <div class="settings-content">
-              <div style="font-family:Inter,sans-serif;font-size:12px;color:var(--text-muted);margin-bottom:12px;line-height:1.6;">
-                Convert all users' legacy artist profiles into proper Entity entries. Safe to run multiple times — existing entities are skipped. Run this once to enable full entity features for all artists.
-              </div>
-              <button class="promo-btn primary" onclick="adminMigrateProfilesToEntities()" style="width:100%;padding:12px;">🔄 MIGRATE PROFILES → ENTITIES</button>
-              <div id="migrate-profiles-status" style="font-family:Inter,sans-serif;font-size:12px;color:var(--lcd-green);margin-top:8px;min-height:16px;"></div>
             </div>
           </div>
         </div>
@@ -7263,7 +7256,7 @@ body { background: var(--s-base) !important; overflow: hidden !important; height
         </span>
         <span class="bnav-label">PLAYER</span>
       </button>
-      <button class="bnav-item" id="bnav-artist" onclick="switchTab('artist')">
+      <button class="bnav-item" id="bnav-artist" onclick="navPages()">
         <span class="bnav-icon">
           <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor">
             <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 14.5v-9l6 4.5-6 4.5z"/>
@@ -7514,7 +7507,7 @@ const ICON = (() => {
     <button type="button" class="side-brand" onclick="navLibrary()"><img src="/favicon.png" alt=""><span>PromoCat</span></button>
     ${item('library', 'home', 'My Tracks', 'navLibrary()')}
     ${item('inbox', 'inbox', 'Promos', 'navInbox()')}
-    ${item('artist', 'star', 'Artists &amp; Labels', "switchTab('artist')")}
+    ${item('artist', 'star', 'Artists &amp; Labels', "navPages()")}
     ${item('connections', 'people', 'People', "switchTab('connections')", 'data-auth hidden')}
     ${item('upload', 'plus', 'Add Track', "switchTab('upload')")}
     <div class="side-sec"><button type="button" onclick="switchTab('playlists')">Playlists</button><button type="button" title="New playlist" aria-label="New playlist" onclick="switchTab('playlists');plTabNewPlaylist()">${ICON.plus}</button></div>
@@ -7562,8 +7555,7 @@ const ICON = (() => {
 // ─────────────── TITLEBAR WINDOW BUTTONS ───────────────
 function wbtnProfile() {
   if (!unlocked) { showLoginModal(); return; }
-  switchTab('artist');
-  notify('😺', 'Artist profiles');
+  navPages();
 }
 
 function wbtnSettings() {
@@ -7671,13 +7663,6 @@ function syncDesktopTitlebar() { /* no-op — replaced by top-bar */ }
 function closeAllModals() {
   // Close any open fullscreen overlays/profiles when switching tabs
   const ids = [
-    'entity-profile-modal',
-    'entity-view-modal',
-    'entity-panel-modal',
-    'add-staff-modal',
-    'create-entity-modal',
-    'add-member-modal',
-    'entity-members-modal',
     'embed-modal',
     'delete-track-modal',
     'drop-perm-overlay',
@@ -7753,7 +7738,7 @@ function switchTab(name) {
   if (name === 'artist' && currentUser) {
     const accepted = (window._followingCache || []).filter(f => f.status === 'accepted');
     renderConnectedArtists(accepted);
-    loadMyEntities();
+    loadMyPages();
   }
   if (name === 'upload') { loadR2Quota(); }
   updateTitlebar();
@@ -7924,8 +7909,9 @@ function logout() {
   document.getElementById('tab-settings').style.display = 'none';
   document.getElementById('lock-screen').style.display = 'flex';
   document.getElementById('upload-form').style.display = 'none';
-  artistProfiles = [];
-  renderRoster();
+  myPages = [];
+  syncPages();
+  showPagesHome();
   switchTab('player');
   const bellBtn = document.getElementById('wbtn-bell');
   if (bellBtn) { bellBtn.style.opacity = '0.25'; bellBtn.style.pointerEvents = 'none'; }
@@ -8226,27 +8212,6 @@ async function revokeInvite(code) {
     await api('DELETE', '/invites/' + code, null);
     await renderInviteCodes();
   } catch(e) { notify('😾', 'Server unreachable'); }
-}
-
-async function adminMigrateProfilesToEntities() {
-  const btn = document.querySelector('button[onclick="adminMigrateProfilesToEntities()"]');
-  const status = document.getElementById('migrate-profiles-status');
-  if (btn) { btn.disabled = true; btn.textContent = '⏳ Migrating...'; }
-  if (status) { status.textContent = 'Running migration...'; status.style.color = 'var(--cat-orange)'; }
-  try {
-    const { ok, data } = await api('POST', '/admin/migrate-profiles-to-entities', null);
-    if (ok) {
-      const msg = `✓ Done — ${data.created} created, ${data.skipped} already existed, ${data.errors} errors`;
-      if (status) { status.textContent = msg; status.style.color = 'var(--lcd-green)'; }
-      notify('🔄', msg);
-      if (data.log?.length) console.log('[MIGRATE] Created entities:', data.log);
-    } else {
-      if (status) { status.textContent = '✗ Migration failed'; status.style.color = '#ff4444'; }
-    }
-  } catch(e) {
-    if (status) { status.textContent = '✗ Error: ' + e.message; status.style.color = '#ff4444'; }
-  }
-  if (btn) { btn.disabled = false; btn.textContent = '🔄 MIGRATE PROFILES → ENTITIES'; }
 }
 
 async function sendMassMessage(titleArg, bodyArg) {
@@ -8636,12 +8601,6 @@ async function loadUserPromoCode() {
   // Show external storage section for pro/admin
   const extSection = document.getElementById('settings-ext-storage-section');
   if (extSection) extSection.style.display = (role === 'pro' || role === 'admin') ? '' : 'none';
-  // Show label staff section for label accounts
-  const labelStaffSection = document.getElementById('label-staff-section');
-  if (labelStaffSection) {
-    labelStaffSection.style.display = (role === 'label' || role === 'admin') ? '' : 'none';
-    if (role === 'label' || role === 'admin') loadLabelStaff();
-  }
   if (role !== 'pro' && role !== 'plus' && role !== 'admin' && role !== 'label') return;
 
   const display = document.getElementById('my-promo-code-display');
@@ -10737,367 +10696,6 @@ function deleteTrackInEditMode(idx) {
   showDeleteTrackModal(idx, t, title, inPlaylists);
 }
 
-// ═══════════════════════════════════════════════════════════════
-// ENTITY MANAGEMENT (ARTISTS & LABELS)
-// ═══════════════════════════════════════════════════════════════
-
-async function loadMyEntities() {
-  const artistEl = document.getElementById('my-artists-list');
-  const labelEl  = document.getElementById('my-labels-list');
-  if (!artistEl && !labelEl) return;
-
-  const accentFor = e => e.type === 'label' ? '#ff44aa' : 'var(--cat-orange)';
-
-  const renderEntity = e => {
-    const accent  = accentFor(e);
-    const mcount  = (e.members||[]).length;
-    const canEdit = e.isAdmin;
-    const photo   = e.photo || '';
-    const typeLabel = e.type === 'label' ? 'LABEL' : 'ARTIST';
-    return `
-    <div class="roster-card" style="border-color:${e.type==='label'?'rgba(255,68,170,.3)':'var(--border-lo)'};" onclick="showEntityProfileView('${jsq(e.id)}')">
-      ${photo
-        ? `<img class="roster-card-photo" src="${esc(photo)}" alt="${esc(e.name)}">`
-        : `<div class="roster-card-no-photo" style="font-size:38px;">${e.type==='label'?'🏷':'🎤'}</div>`}
-      <div class="roster-card-scanlines"></div>
-      <div class="roster-card-info">
-        <div class="roster-card-name" style="color:${e.type==='label'?'#ff44aa':'var(--border-hi)'};">${esc(e.name)}</div>
-        <div class="roster-card-tagline">${esc(e.tagline||typeLabel+' · '+mcount+' member'+(mcount!==1?'s':''))}</div>
-      </div>
-      ${canEdit ? `
-      <div class="roster-card-actions" style="display:flex;">
-        <button class="roster-card-btn" onclick="event.stopPropagation();entityQuickAdd('${jsq(e.id)}','${jsq(e.name)}','${jsq(e.type)}')"
-          style="border-color:${accent}55;color:${accent};font-size:16px;">⊕</button>
-        <button class="roster-card-btn" onclick="event.stopPropagation();showEntityProfileEdit('${jsq(e.id)}','${jsq(e.name)}','${jsq(e.type)}')"
-          style="border-color:${accent}55;color:${accent};">✎</button>
-      </div>` : ''}
-    </div>`;
-  };
-
-  const emptyArtist = '<div style="font-family:Inter,sans-serif;font-size:12px;color:var(--text-muted);padding:8px 0;">No artist profiles yet.</div>';
-  const emptyLabel  = '<div style="font-family:Inter,sans-serif;font-size:12px;color:var(--text-muted);padding:8px 0;">No labels yet. Plus gets 1, Pro gets 3.</div>';
-
-  if (artistEl) artistEl.innerHTML = emptyArtist;
-  if (labelEl)  labelEl.innerHTML  = emptyLabel;
-
-  window._entityCache = window._entityCache || {};
-  try {
-    const { ok, data } = await api('GET', '/my-entities', null);
-    if (!ok) return;
-    const entities = data.entities || [];
-    // Cache all entities by ID for instant modal open
-    entities.forEach(e => { window._entityCache[e.id] = e; });
-    // Don't show artist entities that are already in the old artistProfiles roster
-    // (those were auto-created by ensureArtistEntity and are managed via the old system)
-    const oldArtistIds = new Set(
-      (artistProfiles || []).map(p =>
-        'artist:' + (p.name||'').toLowerCase().replace(/[^a-z0-9_\-]/g, '')
-      )
-    );
-    const artists = entities.filter(e => e.type === 'artist' && !oldArtistIds.has(e.id));
-    const labels  = entities.filter(e => e.type === 'label');
-    if (artistEl) artistEl.innerHTML = artists.length ? artists.map(renderEntity).join('') : emptyArtist;
-    if (labelEl)  labelEl.innerHTML  = labels.length  ? labels.map(renderEntity).join('')  : emptyLabel;
-  } catch(err) {}
-}
-
-function showCreateEntityModal(preType) {
-  document.getElementById('create-entity-modal')?.remove();
-  const modal = document.createElement('div');
-  modal.id = 'create-entity-modal';
-  modal.style.cssText = 'position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.8);display:flex;align-items:center;justify-content:center;padding:20px;box-sizing:border-box;';
-  modal.innerHTML = `
-    <div style="background:var(--win-bg);border:1px solid var(--border-hi);border-radius:8px;padding:22px 24px;max-width:360px;width:100%;box-shadow:0 8px 40px rgba(0,0,0,.9);">
-      <div style="font-family:Inter,sans-serif;font-size:15px;font-weight:700;color:var(--lcd-green);margin-bottom:4px;">Create Artist or Label</div>
-      <div style="font-family:Inter,sans-serif;font-size:12px;color:var(--text-muted);margin-bottom:16px;">Names are unique and permanent — choose carefully.</div>
-      <div style="display:flex;gap:8px;margin-bottom:12px;">
-        <button id="ent-type-artist" onclick="selectEntityType('artist')" style="flex:1;padding:10px;font-family:Inter,sans-serif;font-size:13px;font-weight:700;background:rgba(68,170,255,.15);border:2px solid #44aaff;color:#44aaff;cursor:pointer;border-radius:4px;">🎤 ARTIST</button>
-        <button id="ent-type-label" onclick="selectEntityType('label')" style="flex:1;padding:10px;font-family:Inter,sans-serif;font-size:13px;font-weight:700;background:none;border:1px solid var(--border-lo);color:var(--text-muted);cursor:pointer;border-radius:4px;">🏷 LABEL</button>
-      </div>
-      <input id="entity-name-input" class="finput" type="text" placeholder="Name (e.g. Catalyst Records)" maxlength="50" autocorrect="off" autocapitalize="words" spellcheck="false" style="width:100%;margin-bottom:14px;" onkeydown="if(event.key==='Enter')submitCreateEntity()">
-      <div style="display:flex;gap:10px;">
-        <button onclick="submitCreateEntity()" style="flex:1;padding:10px;background:rgba(68,221,136,.1);border:1px solid var(--lcd-green);color:var(--lcd-green);font-family:Inter,sans-serif;font-size:13px;font-weight:700;cursor:pointer;border-radius:4px;">CREATE</button>
-        <button onclick="document.getElementById('create-entity-modal').remove()" style="padding:10px 16px;background:none;border:1px solid var(--border-lo);color:var(--text-muted);font-family:Inter,sans-serif;font-size:13px;cursor:pointer;border-radius:4px;">CANCEL</button>
-      </div>
-      <div id="create-entity-status" style="font-family:Inter,sans-serif;font-size:12px;margin-top:10px;color:#ff4444;"></div>
-    </div>`;
-  document.body.appendChild(modal);
-  modal.addEventListener('click', e => { if (e.target === modal) modal.remove(); });
-  window._createEntityType = preType || 'artist';
-  if (preType) setTimeout(() => selectEntityType(preType), 10);
-  setTimeout(() => document.getElementById('entity-name-input')?.focus(), 50);
-}
-
-function selectEntityType(type) {
-  window._createEntityType = type;
-  document.getElementById('ent-type-artist').style.cssText = type==='artist'
-    ? 'flex:1;padding:10px;font-family:Inter,sans-serif;font-size:13px;font-weight:700;background:rgba(68,170,255,.15);border:2px solid #44aaff;color:#44aaff;cursor:pointer;border-radius:4px;'
-    : 'flex:1;padding:10px;font-family:Inter,sans-serif;font-size:13px;font-weight:700;background:none;border:1px solid var(--border-lo);color:var(--text-muted);cursor:pointer;border-radius:4px;';
-  document.getElementById('ent-type-label').style.cssText = type==='label'
-    ? 'flex:1;padding:10px;font-family:Inter,sans-serif;font-size:13px;font-weight:700;background:rgba(255,68,170,.15);border:2px solid #ff44aa;color:#ff44aa;cursor:pointer;border-radius:4px;'
-    : 'flex:1;padding:10px;font-family:Inter,sans-serif;font-size:13px;font-weight:700;background:none;border:1px solid var(--border-lo);color:var(--text-muted);cursor:pointer;border-radius:4px;';
-}
-
-async function submitCreateEntity() {
-  const name   = document.getElementById('entity-name-input')?.value.trim();
-  const type   = window._createEntityType || 'artist';
-  const status = document.getElementById('create-entity-status');
-  if (!name) { if (status) status.textContent = 'Please enter a name'; return; }
-  if (status) status.textContent = 'Creating…';
-  try {
-    const { ok, data } = await api('POST', '/entity', { type, name });
-    if (!ok) { if (status) status.textContent = data?.error || 'Failed'; return; }
-    document.getElementById('create-entity-modal')?.remove();
-    notify('✓', type.charAt(0).toUpperCase()+type.slice(1) + ' "' + name + '" created!');
-    loadMyEntities();
-  } catch(e) { if (status) status.textContent = 'Error: ' + e.message; }
-}
-
-async function ensureArtistEntity(artistName, entityId) {
-  // Check if entity already exists in cache or KV
-  let e = window._entityCache?.[entityId];
-  if (!e) {
-    const { ok, data } = await api('GET', '/entity/' + entityId, null);
-    if (ok && data.entity) {
-      e = data.entity;
-      if (!window._entityCache) window._entityCache = {};
-      window._entityCache[entityId] = e;
-    }
-  }
-  if (!e) {
-    // Create entity for this artist profile
-    const { ok, data } = await api('POST', '/entity', { type: 'artist', name: artistName });
-    if (!ok) { notify('😾', data?.error || 'Could not create artist entity'); return; }
-    e = data.entity;
-    if (!window._entityCache) window._entityCache = {};
-    window._entityCache[e.id] = e;
-    notify('✓', 'Artist entity created — you can now add members');
-    loadMyEntities();
-  }
-  // Open member panel
-  showEntityMembersPanel(e.id, e.name, 'artist');
-}
-
-async function showEntityProfileView(entityId) {
-  // Use cache or fetch
-  let e = window._entityCache?.[entityId];
-  if (!e) {
-    const { ok, data } = await api('GET', '/entity/' + entityId, null);
-    if (!ok) { notify('😾', 'Could not load profile'); return; }
-    e = data.entity;
-    if (!window._entityCache) window._entityCache = {};
-    window._entityCache[entityId] = e;
-  }
-  const isLabel  = e.type === 'label';
-  const accent   = isLabel ? '#ff44aa' : '#44aaff';
-  const typeLabel= isLabel ? 'LABEL' : 'ARTIST';
-
-  document.getElementById('entity-view-modal')?.remove();
-  const modal = document.createElement('div');
-  modal.id = 'entity-view-modal';
-  modal.style.cssText = 'position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.85);display:flex;align-items:center;justify-content:center;padding:16px;box-sizing:border-box;';
-
-  const links = e.links ? Object.entries(e.links).filter(([k,v])=>v).map(([k,v])=>{
-    const labels = {web:'Website',soundcloud:'SoundCloud',instagram:'Instagram',facebook:'Facebook',tiktok:'TikTok',youtube:'YouTube',spotify:'Spotify',beatport:'Beatport'};
-    return `<a href="${v}" target="_blank" rel="noopener" style="font-family:Inter,sans-serif;font-size:12px;color:${accent};text-decoration:none;border:1px solid ${accent}44;padding:4px 10px;border-radius:12px;">${labels[k]||k}</a>`;
-  }).join('') : '';
-
-  modal.innerHTML = `
-    <div style="background:var(--win-bg);border:1px solid ${accent}55;border-radius:8px;width:100%;max-width:480px;max-height:92vh;overflow-y:auto;box-shadow:0 8px 40px rgba(0,0,0,.9);">
-
-      <!-- Banner -->
-      ${e.banner ? `<div style="width:100%;height:120px;overflow:hidden;border-radius:8px 8px 0 0;position:relative;flex-shrink:0;">
-        <img src="${e.banner}" style="width:100%;height:100%;object-fit:cover;">
-        <div style="position:absolute;inset:0;background:linear-gradient(to bottom,transparent 40%,rgba(0,0,0,.7));"></div>
-      </div>` : `<div style="height:60px;background:linear-gradient(135deg,${accent}22,transparent);border-radius:8px 8px 0 0;"></div>`}
-
-      <!-- Profile section -->
-      <div style="padding:16px 18px;">
-        <div style="display:flex;align-items:flex-start;gap:14px;margin-bottom:14px;">
-          ${e.photo ? `<img src="${e.photo}" style="width:64px;height:64px;border-radius:50%;object-fit:cover;border:2px solid ${accent};flex-shrink:0;margin-top:${e.banner?'-40px':'0'};">` : `<div style="width:64px;height:64px;border-radius:50%;background:${accent}22;border:2px solid ${accent}44;display:flex;align-items:center;justify-content:center;font-size:26px;flex-shrink:0;">${isLabel?'🏷':'🎤'}</div>`}
-          <div style="flex:1;min-width:0;">
-            <div style="font-family:Inter,sans-serif;font-size:20px;font-weight:700;color:var(--lcd-green);">${escHtml(e.name)}</div>
-            <div style="font-family:Inter,sans-serif;font-size:11px;color:${accent};letter-spacing:.5px;text-transform:uppercase;">${typeLabel}</div>
-            ${e.tagline ? `<div style="font-family:Inter,sans-serif;font-size:13px;color:var(--text-muted);margin-top:2px;">${escHtml(e.tagline)}</div>` : ''}
-            ${e.location ? `<div style="font-family:Inter,sans-serif;font-size:12px;color:var(--text-muted);margin-top:2px;">📍 ${escHtml(e.location)}</div>` : ''}
-          </div>
-        </div>
-
-        ${e.bio ? `<div style="font-family:Inter,sans-serif;font-size:13px;color:#889988;line-height:1.6;margin-bottom:14px;white-space:pre-wrap;">${escHtml(e.bio)}</div>` : ''}
-        ${e.founded ? `<div style="font-family:Inter,sans-serif;font-size:12px;color:var(--text-muted);margin-bottom:12px;">Founded ${escHtml(e.founded)}</div>` : ''}
-
-        ${links ? `<div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px;">${links}</div>` : ''}
-
-        ${e.contact?.email || e.contact?.name ? `
-        <div style="border-top:1px solid var(--border-lo);padding-top:12px;margin-top:4px;">
-          <div style="font-family:Inter,sans-serif;font-size:11px;font-weight:700;color:var(--cat-orange);letter-spacing:.5px;margin-bottom:8px;">${isLabel?'A&R / CONTACT':'CONTACT'}</div>
-          ${e.contact.name  ? `<div style="font-family:Inter,sans-serif;font-size:13px;color:var(--lcd-green);">${escHtml(e.contact.name)}</div>` : ''}
-          ${e.contact.email ? `<div style="font-family:Inter,sans-serif;font-size:12px;color:var(--text-muted);">${escHtml(e.contact.email)}</div>` : ''}
-          ${e.contact.phone ? `<div style="font-family:Inter,sans-serif;font-size:12px;color:var(--text-muted);">${escHtml(e.contact.phone)}</div>` : ''}
-        </div>` : ''}
-
-        <div style="display:flex;gap:8px;margin-top:16px;">
-          <button onclick="showEntityProfileEdit('${e.id}','${escHtml(e.name)}','${e.type}')" style="flex:1;padding:10px;font-family:Inter,sans-serif;font-size:13px;font-weight:700;background:none;border:1px solid ${accent};color:${accent};cursor:pointer;border-radius:4px;">✎ EDIT PROFILE</button>
-          <button onclick="document.getElementById('entity-view-modal').remove()" style="padding:10px 16px;background:none;border:1px solid var(--border-lo);color:var(--text-muted);font-family:Inter,sans-serif;font-size:13px;cursor:pointer;border-radius:4px;">CLOSE</button>
-        </div>
-      </div>
-    </div>`;
-  document.body.appendChild(modal);
-  modal.addEventListener('click', ev => { if (ev.target === modal) modal.remove(); });
-}
-
-async function showEntityProfileEdit(entityId, entityName, entityType) {
-  // Use cached data if available for instant open, then refresh in background
-  let e = window._entityCache?.[entityId] || null;
-  if (!e) {
-    const { ok, data } = await api('GET', '/entity/' + entityId, null);
-    if (!ok) { notify('😾', 'Could not load profile'); return; }
-    e = data.entity;
-    if (!window._entityCache) window._entityCache = {};
-    window._entityCache[entityId] = e;
-  }
-  const isLabel   = entityType === 'label';
-  const accent    = isLabel ? '#ff44aa' : '#44aaff';
-  const typeLabel = isLabel ? 'LABEL' : 'ARTIST';
-
-  // Always remove any existing modal first (handles stuck state)
-  const existing = document.getElementById('entity-profile-modal');
-  if (existing) existing.remove();
-  await new Promise(r => setTimeout(r, 20)); // let DOM settle
-  const modal = document.createElement('div');
-  modal.id = 'entity-profile-modal';
-  modal.style.cssText = 'position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.85);display:flex;align-items:center;justify-content:center;padding:16px;box-sizing:border-box;';
-  modal.innerHTML = `
-    <div style="background:var(--win-bg);border:1px solid ${accent}55;border-radius:8px;width:100%;max-width:480px;max-height:92vh;display:flex;flex-direction:column;box-shadow:0 8px 40px rgba(0,0,0,.9);">
-
-      <!-- Header -->
-      <div style="padding:14px 18px;border-bottom:1px solid var(--border-lo);display:flex;align-items:center;gap:10px;flex-shrink:0;background:rgba(0,0,0,.2);">
-        <div style="flex:1;">
-          <div style="font-family:Inter,sans-serif;font-size:15px;font-weight:700;color:${accent};">${escHtml(entityName)}</div>
-          <div style="font-family:Inter,sans-serif;font-size:11px;color:var(--text-muted);letter-spacing:.5px;">${typeLabel} PROFILE</div>
-        </div>
-        <button onclick="saveEntityProfile('${entityId}')" style="font-family:Inter,sans-serif;font-size:12px;font-weight:700;background:rgba(68,221,136,.1);border:1px solid var(--lcd-green);color:var(--lcd-green);padding:7px 14px;cursor:pointer;border-radius:4px;">SAVE</button>
-        <button onclick="document.getElementById('entity-profile-modal').remove()" style="background:none;border:1px solid var(--border-lo);color:var(--text-muted);font-size:13px;padding:7px 12px;cursor:pointer;border-radius:4px;">✕</button>
-      </div>
-
-      <!-- Scrollable form body -->
-      <div style="flex:1;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:16px;">
-
-        <!-- Profile Photo -->
-        <div>
-          <div style="font-family:Inter,sans-serif;font-size:11px;font-weight:700;color:var(--cat-orange);letter-spacing:.5px;margin-bottom:8px;">PROFILE PHOTO</div>
-          <div style="display:flex;align-items:center;gap:12px;">
-            <div id="ent-photo-preview" style="width:64px;height:64px;border-radius:50%;background:rgba(255,255,255,.05);border:2px solid ${accent}44;overflow:hidden;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:24px;">
-              ${e.photo ? `<img src="${e.photo}" style="width:100%;height:100%;object-fit:cover;">` : '🎵'}
-            </div>
-            <div style="flex:1;">
-              <label style="display:block;cursor:pointer;font-family:Inter,sans-serif;font-size:12px;color:var(--lcd-green);border:1px dashed var(--border-lo);padding:8px 12px;border-radius:4px;text-align:center;margin-bottom:6px;">
-                📁 UPLOAD PHOTO
-                <input type="file" accept="image/*" style="display:none;" onchange="entityPhotoUpload(this,'${entityId}')">
-              </label>
-              <input class="finput" type="url" id="ent-photo-url" placeholder="or paste image URL…" value="${esc(e.photo||'')}" oninput="entityPhotoUrl(this.value)" style="font-size:12px;">
-            </div>
-          </div>
-        </div>
-
-        <!-- Banner Image -->
-        <div>
-          <div style="font-family:Inter,sans-serif;font-size:11px;font-weight:700;color:var(--cat-orange);letter-spacing:.5px;margin-bottom:8px;">HEADER BANNER</div>
-          <div id="ent-banner-preview" style="${e.banner ? '' : 'display:none;'}width:100%;height:80px;border-radius:4px;overflow:hidden;margin-bottom:8px;position:relative;">
-            <img id="ent-banner-img" src="${esc(e.banner||'')}" style="width:100%;height:100%;object-fit:cover;">
-            <button onclick="entityClearBanner()" style="position:absolute;top:4px;right:4px;background:#440000;border:1px solid #ff4444;color:#ff4444;font-size:11px;cursor:pointer;padding:2px 6px;border-radius:2px;">✕</button>
-          </div>
-          <label style="display:block;cursor:pointer;font-family:Inter,sans-serif;font-size:12px;color:var(--lcd-green);border:1px dashed var(--border-lo);padding:8px 12px;border-radius:4px;text-align:center;margin-bottom:6px;">
-            📁 UPLOAD BANNER
-            <input type="file" accept="image/*" style="display:none;" onchange="entityBannerUpload(this,'${entityId}')">
-          </label>
-          <input class="finput" type="url" id="ent-banner-url" placeholder="or paste banner URL…" value="${esc(e.banner||'')}" oninput="entityBannerUrl(this.value)" style="font-size:12px;">
-        </div>
-
-        <!-- Basic Info -->
-        <div>
-          <div style="font-family:Inter,sans-serif;font-size:11px;font-weight:700;color:var(--cat-orange);letter-spacing:.5px;margin-bottom:8px;">BASIC INFO</div>
-          <div class="frow"><label class="flbl">TAGLINE / GENRE</label><input class="finput" type="text" id="ent-tagline" placeholder="e.g. Drum & Bass · Bristol" value="${esc(e.tagline||'')}"></div>
-          <div class="frow"><label class="flbl">LOCATION</label><input class="finput" type="text" id="ent-location" placeholder="City, Country" value="${esc(e.location||'')}"></div>
-          <div class="frow"><label class="flbl">BIO</label><textarea class="finput" id="ent-bio" rows="4" placeholder="Write a bio…" style="resize:vertical;">${esc(e.bio||'')}</textarea></div>
-          ${isLabel ? `<div class="frow"><label class="flbl">FOUNDED</label><input class="finput" type="text" id="ent-founded" placeholder="e.g. 2018" value="${esc(e.founded||'')}"></div>` : ''}
-        </div>
-
-        <!-- Social Links -->
-        <div>
-          <div style="font-family:Inter,sans-serif;font-size:11px;font-weight:700;color:var(--cat-orange);letter-spacing:.5px;margin-bottom:8px;">SOCIAL LINKS</div>
-          <div class="frow"><label class="flbl">WEBSITE</label><input class="finput" type="url" id="ent-link-web" placeholder="https://…" value="${esc(e.links?.web||'')}"></div>
-          <div class="frow"><label class="flbl">SOUNDCLOUD</label><input class="finput" type="url" id="ent-link-sc" placeholder="https://soundcloud.com/…" value="${esc(e.links?.soundcloud||'')}"></div>
-          <div class="frow"><label class="flbl">INSTAGRAM</label><input class="finput" type="url" id="ent-link-ig" placeholder="https://instagram.com/…" value="${esc(e.links?.instagram||'')}"></div>
-          <div class="frow"><label class="flbl">FACEBOOK</label><input class="finput" type="url" id="ent-link-fb" placeholder="https://facebook.com/…" value="${esc(e.links?.facebook||'')}"></div>
-          <div class="frow"><label class="flbl">TIKTOK</label><input class="finput" type="url" id="ent-link-tt" placeholder="https://tiktok.com/@…" value="${esc(e.links?.tiktok||'')}"></div>
-          <div class="frow"><label class="flbl">YOUTUBE</label><input class="finput" type="url" id="ent-link-yt" placeholder="https://youtube.com/…" value="${esc(e.links?.youtube||'')}"></div>
-          <div class="frow"><label class="flbl">SPOTIFY</label><input class="finput" type="url" id="ent-link-sp" placeholder="https://open.spotify.com/…" value="${esc(e.links?.spotify||'')}"></div>
-          <div class="frow"><label class="flbl">BEATPORT</label><input class="finput" type="url" id="ent-link-bp" placeholder="https://www.beatport.com/…" value="${esc(e.links?.beatport||'')}"></div>
-        </div>
-
-        <!-- Contact / Booking -->
-        <div>
-          <div style="font-family:Inter,sans-serif;font-size:11px;font-weight:700;color:var(--cat-orange);letter-spacing:.5px;margin-bottom:8px;">${isLabel ? 'A&R / CONTACT' : 'BOOKING & CONTACT'}</div>
-          <div class="frow"><label class="flbl">CONTACT NAME</label><input class="finput" type="text" id="ent-contact-name" placeholder="Name…" value="${esc(e.contact?.name||'')}"></div>
-          <div class="frow"><label class="flbl">EMAIL</label><input class="finput" type="email" id="ent-contact-email" placeholder="email@…" value="${esc(e.contact?.email||'')}"></div>
-          <div class="frow"><label class="flbl">PHONE</label><input class="finput" type="text" id="ent-contact-phone" placeholder="+1 555 000 0000" value="${esc(e.contact?.phone||'')}"></div>
-        </div>
-
-        <div id="entity-profile-status" style="font-family:Inter,sans-serif;font-size:12px;color:#ff4444;min-height:16px;"></div>
-
-      </div>
-    </div>`;
-  document.body.appendChild(modal);
-  modal.addEventListener('click', ev => { if (ev.target === modal) modal.remove(); });
-  window._entityProfileId = entityId;
-  window._entityProfileOpen = true;
-  // Clean up flag when modal is removed
-  const observer = new MutationObserver(() => {
-    if (!document.getElementById('entity-profile-modal')) {
-      window._entityProfileOpen = false;
-      observer.disconnect();
-    }
-  });
-  observer.observe(document.body, { childList: true });
-}
-
-function entityPhotoUrl(url) {
-  const prev = document.getElementById('ent-photo-preview');
-  if (prev) prev.innerHTML = url ? `<img src="${url}" style="width:100%;height:100%;object-fit:cover;">` : '🎵';
-}
-
-function entityClearBanner() {
-  document.getElementById('ent-banner-url').value = '';
-  document.getElementById('ent-banner-preview').style.display = 'none';
-}
-
-function entityBannerUrl(url) {
-  const prev = document.getElementById('ent-banner-preview');
-  const img  = document.getElementById('ent-banner-img');
-  if (!prev || !img) return;
-  if (url) { img.src = url; prev.style.display = ''; }
-  else prev.style.display = 'none';
-}
-
-async function entityPhotoUpload(input, entityId) {
-  const file = input.files?.[0];
-  if (!file) return;
-  // Compress to small JPEG for storage in KV (max 200x200, 0.7 quality)
-  const compressed = await compressImageToDataUrl(file, 200, 200, 0.7);
-  entityPhotoUrl(compressed);
-  document.getElementById('ent-photo-url').value = compressed;
-}
-
-async function entityBannerUpload(input, entityId) {
-  const file = input.files?.[0];
-  if (!file) return;
-  // Compress banner to max 1200x400, 0.7 quality
-  const compressed = await compressImageToDataUrl(file, 1200, 400, 0.7);
-  entityBannerUrl(compressed);
-  document.getElementById('ent-banner-url').value = compressed;
-}
-
 // Generic image compressor — returns a base64 JPEG data URL
 function compressImageToDataUrl(file, maxW, maxH, quality) {
   return new Promise((resolve, reject) => {
@@ -11119,493 +10717,398 @@ function compressImageToDataUrl(file, maxW, maxH, quality) {
   });
 }
 
-async function uploadEntityImageToR2(dataUrl, filename) {
-  if (!dataUrl || !dataUrl.startsWith('data:')) return dataUrl; // already a URL
-  // Convert data URL to blob and upload to R2
-  const res  = await fetch(dataUrl);
-  const blob = await res.blob();
-  const formData = new FormData();
-  formData.append('file', blob, filename);
-  const resp = await fetch('https://api.thepromocat.com/upload', {
-    method: 'POST',
-    headers: { 'Authorization': 'Bearer ' + currentUser?.token },
-    body: formData,
-  });
-  if (!resp.ok) throw new Error('Image upload failed');
-  const json = await resp.json();
-  return json.url || dataUrl;
-}
-
-async function saveEntityProfile(entityId) {
-  const status = document.getElementById('entity-profile-status');
-  if (status) { status.style.color = 'var(--border-lo)'; status.textContent = 'Saving…'; }
-
-  // Upload images to R2 if they are base64 data URLs
-  let photoVal  = document.getElementById('ent-photo-url')?.value.trim()  || '';
-  let bannerVal = document.getElementById('ent-banner-url')?.value.trim() || '';
-  try {
-    if (photoVal.startsWith('data:'))  { if (status) status.textContent = 'Uploading photo…';  photoVal  = await uploadEntityImageToR2(photoVal,  'entity-photo-'  + entityId + '.jpg'); }
-    if (bannerVal.startsWith('data:')) { if (status) status.textContent = 'Uploading banner…'; bannerVal = await uploadEntityImageToR2(bannerVal, 'entity-banner-' + entityId + '.jpg'); }
-  } catch(err) {
-    if (status) { status.style.color = '#ff8844'; status.textContent = 'Image upload failed — saving without image'; }
-    photoVal  = photoVal.startsWith('data:')  ? '' : photoVal;
-    bannerVal = bannerVal.startsWith('data:') ? '' : bannerVal;
-  }
-  if (status) { status.style.color = 'var(--border-lo)'; status.textContent = 'Saving profile…'; }
-
-  const updates = {
-    photo:   photoVal,
-    banner:  bannerVal,
-    tagline: document.getElementById('ent-tagline')?.value.trim()     || '',
-    location:document.getElementById('ent-location')?.value.trim()    || '',
-    bio:     document.getElementById('ent-bio')?.value.trim()         || '',
-    founded: document.getElementById('ent-founded')?.value.trim()     || '',
-    links: {
-      web:        document.getElementById('ent-link-web')?.value.trim() || '',
-      soundcloud: document.getElementById('ent-link-sc')?.value.trim()  || '',
-      instagram:  document.getElementById('ent-link-ig')?.value.trim()  || '',
-      facebook:   document.getElementById('ent-link-fb')?.value.trim()  || '',
-      tiktok:     document.getElementById('ent-link-tt')?.value.trim()  || '',
-      youtube:    document.getElementById('ent-link-yt')?.value.trim()  || '',
-      spotify:    document.getElementById('ent-link-sp')?.value.trim()  || '',
-      beatport:   document.getElementById('ent-link-bp')?.value.trim()  || '',
-    },
-    contact: {
-      name:  document.getElementById('ent-contact-name')?.value.trim()  || '',
-      email: document.getElementById('ent-contact-email')?.value.trim() || '',
-      phone: document.getElementById('ent-contact-phone')?.value.trim() || '',
-    },
-  };
-
-  try {
-    const { ok, data } = await api('PUT', '/entity/' + entityId + '/profile', updates);
-    if (!ok) {
-      if (status) { status.style.color = '#ff4444'; status.textContent = data?.error || 'Save failed'; }
-      return;
-    }
-    if (status) { status.style.color = 'var(--lcd-green)'; status.textContent = '✓ Saved!'; }
-    notify('✓', 'Profile saved!');
-    // Update cache
-    if (window._entityCache && data.entity) window._entityCache[entityId] = data.entity;
-    loadMyEntities();
-    setTimeout(() => document.getElementById('entity-profile-modal')?.remove(), 800);
-  } catch(e) {
-    if (status) { status.style.color = '#ff4444'; status.textContent = 'Error: ' + e.message; }
-  }
-}
-
-function entityQuickAdd(entityId, entityName, entityType) {
-  showEntityMembersPanel(entityId, entityName, entityType);
-  // Focus the search input immediately after panel opens
-  setTimeout(() => {
-    const inp = document.getElementById('ep-search');
-    if (inp) { inp.focus(); inp.scrollIntoView({ behavior: 'smooth', block: 'center' }); }
-  }, 120);
-}
-
-function showEntityMembersPanel(entityId, entityName, entityType) {
-  document.getElementById('entity-panel-modal')?.remove();
-  const isLabel = entityType === 'label';
-  const accentColor = isLabel ? '#ff44aa' : '#44aaff';
-
-  const modal = document.createElement('div');
-  modal.id = 'entity-panel-modal';
-  modal.style.cssText = 'position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.85);display:flex;align-items:center;justify-content:center;padding:16px;box-sizing:border-box;';
-  modal.innerHTML = `
-    <div style="background:var(--win-bg);border:1px solid ${accentColor}55;border-radius:8px;width:100%;max-width:460px;max-height:90vh;display:flex;flex-direction:column;box-shadow:0 8px 40px rgba(0,0,0,.9);">
-
-      <!-- Header -->
-      <div style="padding:16px 18px;border-bottom:1px solid var(--border-lo);display:flex;align-items:center;gap:10px;flex-shrink:0;">
-        <div style="flex:1;">
-          <div style="font-family:Inter,sans-serif;font-size:15px;font-weight:700;color:${accentColor};">${escHtml(entityName)}</div>
-          <div style="font-family:Inter,sans-serif;font-size:11px;color:var(--text-muted);letter-spacing:.5px;text-transform:uppercase;">${entityType} · Manage Members</div>
-        </div>
-        <button onclick="document.getElementById('entity-panel-modal').remove()" style="background:none;border:1px solid var(--border-lo);color:var(--text-muted);font-size:13px;padding:6px 12px;cursor:pointer;border-radius:3px;font-family:Inter,sans-serif;">✕ CLOSE</button>
-      </div>
-
-      <!-- Add member search -->
-      <div style="padding:14px 18px;border-bottom:1px solid var(--border-lo);flex-shrink:0;background:rgba(255,255,255,.02);">
-        <div style="font-family:Inter,sans-serif;font-size:11px;font-weight:700;color:var(--cat-orange);letter-spacing:.5px;margin-bottom:8px;">ADD MEMBER</div>
-        <div style="display:flex;gap:8px;margin-bottom:8px;">
-          <input id="ep-search" class="finput" type="text" placeholder="Search by @username…" autocorrect="off" autocapitalize="none" spellcheck="false"
-            style="flex:1;font-size:13px;"
-            oninput="entityPanelSearch(this.value)"
-            onkeydown="if(event.key==='Enter'){const r=document.querySelector('#ep-results .ep-result-item');if(r)r.click();}">
-        </div>
-        <div id="ep-results" style="display:none;background:var(--win-bg);border:1px solid var(--border-lo);border-radius:4px;max-height:140px;overflow-y:auto;margin-bottom:8px;"></div>
-        <div style="display:flex;gap:8px;align-items:center;">
-          <span style="font-family:Inter,sans-serif;font-size:12px;color:var(--text-muted);">Role:</span>
-          <select id="ep-role" class="finput" style="font-size:12px;padding:5px 8px;flex:1;">
-            <option value="admin">Admin — full control</option>
-            <option value="manager">Manager — add members, approve drops</option>
-            <option value="staff" selected>Staff — receive drops, view roster</option>
-          </select>
-        </div>
-        <div id="ep-add-status" style="font-family:Inter,sans-serif;font-size:12px;margin-top:6px;color:#ff4444;min-height:16px;"></div>
-      </div>
-
-      <!-- Members list -->
-      <div style="flex:1;overflow-y:auto;padding:14px 18px;">
-        <div style="font-family:Inter,sans-serif;font-size:11px;font-weight:700;color:var(--cat-orange);letter-spacing:.5px;margin-bottom:10px;">CURRENT MEMBERS</div>
-        <div id="ep-members-list" style="display:flex;flex-direction:column;gap:6px;">
-          <div style="font-family:Inter,sans-serif;font-size:12px;color:var(--text-muted);">Loading…</div>
-        </div>
-      </div>
-
-    </div>`;
-  document.body.appendChild(modal);
-  modal.addEventListener('click', e => { if (e.target === modal) modal.remove(); });
-
-  window._epEntityId   = entityId;
-  window._epEntityName = entityName;
-  window._epSelectedUser = null;
-
-  setTimeout(() => document.getElementById('ep-search')?.focus(), 50);
-  entityPanelLoadMembers(entityId);
-}
-
 // Search users by username (uses contacts list first, then API)
 let _epSearchTimer = null;
-function entityPanelSearch(query) {
-  clearTimeout(_epSearchTimer);
-  const results = document.getElementById('ep-results');
-  window._epSelectedUser = null;
-  if (!query || query.length < 2) { if (results) results.style.display = 'none'; return; }
-  _epSearchTimer = setTimeout(async () => {
-    try {
-      const { ok, data } = await api('GET', '/search-users?q=' + encodeURIComponent(query), null);
-      const users = ok ? (data.users || []) : [];
-      if (!results) return;
-      if (!users.length) {
-        results.style.display = 'block';
-        results.innerHTML = '<div style="padding:10px 12px;font-family:Inter,sans-serif;font-size:12px;color:var(--text-muted);">No users found</div>';
-        return;
-      }
-      results.style.display = 'block';
-      results.innerHTML = users.map(u => `
-        <div class="ep-result-item" onclick="entityPanelSelectUser('${jsq(u.username)}',this)"
-          style="padding:9px 12px;cursor:pointer;display:flex;align-items:center;gap:8px;border-bottom:1px solid var(--border-lo);">
-          ${u.photo ? `<img src="${esc(u.photo)}" style="width:26px;height:26px;border-radius:50%;object-fit:cover;flex-shrink:0;">` : `<div style="width:26px;height:26px;border-radius:50%;background:rgba(68,221,136,.15);display:flex;align-items:center;justify-content:center;font-size:12px;flex-shrink:0;">${esc(u.username.charAt(0).toUpperCase())}</div>`}
-          <div style="flex:1;">
-            <div style="font-family:Inter,sans-serif;font-size:13px;color:var(--lcd-green);">@${esc(u.username)}</div>
-            ${u.displayName ? `<div style="font-family:Inter,sans-serif;font-size:11px;color:var(--text-muted);">${esc(u.displayName)}</div>` : ''}
-          </div>
-        </div>`).join('');
-    } catch(e) {}
+// Keep old name as alias so existing buttons still work
+// ═══════════════════════════════════════════════════════════════
+// ARTIST & LABEL PAGES
+// One record per artist or label: a press kit plus a team with roles.
+// Labels also have a roster. Promos sent to a page wait in its shared
+// inbox until an owner, admin or manager approves them.
+// ═══════════════════════════════════════════════════════════════
+const PAGE_RANK  = { staff: 1, manager: 2, admin: 3, owner: 4 };
+const PAGE_ROLES = { admin: 'Admin', manager: 'Manager', staff: 'Staff' };
+let myPages    = [];      // pages I'm on the team of
+let _page      = null;    // the page being viewed
+let _pageTab   = 'about';
+let _pageInbox = null;
+let _editPage  = null;    // { type } when new, the page itself when editing
+
+const canPage = (p, role) => (PAGE_RANK[p?.myRole] || 0) >= PAGE_RANK[role];
+const pageUrl = (id, rest = '') => '/pages/' + encodeURIComponent(id) + rest;
+
+async function loadMyPages() {
+  if (!currentUser) return;
+  try {
+    const { ok, data } = await api('GET', '/pages', null);
+    if (!ok || !Array.isArray(data.pages)) throw new Error('bad response');
+    myPages = data.pages;
+    cacheSet(CACHE_PROFILES(), myPages);
+  } catch(e) {
+    const cached = cacheGet(CACHE_PROFILES());
+    if (!myPages.length && Array.isArray(cached)) myPages = cached.filter(p => p?.type);
+  }
+  syncPages();
+}
+
+function syncPages() {
+  myPages.sort((a, b) => (b.myRole === 'owner') - (a.myRole === 'owner') || a.name.localeCompare(b.name));
+  artistProfiles = myPages.filter(p => p.type === 'artist');
+  if (activeProfileIdx >= artistProfiles.length) activeProfileIdx = 0;
+  renderPagesHome();
+  updateManagedArtistsList();
+  const pending = myPages.reduce((n, p) => n + (canPage(p, 'manager') ? p.pending || 0 : 0), 0);
+  const nav = document.querySelector('.side-item[data-nav="artist"]');
+  nav?.querySelector('.side-badge')?.remove();
+  if (pending) nav?.insertAdjacentHTML('beforeend', `<span class="side-badge">${pending}</span>`);
+}
+
+// ── Views ──
+function showPagesView(which) {
+  for (const [k, id] of Object.entries({ home: 'pages-home', page: 'page-view', edit: 'artist-edit-view' }))
+    document.getElementById(id).style.display = k === which ? '' : 'none';
+  document.getElementById('panel-artist').scrollTop = 0;
+}
+function showPagesHome() { _page = _editPage = null; showPagesView('home'); }
+function navPages() { showPagesHome(); switchTab('artist'); }
+
+function renderPagesHome() {
+  const card = p => `
+    <button type="button" class="pg-card" onclick="openPage('${jsq(p.id)}')">
+      <span class="pg-pic ${p.type}">${p.photo ? `<img src="${esc(p.photo)}" alt="">` : ICON[p.type === 'label' ? 'list' : 'star']}</span>
+      <b>${esc(p.name)}</b>
+      <small>${p.pending && canPage(p, 'manager') ? `<em>${p.pending} to review</em>` : esc(p.tagline || (p.myRole === 'owner' ? (p.type === 'label' ? 'Label' : 'Artist') : PAGE_ROLES[p.myRole] || ''))}</small>
+    </button>`;
+  for (const [type, hint] of [['artist', 'Create a page for yourself or an act you look after: photos, bio, links, contacts and a downloadable press kit.'],
+                              ['label',  'A label page has a roster and a shared promo inbox your team can review together. Needs Plus or Pro.']]) {
+    const el = document.getElementById('pages-' + type);
+    if (!el) continue;
+    const list = myPages.filter(p => p.type === type);
+    el.innerHTML = list.length ? list.map(card).join('') : `<p class="pg-empty">${currentUser ? hint : 'Log in to see your pages.'}</p>`;
+  }
+}
+
+async function openPage(id, tab) {
+  _page = myPages.find(p => p.id === id) || null;
+  _pageTab = tab || 'about';
+  _pageInbox = null;
+  if (_page) renderPage(); else document.getElementById('page-view').innerHTML = '<p class="pg-empty">Loading…</p>';
+  showPagesView('page');
+  if (document.querySelector('.tab-panel.active')?.id !== 'panel-artist') switchTab('artist');
+  const idx = artistProfiles.findIndex(p => p.id === id);
+  if (idx >= 0) activeProfileIdx = idx;
+  await refreshPage(id);
+  if (_pageTab === 'promos') loadPageInbox();
+}
+
+async function refreshPage(id) {
+  let res;
+  try { res = await api('GET', pageUrl(id), null); } catch(e) { res = { ok: false }; }
+  if (_page && _page.id !== id) return; // moved on meanwhile
+  if (!res.ok) {
+    if (!_page) document.getElementById('page-view').innerHTML = `<p class="pg-empty">${esc(res.data?.error || 'Could not load this page')}</p>`;
+    return;
+  }
+  _page = { ...res.data.page, pending: myPages.find(p => p.id === id)?.pending || 0 };
+  renderPage();
+}
+
+function setPageTab(tab) {
+  _pageTab = tab;
+  renderPage();
+  if (tab === 'promos') loadPageInbox();
+}
+
+function renderPage() {
+  const p = _page, label = p.type === 'label';
+  const tabs = [['about', 'About'], [label ? 'roster' : 'labels', label ? 'Roster' : 'Labels']];
+  if (p.myRole) tabs.push(['promos', 'Promos' + (p.pending ? ` <span class="side-badge">${p.pending}</span>` : '')], ['team', 'Team']);
+  if (!tabs.some(([k]) => k === _pageTab)) _pageTab = 'about';
+  document.getElementById('page-view').innerHTML = `
+    <div class="pg-hero${p.heroImage ? ' has-img' : ''}">
+      ${p.heroImage ? `<img class="pg-banner" src="${esc(p.heroImage)}" alt="">` : ''}
+      <button type="button" class="pg-back" onclick="showPagesHome()" aria-label="Back to all pages">‹</button>
+      <div class="pg-pic ${p.type}">${p.photo ? `<img src="${esc(p.photo)}" alt="">` : ICON[label ? 'list' : 'star']}</div>
+      <div class="pg-title"><small>${label ? 'Label' : 'Artist'}</small><h1>${esc(p.name)}</h1>
+        <p>${[p.tagline, p.location, label && p.founded ? 'Since ' + p.founded : p.genre].filter(Boolean).map(esc).join(' · ')}</p></div>
+    </div>
+    <div class="pg-acts">
+      ${canPage(p, 'manager') ? `<button type="button" class="pg-btn main" onclick="editPage('${jsq(p.id)}')">Edit page</button>` : ''}
+      <button type="button" class="pg-btn" onclick="downloadEPK()">Press kit (PDF)</button>
+      ${p.myRole === 'owner' ? `<button type="button" class="pg-btn danger" onclick="deletePage()">Delete</button>`
+        : p.myRole ? `<button type="button" class="pg-btn danger" onclick="removeTeamMember('${jsq(currentUser.username.toLowerCase())}')">Leave</button>` : ''}
+    </div>
+    <div class="pg-tabs" role="tablist">${tabs.map(([k, t]) => `<button type="button" role="tab" aria-selected="${k === _pageTab}" onclick="setPageTab('${k}')">${t}</button>`).join('')}</div>
+    <div class="pg-body">${{ about: pageAbout, roster: pageLinked, labels: pageLinked, promos: pagePromos, team: pageTeam }[_pageTab](p)}</div>`;
+}
+
+const pageContactNames = type => type === 'label'
+  ? { booking: 'A&R / demos', mgmt: 'Press', pub: 'Licensing & publishing' }
+  : { booking: 'Booking', mgmt: 'Management', pub: 'Publishing' };
+const safeLink = u => /^https?:\/\//i.test(u || '') ? esc(u) : '#';
+
+function pageAbout(p) {
+  const links    = (p.links || []).filter(l => l.url);
+  const contacts = Object.entries(pageContactNames(p.type)).map(([k, t]) => [t, p.contacts?.[k]]).filter(([, c]) => c && (c.name || c.email || c.phone));
+  const gallery  = (p.gallery || []).filter(Boolean);
+  if (!p.bio && !p.pressQuote && !links.length && !contacts.length && !gallery.length)
+    return `<p class="pg-empty">${canPage(p, 'manager') ? 'Nothing here yet. Use Edit page to add a bio, links, photos and contacts.' : 'Nothing here yet.'}</p>`;
+  return `
+    ${p.pressQuote ? `<blockquote>${esc(p.pressQuote)}${p.pressSource ? `<cite>${esc(p.pressSource)}</cite>` : ''}</blockquote>` : ''}
+    ${p.bio ? `<p class="pg-bio">${esc(p.bio)}</p>` : ''}
+    ${links.length ? `<div class="pg-links">${links.map(l => `<a href="${safeLink(l.url)}" target="_blank" rel="noopener">${esc(l.label)}</a>`).join('')}</div>` : ''}
+    ${gallery.length ? `<h3>Photos</h3><div class="pg-photos">${gallery.map((u, i) => `<img src="${esc(u)}" alt="Photo ${i + 1}" onclick="openGalleryLightbox((_page.gallery||[]).filter(Boolean),${i})">`).join('')}</div>` : ''}
+    ${contacts.length ? `<h3>Contacts</h3>${contacts.map(([t, c]) => `<div class="pg-row"><span><b>${t}</b><small>${[c.name, c.phone].filter(Boolean).map(esc).join(' · ')}</small></span>${c.email ? `<a href="mailto:${esc(c.email)}">${esc(c.email)}</a>` : ''}</div>`).join('')}` : ''}`;
+}
+
+// ── Roster (label ↔ artist) ──
+function pageLinked(p) {
+  const label = p.type === 'label', admin = canPage(p, 'admin'), list = p.linked || [];
+  return `
+    ${label && admin ? `<input class="finput" id="pg-roster-q" type="search" placeholder="Find an artist page to add…" oninput="searchRoster(this.value)" autocomplete="off"><div id="pg-roster-results"></div>` : ''}
+    ${list.map(o => `<div class="pg-row">
+      <button type="button" class="pg-who" onclick="openPage('${jsq(o.id)}')"><span class="pg-pic ${o.type}">${o.photo ? `<img src="${esc(o.photo)}" alt="">` : ICON[label ? 'star' : 'list']}</span>
+        <span><b>${esc(o.name)}</b><small>${o.status === 'invited' ? (label ? 'Invited, waiting for a reply' : 'Wants to add you to its roster') : esc(o.tagline)}</small></span></button>
+      ${admin && !label && o.status === 'invited' ? `<button type="button" class="pg-btn main" onclick="rosterAct('${jsq(o.id)}','accept')">Accept</button>` : ''}
+      ${admin ? `<button type="button" class="pg-btn" onclick="rosterAct('${jsq(o.id)}','remove')">${o.status === 'invited' ? (label ? 'Cancel' : 'Decline') : 'Remove'}</button>` : ''}</div>`).join('')
+      || `<p class="pg-empty">${label ? 'No artists on the roster yet.' : 'Not on a label roster. Labels can invite this page from their Roster tab.'}</p>`}`;
+}
+
+let _rosterT;
+function searchRoster(q) {
+  clearTimeout(_rosterT);
+  _rosterT = setTimeout(async () => {
+    const el = document.getElementById('pg-roster-results');
+    if (!el) return;
+    if (q.trim().length < 2) { el.innerHTML = ''; return; }
+    const { ok, data } = await api('GET', '/pages/search?q=' + encodeURIComponent(q.trim()), null).catch(() => ({ ok: false }));
+    const have = new Set((_page?.linked || []).map(l => l.id));
+    const list = ok ? data.pages.filter(p => !have.has(p.id)) : [];
+    el.innerHTML = list.map(p => `<div class="pg-row"><span><b>${esc(p.name)}</b><small>@${esc(p.owner)}${p.tagline ? ' · ' + esc(p.tagline) : ''}</small></span>
+      <button type="button" class="pg-btn main" onclick="rosterAct('${jsq(p.id)}','invite')">Add</button></div>`).join('') || '<p class="pg-empty">No artist pages match.</p>';
   }, 300);
 }
 
-function entityPanelSelectUser(username, el) {
-  window._epSelectedUser = username;
-  document.getElementById('ep-search').value = '@' + username;
-  document.getElementById('ep-results').style.display = 'none';
-  document.querySelectorAll('.ep-result-item').forEach(i => i.style.background = '');
-  if (el) el.style.background = 'rgba(68,221,136,.1)';
-  // Show confirm + add button
-  const status = document.getElementById('ep-add-status');
-  if (status) {
-    status.style.color = 'var(--lcd-green)';
-    status.innerHTML = `@${esc(username)} selected — <button onclick="entityPanelAddMember()" style="font-family:Inter,sans-serif;font-size:12px;background:none;border:none;color:var(--lcd-green);cursor:pointer;text-decoration:underline;padding:0;">Add now</button>`;
+async function rosterAct(id, action) {
+  if (action === 'remove' && !confirm('Remove this from the roster?')) return;
+  const r = await pageCall('POST', '/roster', { id, action });
+  if (!r) return;
+  if (action === 'invite') notify('✓', r.status === 'active' ? 'Added to the roster' : 'Invitation sent');
+  refreshPage(_page.id);
+}
+
+// Shared: call the open page's API, show the error if it fails
+async function pageCall(method, rest, body) {
+  try {
+    const { ok, data } = await api(method, pageUrl(_page.id, rest), body);
+    if (ok) return data;
+    notify('😾', data?.error || 'That didn\'t work');
+  } catch(e) { notify('😾', 'Server unreachable'); }
+  return null;
+}
+
+// ── Team ──
+function pageTeam(p) {
+  const admin = canPage(p, 'admin'), team = Object.entries(p.team || {}).sort((a, b) => PAGE_RANK[b[1]] - PAGE_RANK[a[1]]);
+  const roles = (sel, attr) => `<select class="finput" ${attr}>${Object.entries(PAGE_ROLES).map(([k, t]) => `<option value="${k}"${k === sel ? ' selected' : ''}>${t}</option>`).join('')}</select>`;
+  const known = [...new Set([...(window._followingCache || []).filter(f => f.status === 'accepted'), ...contacts]
+    .map(c => (c.username || '').toLowerCase()).filter(u => u && !p.team?.[u]))].sort();
+  return `
+    ${admin ? `<form class="pg-add" onsubmit="event.preventDefault();addTeamMember()">
+      <input class="finput" id="pg-add-user" list="pg-known" placeholder="Username of a connection" autocapitalize="none" autocorrect="off" spellcheck="false"><datalist id="pg-known">${known.map(u => `<option value="${esc(u)}">`).join('')}</datalist>
+      ${roles('staff', 'id="pg-add-role" aria-label="Role"')}<button class="pg-btn main">Add</button></form>` : ''}
+    ${team.map(([u, r]) => `<div class="pg-row"><span><b>@${esc(u)}</b></span>
+      ${admin && r !== 'owner' ? roles(r, `aria-label="Role for ${esc(u)}" onchange="setTeamRole('${jsq(u)}',this.value)"`) + `<button type="button" class="pg-btn" onclick="removeTeamMember('${jsq(u)}')">Remove</button>`
+        : `<small>${r === 'owner' ? 'Owner' : PAGE_ROLES[r]}</small>`}</div>`).join('')}
+    <p class="pg-hint"><b>Admins</b> manage the team and roster. <b>Managers</b> edit the page and approve promos. <b>Staff</b> get every approved promo.</p>`;
+}
+
+async function addTeamMember() {
+  const username = document.getElementById('pg-add-user').value.trim().replace(/^@/, '');
+  if (!username) return;
+  if (await setTeamRole(username, document.getElementById('pg-add-role').value)) notify('✓', '@' + username + ' added to the team');
+}
+async function setTeamRole(username, role) {
+  const r = await pageCall('POST', '/team', { username, role });
+  if (r) _page.team = r.team;
+  renderPage();
+  return r;
+}
+async function removeTeamMember(username) {
+  const self = username === currentUser.username.toLowerCase();
+  if (!confirm(self ? `Leave ${_page.name}?` : `Remove @${username} from ${_page.name}?`)) return;
+  const r = await pageCall('POST', '/team', { username, remove: true });
+  if (!r) return;
+  if (self) { showPagesHome(); loadMyPages(); } else { _page.team = r.team; renderPage(); }
+}
+
+// ── Shared promo inbox ──
+async function loadPageInbox() {
+  const id = _page.id, r = await pageCall('GET', '/inbox', null);
+  if (!r || _page?.id !== id) return;
+  _pageInbox = r.items;
+  _page.pending = r.items.filter(s => s.status === 'pending').length;
+  const mine = myPages.find(p => p.id === id);
+  if (mine) { mine.pending = _page.pending; syncPages(); }
+  if (_pageTab === 'promos') renderPage();
+}
+
+function pagePromos(p) {
+  if (!_pageInbox) return '<p class="pg-empty">Loading…</p>';
+  if (!_pageInbox.length) return `<p class="pg-empty">No promos yet. When a connection sends a track and picks ${esc(p.name)}, it waits here for approval, then goes to the whole team.</p>`;
+  const can = canPage(p, 'manager');
+  return _pageInbox.map(s => `<div class="pg-row">
+    <button type="button" class="pg-play" onclick="playPagePromo('${jsq(s.id)}')" aria-label="Play ${esc(s.track.title)}">${ICON.play}</button>
+    <span><b>${esc(s.track.title)}</b><small>${esc(s.track.artist)} · from @${esc(s.from)} · ${timeAgo(s.at)}${s.track.note ? `<br>“${esc(s.track.note)}”` : ''}${s.reply ? `<br>Reply: “${esc(s.reply)}”` : ''}</small></span>
+    ${s.status !== 'pending' ? `<small class="pg-state ${s.status}">${s.status === 'approved' ? 'Approved' : 'Declined'} by @${esc(s.by)}</small>`
+      : can ? `<button type="button" class="pg-btn main" onclick="decidePromo('${jsq(s.id)}','approve',this)">Approve</button><button type="button" class="pg-btn" onclick="decidePromo('${jsq(s.id)}','decline',this)">Decline</button>`
+      : '<small class="pg-state">Waiting for approval</small>'}</div>`).join('');
+}
+
+async function decidePromo(id, action, btn) {
+  let note = '';
+  if (action === 'decline') {
+    note = prompt('Add a short reply for the sender (optional):', '');
+    if (note === null) return;
   }
+  btn.closest('.pg-row').querySelectorAll('.pg-btn').forEach(b => { b.disabled = true; });
+  const r = await pageCall('POST', '/inbox/' + encodeURIComponent(id), { action, note });
+  if (r) notify('✓', action === 'approve' ? `Approved and sent to ${r.sent} team member${r.sent === 1 ? '' : 's'}` : 'Declined');
+  if (_page) loadPageInbox();
 }
 
-async function entityPanelAddMember() {
-  const username = window._epSelectedUser;
-  const entityId = window._epEntityId;
-  const role     = document.getElementById('ep-role')?.value || 'staff';
-  const status   = document.getElementById('ep-add-status');
-  if (!username) { if (status) { status.style.color='#ff4444'; status.textContent='Select a user first'; } return; }
-  if (!confirm('Add @' + username + ' as ' + role + ' to "' + (window._epEntityName||'') + '"? They will be notified and receive tracks submitted to this entity.')) return;
-  if (status) { status.style.color='var(--border-lo)'; status.textContent='Adding…'; }
-  try {
-    const { ok, data } = await api('POST', '/entity/' + entityId + '/member', { memberUsername: username, action: 'add', role });
-    if (!ok) { if (status) { status.style.color='#ff4444'; status.textContent = data?.error || 'Failed'; } return; }
-    if (status) { status.style.color='var(--lcd-green)'; status.textContent='✓ Added!'; }
-    document.getElementById('ep-search').value = '';
-    window._epSelectedUser = null;
-    notify('✓', '@' + username + ' added as ' + role + '!');
-    entityPanelLoadMembers(entityId);
-    loadMyEntities();
-    setTimeout(() => { if(document.getElementById('ep-add-status')) document.getElementById('ep-add-status').textContent=''; }, 2000);
-  } catch(e) { if (status) { status.style.color='#ff4444'; status.textContent='Error: '+e.message; } }
+async function playPagePromo(id) {
+  const t = _pageInbox?.find(s => s.id === id)?.track;
+  if (!t) return;
+  const url = await resolveTrackUrl(t.url);
+  // A preview: leaves the queue alone, so it is not "the current track"
+  curIdx = -1; inboxCurIdx = -1;
+  audio.src = url;
+  vizOnTrack(url);
+  document.getElementById('lcd-title-text').textContent = t.title.toUpperCase();
+  document.getElementById('lcd-artist').textContent = (t.artist || '').toUpperCase();
+  document.getElementById('lcd-album').textContent = '';
+  updateLcdAnalysis(t);
+  _pagePreview = t;
+  audio.play().catch(() => notify('😾', 'Could not play this track'));
 }
 
-async function entityPanelLoadMembers(entityId) {
-  const el = document.getElementById('ep-members-list');
-  if (!el) return;
+// ── Create, edit, delete ──
+function newPage(type) {
+  if (!currentUser) { showLoginModal(); return; }
+  _editPage = { type };
+  clearSettingsForm();
+  openPageForm(type === 'label' ? 'New label page' : 'New artist page');
+}
+function newArtistProfile() { newPage('artist'); }
+
+function editPage(id) {
+  const p = _page?.id === id ? _page : myPages.find(x => x.id === id);
+  if (!canPage(p, 'manager')) return;
+  _editPage = p;
+  clearSettingsForm();
+  fillSettingsForm(p);
+  openPageForm('Edit ' + p.name);
+}
+
+function openPageForm(title) {
+  const label = _editPage.type === 'label', names = pageContactNames(_editPage.type);
+  document.getElementById('artist-edit-title').textContent = title;
+  document.querySelectorAll('#artist-edit-view [data-for]').forEach(el => { el.hidden = el.dataset.for !== _editPage.type; });
+  document.getElementById('s-founded').value = _editPage.founded || '';
+  document.getElementById('s-name-label').textContent = label ? 'Label name' : 'Artist name';
+  for (const k in names) document.getElementById('s-' + k + '-head').textContent = names[k];
+  showPagesView('edit');
+  if (document.querySelector('.tab-panel.active')?.id !== 'panel-artist') switchTab('artist');
+}
+
+function cancelArtistEdit() {
+  const back = _editPage?.id;
+  _editPage = null;
+  if (back) { showPagesView('page'); if (_page?.id !== back) openPage(back); else renderPage(); } else showPagesHome();
+}
+
+// Photos picked from disk are data: URLs until saved; store the file and keep its address
+async function uploadPageImage(src) {
+  if (!src || !src.startsWith('data:')) return src || '';
+  const blob = await (await fetch(src)).blob();
+  const res  = await fetch(API_BASE + '/upload-track-art', { method: 'POST', body: blob,
+    headers: { Authorization: 'Bearer ' + (currentUser?.token || ''), 'X-File-Type': blob.type || 'image/jpeg', 'Content-Type': 'application/octet-stream' } });
+  const data = await res.json().catch(() => ({}));
+  if (!data.url) throw new Error(data.error || 'Image upload failed');
+  return data.url;
+}
+
+async function saveArtistProfile() {
+  const val  = id => document.getElementById(id)?.value.trim() || '';
+  const name = val('s-artist-name');
+  if (!name) { notify('😾', 'Give the page a name first'); document.getElementById('s-artist-name').focus(); return; }
+  const btns = document.querySelectorAll('#artist-edit-view .settings-save-btn');
+  btns.forEach(b => { b.disabled = true; });
   try {
-    const { ok, data } = await api('GET', '/entity/' + entityId, null);
-    if (!ok) { el.innerHTML = '<div style="font-family:Inter,sans-serif;font-size:12px;color:#ff4444;">Could not load members</div>'; return; }
-    const e        = data.entity;
-    const members  = e.members || [];
-    const roles    = e.memberRoles || {};
-    const admins   = new Set((e.admins||[]).map(u => u.toLowerCase()));
-    const isCreator = u => u.toLowerCase() === (e.createdBy||'').toLowerCase();
-    const roleBadge = u => {
-      const r = roles[u.toLowerCase()] || (admins.has(u.toLowerCase()) ? 'admin' : 'staff');
-      const colors = { admin:'#ff9900', manager:'#aa88ff', staff:'var(--border-lo)' };
-      return `<span style="font-family:Inter,sans-serif;font-size:10px;font-weight:700;color:${colors[r]||'var(--border-lo)'};letter-spacing:.5px;">${r.toUpperCase()}</span>`;
+    const gallery = _galleryPhotos.filter(Boolean).slice(0, 10);
+    const chosen  = _galleryPhotos[_galleryProfileIdx] || '';
+    const contact = k => ({ name: val(`s-${k}-name`), email: val(`s-${k}-email`), phone: val(`s-${k}-phone`) });
+    const links   = PAGE_LINK_LABELS.map((label, i) => ({ label, url: val(`s-link${i + 1}-url`) }))
+      .filter(l => l.url).map(l => ({ ...l, url: /^https?:\/\//i.test(l.url) ? l.url : 'https://' + l.url }));
+    const body = {
+      type: _editPage.type, name, tagline: val('s-tagline'), location: val('s-location'), bio: val('s-bio'),
+      genre: val('s-genre'), founded: val('s-founded'), pressQuote: val('s-press-quote'), pressSource: val('s-press-source'),
+      photo:     await uploadPageImage(chosen || _artistPhotoData || val('s-artist-photo-url')),
+      heroImage: await uploadPageImage(_heroImageData || val('s-hero-url')),
+      gallery:   await Promise.all(gallery.map(uploadPageImage)),
+      profilePhotoIdx: chosen ? gallery.indexOf(chosen) : -1,
+      links, contacts: { booking: contact('booking'), mgmt: contact('mgmt'), pub: contact('pub') },
     };
-    if (!members.length) { el.innerHTML = '<div style="font-family:Inter,sans-serif;font-size:12px;color:var(--text-muted);">No members yet</div>'; return; }
-    el.innerHTML = members.map(m => `
-      <div style="display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--border-lo);">
-        <div style="flex:1;min-width:0;">
-          <div style="font-family:Inter,sans-serif;font-size:13px;color:var(--lcd-green);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">@${esc(m)}</div>
-          <div style="margin-top:2px;">${roleBadge(m)}</div>
-        </div>
-        ${!isCreator(m) ? `
-        <select onchange="entityPanelChangeRole('${entityId}','${jsq(m)}',this.value)"
-          style="font-family:Inter,sans-serif;font-size:11px;background:var(--win-bg);border:1px solid var(--border-lo);color:var(--text-muted);padding:3px 6px;border-radius:3px;cursor:pointer;">
-          <option value="admin"   ${(roles[m.toLowerCase()]||'staff')==='admin'?'selected':''}>Admin</option>
-          <option value="manager" ${(roles[m.toLowerCase()]||'staff')==='manager'?'selected':''}>Manager</option>
-          <option value="staff"   ${(roles[m.toLowerCase()]||'staff')==='staff'?'selected':''}>Staff</option>
-        </select>
-        <button onclick="removeMember('${entityId}','${jsq(m)}',this)" style="font-family:Inter,sans-serif;font-size:11px;background:none;border:1px solid var(--border-lo);color:#ff4444;padding:3px 8px;cursor:pointer;border-radius:3px;flex-shrink:0;">✕</button>
-        ` : '<span style="font-family:Inter,sans-serif;font-size:10px;color:var(--cat-orange);">CREATOR</span>'}
-      </div>`).join('');
-  } catch(err) { el.innerHTML = '<div style="font-family:Inter,sans-serif;font-size:12px;color:#ff4444;">Error</div>'; }
-}
-
-async function entityPanelChangeRole(entityId, username, newRole) {
-  try {
-    await api('POST', '/entity/' + entityId + '/member', { memberUsername: username, action: 'add', role: newRole });
-    notify('✓', '@' + username + ' is now ' + newRole);
-    entityPanelLoadMembers(entityId);
-    loadMyEntities();
-  } catch(e) {}
-}
-
-// Keep old name as alias so existing buttons still work
-function showAddMemberModal(entityId, entityName, entityType) {
-  showEntityMembersPanel(entityId, entityName, entityType);
-}
-
-async function showEntityMembers(entityId, entityName, entityType) {
-  showEntityMembersPanel(entityId, entityName, entityType);
-}
-
-async function removeMember(entityId, username, btn) {
-  if (!confirm('Remove @' + username + ' from this entity?')) return;
-  if (btn) btn.disabled = true;
-  try {
-    const { ok } = await api('POST', '/entity/' + entityId + '/member', { memberUsername: username, action: 'remove' });
-    if (ok) {
-      notify('✓', '@' + username + ' removed');
-      entityPanelLoadMembers(entityId);
-      loadMyEntities();
-    } else { if (btn) btn.disabled = false; }
-  } catch(e) { if (btn) btn.disabled = false; }
-}
-
-// Load entities when switching to artist tab
-const _origSwitchTabForEntities = switchTab;
-// Hook into artist tab load
-function refreshArtistTabEntities() {
-  loadMyEntities();
-}
-
-// ═══════════════════════════════════════════════════════════════
-// ENTITY DROP APPROVAL
-// ═══════════════════════════════════════════════════════════════
-
-async function approveEntityDropById(notifId, btn) {
-  const cache = window._entityDropCache?.[notifId];
-  if (!cache) { notify('😾', 'Track data not found — try refreshing notifications'); return; }
-  // Immediately replace buttons with pending state
-  const row = btn?.closest('.notif-item');
-  const actRow = btn?.closest('div[style*="display:flex"]');
-  if (actRow) actRow.innerHTML = '<div style="font-family:Inter,sans-serif;font-size:12px;color:var(--text-muted);padding:6px 0;">⏳ Sending to members…</div>';
-  await approveEntityDrop(cache.entityId, cache.trackData, cache.from, notifId, btn, actRow);
-}
-
-async function approveEntityDrop(entityId, trackDataStr, senderUsername, notifId, btn, actRow) {
-  if (!entityId || !trackDataStr) { notify('😾', 'Missing entity or track data'); return; }
-  try {
-    const trackStr = typeof trackDataStr === 'object' ? JSON.stringify(trackDataStr) : trackDataStr;
-    const { ok, data } = await api('POST', '/entity-fanout', { entityId, trackData: trackStr, senderUsername });
-    if (!ok) {
-      notify('😾', data?.error || 'Could not approve');
-      if (actRow) actRow.innerHTML = '<div style="font-family:Inter,sans-serif;font-size:12px;color:#ff4444;padding:6px 0;">✕ Failed — tap to retry</div>';
-      return;
-    }
-    const sent = data.sent || 0;
-    // Replace buttons with confirmed state
-    if (actRow) actRow.innerHTML = '<div style="font-family:Inter,sans-serif;font-size:12px;font-weight:700;color:var(--lcd-green);padding:6px 0;">✓ APPROVED — sent to ' + sent + ' member' + (sent !== 1 ? 's' : '') + '</div>';
-    notify('✓', 'Track approved — sent to ' + sent + ' member' + (sent !== 1 ? 's' : '') + '!');
-    if (notifId) await api('POST', '/mark-notification-read', { id: notifId }).catch(() => {});
+    const { ok, data } = _editPage.id ? await api('PUT', pageUrl(_editPage.id), body) : await api('POST', '/pages', body);
+    if (!ok) { notify('😾', data?.error || 'Could not save'); return; }
+    _editPage = null;
+    notify('✓', name + ' saved');
+    await loadMyPages();
+    openPage(data.page.id);
   } catch(e) {
-    notify('😾', 'Error: ' + e.message);
-    if (actRow) actRow.innerHTML = '<div style="font-family:Inter,sans-serif;font-size:12px;color:#ff4444;padding:6px 0;">✕ Error — ' + e.message + '</div>';
-  }
+    notify('😾', 'Not saved: ' + (e.message || 'server unreachable'));
+  } finally { btns.forEach(b => { b.disabled = false; }); }
 }
 
-async function denyEntityDrop(notifId, btn) {
-  // Replace buttons immediately with confirmed state
-  const actRow = btn?.closest('div[style*="display:flex"]');
-  if (actRow) actRow.innerHTML = '<div style="font-family:Inter,sans-serif;font-size:12px;font-weight:700;color:#ff4444;padding:6px 0;">✕ DECLINED</div>';
-  // Notify the sender
-  const cache = window._entityDropCache?.[notifId];
-  if (cache) {
-    let trackTitle = '';
-    try { trackTitle = JSON.parse(cache.trackData)?.title || ''; } catch(e) {}
-    await api('POST', '/entity-deny', {
-      senderUsername: cache.from,
-      trackTitle,
-      entityName: cache.entityId,
-    }).catch(() => {});
-  }
-  if (notifId) await api('POST', '/mark-notification-read', { id: notifId }).catch(() => {});
+async function deletePage() {
+  if (!confirm(`Delete ${_page.name} for everyone on the team? Its press kit, roster and promo inbox go with it. This can't be undone.`)) return;
+  if (!await pageCall('DELETE', '', null)) return;
+  myPages = myPages.filter(p => p.id !== _page.id);
+  showPagesHome();
+  syncPages();
+  notify('✓', 'Page deleted');
 }
 
-// ═══════════════════════════════════════════════════════════════
-// LABEL STAFF MANAGEMENT
-// ═══════════════════════════════════════════════════════════════
-
-async function adminListEntities() {
-  try {
-    const { ok, data } = await api('GET', '/admin/entities', null);
-    if (!ok) { notify('😾', 'Failed: ' + (data?.error||'unknown')); return; }
-    const entities = data.entities || [];
-    console.log('[ADMIN ENTITIES]', JSON.stringify(data));
-    if (!entities.length) {
-      notify('i', 'No entities in KV. Creating from your artist profiles...');
-      // Auto-create all artist profiles as entities
-      for (const p of (artistProfiles||[])) {
-        const eid = 'artist:' + (p.name||'').toLowerCase().replace(/[^a-z0-9_-]/g,'');
-        const r = await api('POST', '/entity', { type: 'artist', name: p.name });
-        console.log('[CREATE ENTITY]', p.name, r.ok ? 'OK' : r.data?.error);
-      }
-      notify('✓', 'Done! Re-click LIST ENTITIES to see them, then add members.');
-      return;
-    }
-    // Show entities with member lists — build DOM safely without string quotes
-    document.getElementById('admin-entity-debug')?.remove();
-    const div = document.createElement('div');
-    div.id = 'admin-entity-debug';
-    div.style.cssText = 'position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,.92);overflow-y:auto;padding:20px;box-sizing:border-box;font-family:Inter,sans-serif;font-size:13px;color:#44dd88;';
-    // Header
-    const hdr = document.createElement('div');
-    hdr.style.cssText = 'display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;';
-    hdr.innerHTML = '<b style="font-size:16px;">ENTITIES IN KV (' + entities.length + ')</b>';
-    const closeBtn2 = document.createElement('button');
-    closeBtn2.textContent = 'X CLOSE';
-    closeBtn2.style.cssText = 'background:none;border:1px solid #44dd88;color:#44dd88;padding:6px 14px;cursor:pointer;font-family:Inter,sans-serif;';
-    closeBtn2.onclick = () => div.remove();
-    hdr.appendChild(closeBtn2);
-    div.appendChild(hdr);
-    // Entity cards
-    entities.forEach(e => {
-      const card = document.createElement('div');
-      card.style.cssText = 'border:1px solid #1a4a2a;border-radius:4px;padding:12px;margin-bottom:10px;';
-      const safeId = e.id.replace(/[^a-z0-9]/gi, '-');
-      card.innerHTML =
-        '<div style="color:#ff8c42;font-weight:700;">' + e.type.toUpperCase() + ': ' + esc(e.name) + '</div>' +
-        '<div style="color:#888;font-size:11px;margin:4px 0;">KV key: entity:' + esc(e.id) + '</div>' +
-        '<div>admins: <span style="color:#ffaa44;">' + ((e.admins||[]).join(', ')||'none') + '</span></div>' +
-        '<div>members: <span style="color:#44aaff;">' + ((e.members||[]).join(', ')||'none') + '</span></div>' +
-        '<div style="margin-top:8px;display:flex;gap:6px;">' +
-        '<input id="addm-' + safeId + '" placeholder="@username to add" style="background:#0a1a0a;border:1px solid #1a4a2a;color:#44dd88;padding:4px 8px;font-family:monospace;width:180px;font-size:12px;">' +
-        '<button class="ent-add-btn" data-eid="' + esc(e.id) + '" data-iid="addm-' + safeId + '" style="background:none;border:1px solid #44dd88;color:#44dd88;padding:4px 10px;cursor:pointer;font-family:monospace;font-size:12px;">+ ADD</button>' +
-        '</div>';
-      div.appendChild(card);
-    });
-    // Delegate clicks on add buttons
-    div.addEventListener('click', async ev => {
-      const btn = ev.target.closest('.ent-add-btn');
-      if (!btn) return;
-      const eid = btn.dataset.eid;
-      const inp = document.getElementById(btn.dataset.iid);
-      const uname2 = (inp?.value||'').trim().replace(/^@/,'');
-      if (!uname2 || !eid) return;
-      btn.textContent = '...';
-      const { ok, data: d2 } = await api('POST', '/entity/' + eid + '/member', { memberUsername: uname2, action: 'add', role: 'staff' });
-      if (ok) { notify('✓', '@' + uname2 + ' added!'); inp.value=''; adminListEntities(); }
-      else { notify('😾', d2?.error||'Failed'); btn.textContent='+ ADD'; }
-    });
-    document.body.appendChild(div);
-  } catch(e) { notify('😾', e.message); console.error(e); }
-}
-
-async function adminAddMemberToEntity(entityId, inputId) {
-  const inp = document.getElementById(inputId);
-  const username = (inp?.value||'').trim().replace(/^@/,'');
-  if (!username) return;
-  const { ok, data } = await api('POST', '/entity/' + entityId + '/member', { memberUsername: username, action: 'add', role: 'staff' });
-  if (ok) {
-    notify('✓', '@' + username + ' added to ' + entityId);
-    inp.value = '';
-    adminListEntities(); // refresh
-  } else {
-    notify('😾', data?.error || 'Failed');
-  }
-}
-
-async function loadLabelStaff() {
-  const el = document.getElementById('label-staff-list');
-  if (!el) return;
-  try {
-    const { ok, data } = await api('GET', '/label-staff', null);
-    if (!ok) { el.textContent = 'Could not load staff'; return; }
-    const staff = data.staff || [];
-    if (!staff.length) {
-      el.innerHTML = '<div style="color:var(--text-muted);font-size:12px;">No staff added yet. Click + ADD STAFF to add connected users.</div>';
-      return;
-    }
-    el.innerHTML = staff.map(u => `
-      <div style="display:flex;align-items:center;gap:10px;padding:6px 0;border-bottom:1px solid var(--border-lo);">
-        <div style="flex:1;font-family:Inter,sans-serif;font-size:13px;color:var(--lcd-green);">@${esc(u)}</div>
-        <button onclick="removeStaffMember('${jsq(u)}')" style="font-family:Inter,sans-serif;font-size:11px;background:none;border:1px solid var(--border-lo);color:#ff4444;padding:2px 8px;cursor:pointer;border-radius:3px;">✕ REMOVE</button>
-      </div>`).join('');
-  } catch(e) {
-    el.textContent = 'Error loading staff';
-  }
-}
-
-function showAddStaffModal() {
-  document.getElementById('add-staff-modal')?.remove();
-  const modal = document.createElement('div');
-  modal.id = 'add-staff-modal';
-  modal.style.cssText = 'position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.8);display:flex;align-items:center;justify-content:center;padding:20px;box-sizing:border-box;';
-  modal.innerHTML = `
-    <div style="background:var(--win-bg);border:1px solid var(--border-hi);border-radius:8px;padding:22px 24px;max-width:360px;width:100%;box-shadow:0 8px 40px rgba(0,0,0,.9);">
-      <div style="font-family:Inter,sans-serif;font-size:15px;font-weight:700;color:#ff44aa;margin-bottom:4px;">Add Staff Member</div>
-      <div style="font-family:Inter,sans-serif;font-size:12px;color:var(--text-muted);margin-bottom:16px;">Add a connected user to your label staff. They will receive tracks dropped to your label.</div>
-      <input id="add-staff-input" class="finput" type="text" placeholder="@username" autocorrect="off" autocapitalize="none" spellcheck="false" style="width:100%;margin-bottom:14px;" onkeydown="if(event.key==='Enter')submitAddStaff()">
-      <div style="display:flex;gap:10px;">
-        <button onclick="submitAddStaff()" style="flex:1;padding:10px;background:rgba(255,68,170,.1);border:1px solid #ff44aa;color:#ff44aa;font-family:Inter,sans-serif;font-size:13px;font-weight:700;cursor:pointer;border-radius:4px;">ADD</button>
-        <button onclick="document.getElementById('add-staff-modal').remove()" style="padding:10px 16px;background:none;border:1px solid var(--border-lo);color:var(--text-muted);font-family:Inter,sans-serif;font-size:13px;cursor:pointer;border-radius:4px;">CANCEL</button>
-      </div>
-      <div id="add-staff-status" style="font-family:Inter,sans-serif;font-size:12px;margin-top:10px;"></div>
-    </div>`;
-  document.body.appendChild(modal);
-  setTimeout(() => document.getElementById('add-staff-input')?.focus(), 50);
-  modal.addEventListener('click', e => { if (e.target === modal) modal.remove(); });
-}
-
-async function submitAddStaff() {
-  const input = document.getElementById('add-staff-input');
-  const status = document.getElementById('add-staff-status');
-  const username = (input?.value || '').trim().replace(/^@/, '');
-  if (!username) return;
-  if (status) status.textContent = 'Adding…';
-  try {
-    const { ok, data } = await api('POST', '/label-staff', { staffUsername: username, action: 'add' });
-    if (!ok) { if (status) status.textContent = '😾 ' + (data?.error || 'Failed'); return; }
-    document.getElementById('add-staff-modal')?.remove();
-    notify('✓', '@' + username + ' added to staff!');
-    loadLabelStaff();
-  } catch(e) {
-    if (status) status.textContent = 'Error: ' + e.message;
-  }
-}
-
-async function removeStaffMember(username) {
-  if (!confirm('Remove @' + username + ' from label staff?')) return;
-  try {
-    const { ok } = await api('POST', '/label-staff', { staffUsername: username, action: 'remove' });
-    if (ok) { notify('✓', '@' + username + ' removed from staff'); loadLabelStaff(); }
-    else notify('😾', 'Could not remove staff member');
-  } catch(e) { notify('😾', 'Error: ' + e.message); }
+// ── Press kit: a clean printable page ──
+function downloadEPK() {
+  const p = _page || artistProfiles[activeProfileIdx];
+  if (!p) return;
+  const section = (title, html) => html ? `<section><h2>${title}</h2>${html}</section>` : '';
+  const contacts = Object.entries(pageContactNames(p.type)).map(([k, t]) => [t, p.contacts?.[k]]).filter(([, c]) => c && (c.name || c.email || c.phone));
+  const html = `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>${esc(p.name)} press kit</title><style>
+    *{box-sizing:border-box;margin:0}body{font:16px/1.6 system-ui,sans-serif;color:#1b1d1c;max-width:800px;margin:0 auto;padding:32px}
+    .banner{width:100%;height:230px;object-fit:cover;border-radius:10px;margin-bottom:24px}header{display:flex;gap:24px;align-items:center;margin-bottom:28px}
+    .pic{width:130px;height:130px;object-fit:cover;border-radius:${p.type === 'label' ? '10px' : '50%'}}h1{font-size:44px;line-height:1.1;text-wrap:balance}
+    header p{color:#555;margin-top:6px}section{margin-bottom:26px;break-inside:avoid}h2{font-size:17px;margin-bottom:8px}.bio{white-space:pre-wrap;max-width:68ch}
+    blockquote{font-size:21px;line-height:1.4;margin-bottom:26px}cite{display:block;font-size:14px;color:#555;font-style:normal;margin-top:6px}
+    .photos{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.photos img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:6px}
+    a{color:#0b5c3b}li{list-style:none}footer{color:#777;font-size:12px}@media print{body{padding:0}}
+  </style></head><body>
+    ${p.heroImage ? `<img class="banner" src="${esc(p.heroImage)}" alt="">` : ''}
+    <header>${p.photo ? `<img class="pic" src="${esc(p.photo)}" alt="">` : ''}<div><h1>${esc(p.name)}</h1><p>${[p.tagline, p.location].filter(Boolean).map(esc).join(' · ')}</p></div></header>
+    ${p.pressQuote ? `<blockquote>${esc(p.pressQuote)}${p.pressSource ? `<cite>${esc(p.pressSource)}</cite>` : ''}</blockquote>` : ''}
+    ${section('About', p.bio ? `<div class="bio">${esc(p.bio)}</div>` : '')}
+    ${section('Photos', (p.gallery || []).filter(Boolean).length ? `<div class="photos">${p.gallery.filter(Boolean).map(u => `<img src="${esc(u)}" alt="">`).join('')}</div>` : '')}
+    ${section('Links', (p.links || []).map(l => `<li>${esc(l.label)}: <a href="${safeLink(l.url)}">${esc(l.url)}</a></li>`).join(''))}
+    ${section('Contacts', contacts.map(([t, c]) => `<li><b>${t}:</b> ${[c.name, c.email, c.phone].filter(Boolean).map(esc).join(' · ')}</li>`).join(''))}
+    <footer>${esc(p.name)} · made with PromoCat · ${new Date().toLocaleDateString(undefined, { year: 'numeric', month: 'long', day: 'numeric' })}</footer>
+  </body></html>`;
+  const win = window.open('', '_blank');
+  if (!win) { notify('😾', 'Allow pop-ups for PromoCat to open the press kit'); return; }
+  win.document.write(html);
+  win.document.close();
+  win.onload = () => win.print();
 }
 
 function showDeleteTrackModal(idx, t, title, inPlaylists) {
@@ -12411,10 +11914,11 @@ function stopTrack() {
 }
 
 // What's loaded in the player right now (a library track or a promo)
-function nowTrack() { return inboxCurIdx >= 0 ? (inbox[inboxCurIdx] || null) : curIdx >= 0 ? (playlist[curIdx] || null) : null; }
+function nowTrack() { return inboxCurIdx >= 0 ? (inbox[inboxCurIdx] || null) : curIdx >= 0 ? (playlist[curIdx] || null) : _pagePreview; }
 
 // Play queue: next/prev follow the list playback was started from, even after
 // browsing to another playlist.
+let _pagePreview = null; // a promo being previewed from a page inbox
 let _playQueue = null, _queueNav = false;   // queue = { pl, tracks }
 function rememberQueue(i) {
   if (_queueNav) return;
@@ -13295,24 +12799,6 @@ function updateGalleryLb() {
   document.getElementById('gallery-lb-counter').textContent =
     (_galleryLbIdx + 1) + ' / ' + _galleryPhotos_lb.length;
 }
-
-// Render gallery in artist profile view
-function renderArtistGallery(photos) {
-  const el = document.getElementById('artist-gallery-display');
-  if (!el) return;
-  const valid = (photos || []).filter(Boolean);
-  if (!valid.length) { el.innerHTML = ''; return; }
-  el.innerHTML = `
-    <div style="margin-top:18px;padding-top:14px;border-top:1px solid var(--border-lo);">
-      <div style="font-family:Inter,sans-serif;font-size:12px;color:var(--cat-orange);letter-spacing:.5px;margin-bottom:8px;">📸 PROMO PHOTOS</div>
-      <div class="artist-gallery">
-        ${valid.map((url, i) => `
-          <img class="artist-gallery-thumb" src="${esc(url)}" alt="Promo photo ${i+1}"
-               onclick="openGalleryLightbox(${JSON.stringify(valid)},${i})">`).join('')}
-      </div>
-    </div>`;
-}
-
 
 // ═══════════════════════════════════════════════════════
 // SKIN BUILDER
@@ -16694,22 +16180,8 @@ resetIdleTimer();
 
 
 // ─────────────── ARTIST PROFILES (MULTI) ───────────────
-let artistProfiles = [];   // array of profile objects
-let activeProfileIdx = 0;  // which profile is being viewed/edited
-let editingProfileIdx = -1; // -1 = new, >= 0 = editing existing
-
-function blankProfile() {
-  return {
-    id: Date.now(),
-    name: '', tagline: '', photo: '', bio: '',
-    links: [],
-    contacts: {
-      booking: { name:'', email:'', phone:'' },
-      mgmt:    { name:'', email:'', phone:'' },
-      pub:     { name:'', email:'', phone:'' }
-    }
-  };
-}
+let artistProfiles = [];   // the artist pages in myPages
+let activeProfileIdx = 0;  // the one last opened
 
 // ═══════════════════════════════════════════════
 // CLOUD SYNC — playlist + profiles via Worker
@@ -16889,7 +16361,7 @@ async function syncPlaylistData() {
 
 // Called once after login — pulls everything from the Worker
 async function loadUserData() {
-  await Promise.all([ loadUserProfiles(), loadCloudPlaylist() ]);
+  await Promise.all([ loadMyPages(), loadCloudPlaylist() ]);
   // Silently remove only truly broken tracks (no audio URL at all).
   // This used to ALSO delete any track whose artist was "Unknown Artist" — which is
   // exactly what the Add Track form saves when the artist field is left blank, so
@@ -16910,33 +16382,7 @@ async function loadUserData() {
 }
 
 // ── Profiles ──
-async function loadUserProfiles() {
-  if (!currentUser) return;
-  try {
-    const { ok, data } = await api('GET', '/profiles', null);
-    if (ok && Array.isArray(data.profiles)) {
-      artistProfiles = data.profiles;
-      cacheSet(CACHE_PROFILES(), artistProfiles);
-    } else throw new Error('bad response');
-  } catch(e) {
-    const cached = cacheGet(CACHE_PROFILES());
-    if (cached) artistProfiles = cached;
-  }
-  renderRoster(); renderSettingsRoster();
-  if (artistProfiles.length) { activeProfileIdx = 0; renderArtistProfile(artistProfiles[0]); }
-}
-
 function loadArtistProfileFromStorage() { /* no-op — handled by loadUserData */ }
-
-async function saveProfilesToStorage() {
-  if (!currentUser) return;
-  cacheSet(CACHE_PROFILES(), artistProfiles);
-  try {
-    await api('PUT', '/profiles', { profiles: artistProfiles });
-  } catch(e) {
-    notify('⚠️', 'Saved locally — will sync when back online');
-  }
-}
 
 // ── Playlist + Promo Playlists ──
 async function loadCloudPlaylist() {
@@ -17023,7 +16469,7 @@ async function refreshFromCloud() {
   if (btn) { btn.style.opacity = '0.4'; btn.style.pointerEvents = 'none'; }
   try {
     await loadCloudPlaylist();
-    await loadUserProfiles();
+    await loadMyPages();
     notify('🔄', 'Refreshed!');
   } catch(e) {
     notify('😾', 'Refresh failed');
@@ -17205,6 +16651,7 @@ function renderInbox() {
           }${t.album && t.album !== 'Unknown Album' ? ' · <span class="inbox-album">' + esc(t.album) + '</span>' : ''}</div>
           <div class="inbox-meta">
             <span style="cursor:pointer;color:var(--text-muted);" onclick="event.stopPropagation();${senderUser !== 'Anonymous' ? `openUserProfile('${jsq(senderUser)}')` : ''}">@${esc(senderUser)}</span>
+            ${t.viaPage ? `<span style="cursor:pointer;color:var(--cat-orange);" onclick="event.stopPropagation();openPage('${jsq(t.viaPage)}')">via ${esc(t.viaPageName)}</span>` : ''}
             ${t.genre ? `<span>${esc(t.genre.toUpperCase())}</span>` : ''}
             ${t.bpm ? `<span>${t.bpm} BPM</span>` : ''}
             <span>${new Date(t.submittedAt || t.receivedAt || Date.now()).toLocaleDateString()}</span>
@@ -17276,7 +16723,7 @@ async function renderSentTracks() {
         <div style="font-family:Inter,sans-serif;font-size:12px;color:var(--text-muted);flex-shrink:0;">${new Date(t.sentAt || 0).toLocaleDateString()}</div>
       </div>
       <div class="inbox-title">${esc(t.title)}</div>
-      <div class="inbox-artist">${esc(t.artist)}</div>
+      <div class="inbox-artist">${esc(t.artist)}${t.pageId ? ` · <span class="pg-state ${t.status}">${{ pending: 'Waiting for approval', approved: 'Approved', declined: 'Declined' }[t.status] || ''}</span>` : ''}</div>
       <div style="display:flex;align-items:center;gap:8px;margin-top:6px;flex-wrap:wrap;">
         <span style="font-family:Inter,sans-serif;font-size:12px;color:${permColor(t.permission)};">${permLabel(t.permission)}</span>
         ${t.rating ? `<span style="font-family:Inter,sans-serif;font-size:14px;color:#ffaa22;">${stars(t.rating)}</span>` : '<span style="font-family:Inter,sans-serif;font-size:12px;color:var(--text-muted);">NO RATING YET</span>'}
@@ -17686,118 +17133,7 @@ async function syncPlaylistToCloud() {
 }
 
 // ── ROSTER ──
-function renderRoster() {
-  const grid = document.getElementById('roster-grid');
-  if (!artistProfiles.length) {
-    grid.innerHTML = `<div style="font-family:Inter,sans-serif;font-size:12px;color:var(--text-muted);text-align:center;padding:30px;grid-column:1/-1;line-height:2.5;opacity:.5;">NO ARTISTS YET<br>LOG IN &#8594; SETTINGS &#8594; + NEW ARTIST</div>`;
-    return;
-  }
-  grid.innerHTML = artistProfiles.map((p, i) => {
-    // Derive entity ID from artist name (same slug logic as worker)
-    const entityId = 'artist:' + (p.name||'').toLowerCase().replace(/[^a-z0-9_\-]/g, '');
-    return `
-    <div class="roster-card" onclick="openArtistProfile(${i})">
-      ${p.photo
-        ? `<img class="roster-card-photo" src="${esc(p.photo)}" alt="${esc(p.name)}">`
-        : `<div class="roster-card-no-photo">🐱</div>`}
-      <div class="roster-card-scanlines"></div>
-      <div class="roster-card-info">
-        <div class="roster-card-name">${esc(p.name || 'UNNAMED')}</div>
-        ${p.tagline ? `<div class="roster-card-tagline">${esc(p.tagline)}</div>` : ''}
-      </div>
-      <div class="roster-card-actions">
-        <button class="roster-card-btn" title="Manage members"
-          onclick="event.stopPropagation();ensureArtistEntity('${jsq(p.name||'')}','${entityId}')"
-          style="border-color:#44aaff55;color:#44aaff;font-size:15px;">⊕</button>
-        <button class="roster-card-btn roster-edit-btn" onclick="event.stopPropagation();editArtist(${i})">✎</button>
-        <button class="roster-card-btn roster-del-btn"  onclick="event.stopPropagation();deleteArtist(${i})">✕</button>
-      </div>
-    </div>`;
-  }).join('');
-}
-
-function renderSettingsRoster() {
-  const el = document.getElementById('settings-roster-list');
-  if (!el) return;
-  if (!artistProfiles.length) {
-    el.innerHTML = `<div style="font-family:Inter,sans-serif;font-size:12px;color:var(--text-muted);padding:12px;opacity:.5;">NO ARTISTS YET</div>`;
-    return;
-  }
-  el.innerHTML = artistProfiles.map((p, i) => `
-    <div class="settings-roster-item${editingProfileIdx===i?' active':''}" onclick="editArtist(${i})">
-      ${p.photo
-        ? `<img class="settings-roster-thumb" src="${esc(p.photo)}" alt="">`
-        : `<div class="settings-roster-no-thumb">🐱</div>`}
-      <span class="settings-roster-name">${esc(p.name || 'UNNAMED')}</span>
-      <button class="roster-card-btn roster-del-btn" onclick="event.stopPropagation();deleteArtist(${i})" style="margin-left:auto;">✕</button>
-    </div>`).join('');
-}
-
-function showRoster() {
-  document.getElementById('artist-roster-view').style.display = 'block';
-  document.getElementById('artist-profile-view').style.display = 'none';
-}
-
-function openArtistProfile(i) {
-  activeProfileIdx = i;
-  renderArtistProfile(artistProfiles[i]);
-  document.getElementById('artist-roster-view').style.display = 'none';
-  document.getElementById('artist-profile-view').style.display = 'block';
-  // Show edit button for admins
-  const eb = document.getElementById('edit-current-btn');
-  if (eb) eb.style.display = unlocked ? 'inline-block' : 'none';
-}
-
-function editCurrentArtist() {
-  editArtist(activeProfileIdx);
-}
-
 // ── SETTINGS FORM ──
-function editArtist(i) {
-  editingProfileIdx = i;
-  const p = artistProfiles[i];
-  fillSettingsForm(p);
-  document.getElementById('artist-edit-title').textContent = 'EDITING: ' + (p.name || 'ARTIST').toUpperCase();
-  document.getElementById('artist-roster-view').style.display = 'none';
-  document.getElementById('artist-profile-view').style.display = 'none';
-  document.getElementById('artist-edit-view').style.display = 'block';
-  switchTab('artist');
-}
-
-function newArtistProfile() {
-  const limits = getTierLimits();
-  if (limits.maxArtists !== Infinity && artistProfiles.length >= limits.maxArtists) {
-    notify('🔒', `Your plan allows max ${limits.maxArtists} artist profile${limits.maxArtists > 1 ? 's' : ''}. Upgrade for more.`);
-    return;
-  }
-  editingProfileIdx = -1;
-  clearSettingsForm();
-  document.getElementById('artist-edit-title').textContent = 'NEW ARTIST PROFILE';
-  document.getElementById('artist-roster-view').style.display = 'none';
-  document.getElementById('artist-profile-view').style.display = 'none';
-  document.getElementById('artist-edit-view').style.display = 'block';
-  switchTab('artist');
-}
-
-function cancelArtistEdit() {
-  editingProfileIdx = -1;
-  document.getElementById('artist-edit-view').style.display = 'none';
-  document.getElementById('artist-profile-view').style.display = 'none';
-  document.getElementById('artist-roster-view').style.display = '';
-  renderSettingsRoster();
-}
-
-function deleteArtist(i) {
-  if (!confirm('Delete ' + (artistProfiles[i].name || 'this artist') + '?')) return;
-  artistProfiles.splice(i, 1);
-  if (editingProfileIdx === i) { editingProfileIdx = -1; clearSettingsForm(); }
-  else if (editingProfileIdx > i) editingProfileIdx--;
-  saveProfilesToStorage();
-  renderRoster();
-  renderSettingsRoster();
-  notify('🗑️', 'Artist deleted');
-}
-
 function clearSettingsForm() {
   ['s-artist-name','s-tagline','s-bio','s-location','s-genre','s-press-quote','s-press-source',
    's-artist-photo-url','s-hero-url',
@@ -17815,6 +17151,8 @@ function clearSettingsForm() {
   _galleryProfileIdx = -1;
   renderGallerySlots();
 }
+
+const PAGE_LINK_LABELS = ['🌐 WEBSITE','☁️ SOUNDCLOUD','📸 INSTAGRAM','👥 FACEBOOK','🎵 TIK TOK','▶️ YOUTUBE','🎧 SPOTIFY','🍎 APPLE MUSIC','📊 BEATPORT'];
 
 function fillSettingsForm(p) {
   document.getElementById('s-artist-name').value = p.name    || '';
@@ -17861,10 +17199,9 @@ function fillSettingsForm(p) {
   fill('pub',     ct.pub);
 
   // Links — 9 slots now
-  const slotLabels = ['🌐 WEBSITE','☁️ SOUNDCLOUD','📸 INSTAGRAM','👥 FACEBOOK','🎵 TIK TOK','▶️ YOUTUBE','🎧 SPOTIFY','🍎 APPLE MUSIC','📊 BEATPORT'];
   for (let i=1;i<=9;i++) { const el=document.getElementById(`s-link${i}-url`); if(el) el.value=''; }
   (p.links||[]).forEach(l => {
-    const idx = slotLabels.indexOf(l.label);
+    const idx = PAGE_LINK_LABELS.indexOf(l.label);
     if (idx >= 0) { const el=document.getElementById(`s-link${idx+1}-url`); if(el) el.value=l.url; }
   });
 }
@@ -18000,13 +17337,8 @@ function loadUserProfileSection() {
 function updateManagedArtistsList() {
   const el = document.getElementById('up-managed-artists');
   if (!el) return;
-  if (!artistProfiles.length) {
-    el.innerHTML = 'No artists yet — add them in <strong style="color:var(--lcd-green);">Manage Artists</strong> above';
-    return;
-  }
-  el.innerHTML = artistProfiles.map((p, i) =>
-    `<span onclick="switchTab('artist');openArtistProfile(${i})" style="display:inline-block;background:rgba(68,221,136,.1);border:1px solid var(--border-lo);border-radius:4px;padding:4px 10px;margin:2px 4px 2px 0;font-size:13px;color:var(--lcd-green);cursor:pointer;transition:background .1s;" onmouseover="this.style.background='rgba(68,221,136,.2)'" onmouseout="this.style.background='rgba(68,221,136,.1)'">🎤 ${esc(p.name || 'UNNAMED')}</span>`
-  ).join('');
+  el.innerHTML = myPages.map(p => `<button type="button" class="pg-btn" style="margin:0 6px 6px 0" onclick="openPage('${jsq(p.id)}')">${esc(p.name)}</button>`).join('')
+    || '<button type="button" class="pg-btn" onclick="navPages()">Create an artist or label page</button>';
 }
 
 // ── Profile photo upload helpers ──
@@ -18096,144 +17428,6 @@ function clearProfilePhoto() {
 let _profilePhotoData = null; // holds base64 from USER profile photo upload
 let _artistPhotoData  = null; // holds base64 from ARTIST profile photo upload
 
-function saveArtistProfile() {
-  const p = editingProfileIdx >= 0 ? artistProfiles[editingProfileIdx] : blankProfile();
-
-  p.name     = document.getElementById('s-artist-name').value.trim() || 'UNNAMED';
-  p.tagline  = document.getElementById('s-tagline').value.trim();
-  p.bio      = document.getElementById('s-bio').value.trim();
-  p.location = document.getElementById('s-location')?.value.trim() || '';
-  p.genre    = document.getElementById('s-genre')?.value.trim()    || '';
-  p.pressQuote  = document.getElementById('s-press-quote')?.value.trim()  || '';
-  p.pressSource = document.getElementById('s-press-source')?.value.trim() || '';
-
-  // Artist profile photo (circular) — strictly separate from user account photo
-  if (_artistPhotoData !== null) {
-    p.photo = _artistPhotoData;
-    _artistPhotoData = null;
-  } else {
-    const urlField = document.getElementById('s-artist-photo-url')?.value.trim();
-    if (urlField) p.photo = urlField;
-  }
-
-  // Hero banner image (full-width background behind name)
-  if (_heroImageData !== null) {
-    p.heroImage = _heroImageData;
-    _heroImageData = null;
-  } else {
-    const heroUrl = document.getElementById('s-hero-url')?.value.trim();
-    if (heroUrl) p.heroImage = heroUrl;
-    else if (document.getElementById('s-hero-url') && !heroUrl) p.heroImage = '';
-  }
-
-  p.gallery = _galleryPhotos.filter(Boolean).slice(0, 10);
-  p.profilePhotoIdx = _galleryProfileIdx;
-  // Derive profile pic from gallery selection
-  if (_galleryProfileIdx >= 0 && p.gallery[_galleryProfileIdx]) {
-    p.photo = p.gallery[_galleryProfileIdx];
-  }
-
-  p.contacts = {
-    booking: { name:document.getElementById('s-booking-name').value.trim(), email:document.getElementById('s-booking-email').value.trim(), phone:document.getElementById('s-booking-phone').value.trim() },
-    mgmt:    { name:document.getElementById('s-mgmt-name').value.trim(),    email:document.getElementById('s-mgmt-email').value.trim(),    phone:document.getElementById('s-mgmt-phone').value.trim()    },
-    pub:     { name:document.getElementById('s-pub-name').value.trim(),     email:document.getElementById('s-pub-email').value.trim(),     phone:document.getElementById('s-pub-phone').value.trim()     }
-  };
-
-  const linkDefs = [
-    {n:'1',label:'🌐 WEBSITE'},{n:'2',label:'☁️ SOUNDCLOUD'},{n:'3',label:'📸 INSTAGRAM'},
-    {n:'4',label:'👥 FACEBOOK'},{n:'5',label:'🎵 TIK TOK'},{n:'6',label:'▶️ YOUTUBE'},
-    {n:'7',label:'🎧 SPOTIFY'},{n:'8',label:'🍎 APPLE MUSIC'},{n:'9',label:'📊 BEATPORT'}
-  ];
-  p.links = [];
-  linkDefs.forEach(({ n, label }) => {
-    const url = document.getElementById(`s-link${n}-url`)?.value.trim();
-    if (url) p.links.push({ label, url });
-  });
-
-  if (editingProfileIdx >= 0) {
-    artistProfiles[editingProfileIdx] = p;
-  } else {
-    artistProfiles.push(p);
-    editingProfileIdx = artistProfiles.length - 1;
-  }
-
-  saveProfilesToStorage();
-  renderRoster();
-  renderSettingsRoster();
-  // NOTE: no updateTopbarAvatar() here — artist photos are separate from account avatar
-  notify('💾', p.name + ' saved!');
-  cancelArtistEdit();
-}
-
-// ── RENDER INDIVIDUAL PROFILE ──
-function renderArtistProfile(p) {
-  document.getElementById('artist-name-display').textContent = (p.name || 'ARTIST').toUpperCase();
-
-  const img     = document.getElementById('artist-hero-img');
-  const noPhoto = document.getElementById('artist-no-photo');
-  // Hero banner uses heroImage (separate from circular profile photo)
-  const bannerSrc = p.heroImage || '';
-  if (bannerSrc) { img.src = bannerSrc; img.style.display='block'; noPhoto.style.display='none'; }
-  else           { img.style.display='none'; noPhoto.style.display='flex'; }
-
-  // Artist profile pic — circular photo above the name in hero
-  const photoWrap = document.getElementById('artist-hero-photo-wrap');
-  const photoImg  = document.getElementById('artist-hero-photo');
-  const heroEl    = document.getElementById('artist-hero');
-  const nameEl    = document.getElementById('artist-name-display');
-  if (p.photo && !p.photo.startsWith('data:')) {
-    photoImg.src = p.photo;
-    photoWrap.style.display = 'block';
-    heroEl.classList.add('has-hero-photo');
-    // Shift name right to clear the photo
-    const photoW = window.innerWidth >= 900 ? 136 : 104;
-    nameEl.style.left = photoW + 'px';
-  } else {
-    photoWrap.style.display = 'none';
-    heroEl.classList.remove('has-hero-photo');
-    nameEl.style.left = '';
-  }
-
-  document.getElementById('artist-tagline-display').textContent = p.tagline || '';
-
-  const bioEl = document.getElementById('artist-bio-display');
-  bioEl.textContent = p.bio || '';
-  bioEl.style.color = '#aaaaaa';
-
-  const linksEl = document.getElementById('artist-links-display');
-  linksEl.innerHTML = (p.links||[]).map(l =>
-    `<a class="artist-link-btn" href="${l.url}" target="_blank">${l.label}</a>`
-  ).join('');
-
-  // Contacts
-  let contactEl = document.getElementById('artist-contacts-display');
-  if (!contactEl) {
-    contactEl = document.createElement('div');
-    contactEl.id = 'artist-contacts-display';
-    contactEl.style.cssText = 'margin-top:18px;padding-top:14px;border-top:1px solid var(--border-lo);';
-    document.getElementById('artist-links-display').after(contactEl);
-  }
-  const ct = p.contacts || {};
-  const cRows = [
-    {label:'🎤 BOOKING',key:'booking'},{label:'💼 MANAGEMENT',key:'mgmt'},{label:'📜 PUBLISHING REP',key:'pub'}
-  ].filter(({key}) => ct[key] && (ct[key].name || ct[key].email));
-  if (cRows.length) {
-    contactEl.innerHTML = `<div style="font-family:Inter,sans-serif;font-size:12px;color:var(--cat-orange);letter-spacing:.5px;margin-bottom:10px;">📞 CONTACTS</div>`
-      + cRows.map(({label,key}) => {
-          const r = ct[key];
-          return `<div style="margin-bottom:8px;"><div style="font-family:Inter,sans-serif;font-size:12px;color:var(--text-muted);margin-bottom:3px;">${label}</div><div style="font-family:Inter,sans-serif;font-size:17px;color:#cccccc;">${r.name?r.name+' — ':''}${r.email?`<a href="mailto:${r.email}" style="color:var(--lcd-green);text-decoration:none;">${r.email}</a>`:''}${r.phone?' · '+r.phone:''}</div></div>`;
-        }).join('');
-  } else { contactEl.innerHTML = ''; }
-
-  // Promo photo gallery
-  renderArtistGallery(p.gallery);
-}
-
-// For EPK — use current viewed profile
-function getCurrentProfile() {
-  return artistProfiles[activeProfileIdx] || blankProfile();
-}
-
 // Load public profiles on startup (no auth needed)
 window.addEventListener('DOMContentLoaded', () => {
   loadArtistProfileFromStorage();
@@ -18242,475 +17436,6 @@ window.addEventListener('DOMContentLoaded', () => {
   updateTopbarAvatar();
 });
 
-
-// ─────────────── EPK PDF GENERATOR ───────────────
-function downloadEPK() {
-  const p = getCurrentProfile();
-
-  // Build a styled HTML document as a string
-  const photoSection = p.photo
-    ? `<div class="hero" style="background-image:url('${p.photo}')"><div class="hero-overlay"></div><div class="hero-name">${p.name.toUpperCase()}</div></div>`
-    : `<div class="hero no-photo"><div class="hero-name">${p.name.toUpperCase()}</div></div>`;
-
-  const linksHtml = p.links.length
-    ? p.links.map(l => `<a href="${l.url}" class="link-pill">${l.label}</a>`).join('')
-    : '';
-
-  const bioHtml = p.bio
-    ? p.bio.split('\n').map(line => line.trim() ? `<p>${line}</p>` : '<br>').join('')
-    : '<p style="color:#888;font-style:italic;">No bio provided.</p>';
-
-  const html = `<!DOCTYPE html>
-<html>
-<head>
-<meta charset="UTF-8">
-<title>${p.name} — EPK</title>
-<style>
-  @import url('https://fonts.googleapis.com/css2?family=Righteous&family=VT323&family=Press+Start+2P&display=swap');
-
-  * { margin:0; padding:0; box-sizing:border-box; }
-
-  body {
-    background: #0a0a0a;
-    color: #cccccc;
-    font-family: 'Inter', sans-serif;
-    font-size: 16px;
-    line-height: 1.6;
-    max-width: 780px;
-    margin: 0 auto;
-    padding: 0 0 40px;
-  }
-
-  /* HERO */
-  .hero {
-    width: 100%;
-    height: 300px;
-    background-size: cover;
-    background-position: center top;
-    position: relative;
-    display: flex;
-    align-items: flex-end;
-    overflow: hidden;
-  }
-  .hero.no-photo {
-    background: linear-gradient(135deg, #1a0a00, #0a0015, #001a0a);
-    height: 200px;
-  }
-  .hero-overlay {
-    position: absolute; inset: 0;
-    background: linear-gradient(0deg, #0a0a0a 0%, transparent 60%);
-  }
-  .hero-scanlines {
-    position: absolute; inset: 0;
-    background: repeating-linear-gradient(0deg, transparent, transparent 3px, rgba(0,0,0,0.25) 3px, rgba(0,0,0,0.25) 4px);
-  }
-  .hero-name {
-    position: relative;
-    z-index: 2;
-    font-family: 'Righteous', cursive;
-    font-size: 52px;
-    color: #ffcc66;
-    text-shadow: 0 0 20px #ff8c42, 2px 2px 0 rgba(0,0,0,0.9);
-    letter-spacing: 3px;
-    padding: 20px 28px;
-  }
-
-  /* CONTENT */
-  .content { padding: 28px 32px; }
-
-  .tagline {
-    font-family: 'Inter', sans-serif;
-    font-size: 22px;
-    color: #ff8c42;
-    text-shadow: 0 0 8px rgba(255,140,66,0.4);
-    margin-bottom: 20px;
-    letter-spacing: 1px;
-  }
-
-  /* BIO */
-  .bio-section {
-    margin-bottom: 28px;
-    padding: 18px 20px;
-    background: #111111;
-    border-left: 3px solid #ff8c42;
-    border-top: 1px solid #333;
-    border-bottom: 1px solid #333;
-  }
-  .section-label {
-    font-family: 'Press Start 2P', monospace;
-    font-size: 7px;
-    color: #ff8c42;
-    letter-spacing: 1px;
-    margin-bottom: 12px;
-    text-transform: uppercase;
-  }
-  .bio-section p {
-    font-family: 'Inter', sans-serif;
-    font-size: 18px;
-    color: #aaaaaa;
-    line-height: 1.7;
-    margin-bottom: 8px;
-  }
-
-  /* LINKS */
-  .links-section { margin-bottom: 28px; }
-  .links-grid {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-    margin-top: 10px;
-  }
-  .link-pill {
-    font-family: 'Press Start 2P', monospace;
-    font-size: 6px;
-    color: #ffcc66;
-    background: #1a1000;
-    border: 1px solid #664400;
-    padding: 6px 12px;
-    text-decoration: none;
-    letter-spacing: .5px;
-    display: inline-block;
-  }
-
-  /* DIVIDER */
-  .divider {
-    border: none;
-    border-top: 1px solid #222;
-    margin: 24px 0;
-  }
-
-  /* FOOTER */
-  .footer {
-    text-align: center;
-    font-family: 'Press Start 2P', monospace;
-    font-size: 6px;
-    color: #333;
-    padding-top: 20px;
-    letter-spacing: .5px;
-  }
-  .footer span { color: #ff8c42; }
-
-  /* Print adjustments */
-  @media print {
-    body { background: #fff; color: #000; max-width: 100%; }
-    .hero { height: 220px; }
-    .hero-name { color: #333; text-shadow: none; }
-    .tagline { color: #555; }
-    .section-label { color: #333; }
-    .bio-section { background: #f5f5f5; border-left-color: #333; }
-    .bio-section p { color: #333; }
-    .link-pill { color: #333; background: #eee; border-color: #999; }
-    .footer { color: #aaa; }
-    .footer span { color: #555; }
-  }
-</style>
-</head>
-<body>
-
-  ${photoSection}
-
-  <div class="content">
-    ${p.tagline ? `<div class="tagline">${p.tagline}</div>` : ''}
-
-    <div class="bio-section">
-      <div class="section-label">🎤 ARTIST BIO</div>
-      ${bioHtml}
-    </div>
-
-    \${linksHtml ? \`
-    <div class="links-section">
-      <div class="section-label">🔗 LINKS</div>
-      <div class="links-grid">\${linksHtml}</div>
-    </div>\` : ''}
-
-    \${(() => {
-      const ct = p.contacts || {};
-      const rows = [
-        { label:'🎤 BOOKING',        key:'booking' },
-        { label:'💼 MANAGEMENT',     key:'mgmt'    },
-        { label:'📜 PUBLISHING REP', key:'pub'     },
-      ].filter(({ key }) => ct[key] && (ct[key].name || ct[key].email));
-      if (!rows.length) return '';
-      return \`<div class="bio-section" style="margin-top:20px;">
-        <div class="section-label">📞 CONTACTS</div>
-        \${rows.map(({ label, key }) => {
-          const r = ct[key];
-          return '<div style="margin-bottom:12px;"><div style="font-size:13px;color:#ff8c42;font-family:monospace;margin-bottom:4px;">' + label + '</div><div style="font-size:18px;color:#aaa;">' + (r.name ? r.name + ' — ' : '') + (r.email||'') + (r.phone ? ' · ' + r.phone : '') + '</div></div>';
-        }).join('')}
-      </div>\`;
-    })()}
-
-    <hr class="divider">
-
-    <div class="footer">
-      <span>${p.name.toUpperCase()}</span> — EPK GENERATED BY PROMOCAT 🐱<br>
-      ${new Date().toLocaleDateString('en-GB', {year:'numeric',month:'long',day:'numeric'})}
-    </div>
-  </div>
-
-<!-- ── CLOUD STORAGE BROWSER ── -->
-<div class="storage-modal-overlay" id="storage-modal-overlay">
-  <div class="storage-modal">
-    <div class="storage-modal-hdr">
-      <span>🗂️ IMPORT FROM CLOUD</span>
-      <button style="font-family:Inter,sans-serif;font-size:12px;background:#440000;color:#ff4444;border:1px solid #ff4444;padding:8px 12px;cursor:pointer;" onclick="closeStorageBrowser()">✕</button>
-    </div>
-    <div class="storage-tabs">
-      <button class="storage-tab active" id="stab-r2"        onclick="switchStorageTab('r2')">☁ R2 / S3</button>
-      <button class="storage-tab"        id="stab-soundcloud" onclick="switchStorageTab('soundcloud')">🎵 SOUNDCLOUD</button>
-      <button class="storage-tab"        id="stab-url"       onclick="switchStorageTab('url')">🔗 DIRECT URL</button>
-      <button class="storage-tab"        id="stab-setup"     onclick="switchStorageTab('setup')">? SETUP GUIDE</button>
-    </div>
-    <div class="storage-body">
-
-      <!-- ── R2 / S3 FOLDER SCAN ── -->
-      <div id="stab-content-r2">
-        <div class="storage-hint">
-          Connect your own R2, S3, or Backblaze B2 bucket. Paste your bucket's public base URL and scan to see all your audio files.
-        </div>
-        <!-- Saved URL from settings pre-filled -->
-        <div class="storage-input-row">
-          <input class="finput" type="url" id="sb-r2-url"
-                 placeholder="https://pub-xxxx.r2.dev  or  https://my-bucket.s3.amazonaws.com"
-                 style="flex:1;font-size:14px;" autocomplete="off" autocorrect="off" autocapitalize="none"
-                 onkeydown="if(event.key==='Enter')browseR2()">
-          <button class="settings-save-btn" style="flex:0;white-space:nowrap;padding:10px 16px;" onclick="browseR2()">🔍 SCAN FOLDER</button>
-        </div>
-        <div class="storage-hint" style="color:#334433;margin-top:2px;font-size:13px;">
-          Works with: Cloudflare R2 · AWS S3 · Backblaze B2 · DigitalOcean Spaces · any S3-compatible bucket with public access
-        </div>
-        <div id="sb-r2-list" class="storage-file-list" style="display:none;"></div>
-      </div>
-
-      <!-- ── SOUNDCLOUD ── -->
-      <div id="stab-content-soundcloud" style="display:none;">
-        <div class="storage-hint">
-          Paste any SoundCloud track URL — public or private (secret links with /s-xxxxx work too).
-        </div>
-        <div class="storage-input-row">
-          <input class="finput" type="url" id="sb-sc-url"
-                 placeholder="https://soundcloud.com/artist/trackname  or  .../s-xxxxx"
-                 style="flex:1;font-size:14px;" autocomplete="off" autocorrect="off" autocapitalize="none"
-                 onkeydown="if(event.key==='Enter')browseSoundCloud()">
-          <button class="settings-save-btn" style="flex:0;white-space:nowrap;padding:10px 16px;" onclick="browseSoundCloud()">🔍 IMPORT</button>
-        </div>
-        <div class="storage-hint" style="color:#334433;margin-top:2px;font-size:13px;">
-          Fetches track title, artist and artwork automatically. Private links stay private.
-        </div>
-        <div id="sb-sc-list" class="storage-file-list" style="display:none;"></div>
-      </div>
-
-      <!-- ── DIRECT URL ── -->
-      <div id="stab-content-url" style="display:none;">
-        <div class="storage-hint">
-          Paste a direct link to a single audio file. Must be a public URL ending in .mp3, .wav, .flac etc.
-        </div>
-        <div class="storage-input-row">
-          <input class="finput" type="url" id="sb-direct-url"
-                 placeholder="https://yourserver.com/tracks/mytrack.mp3"
-                 style="flex:1;font-size:14px;" autocomplete="off" autocorrect="off" autocapitalize="none"
-                 onkeydown="if(event.key==='Enter')useDirectUrl()">
-          <button class="settings-save-btn" style="flex:0;white-space:nowrap;padding:10px 16px;" onclick="useDirectUrl()">✅ USE THIS URL</button>
-        </div>
-        <div class="storage-hint" style="color:#334433;margin-top:2px;font-size:13px;">
-          Works with any self-hosted audio file. Your music stays on your own server.
-        </div>
-      </div>
-
-      <!-- ── SETUP GUIDE ── -->
-      <div id="stab-content-setup" style="display:none;">
-        <div style="font-family:Inter,sans-serif;font-size:16px;color:#88aa88;line-height:1.7;padding:4px 0;">
-
-          <div style="font-family:Inter,sans-serif;font-size:12px;color:var(--cat-orange);margin-bottom:10px;">
-            🏆 RECOMMENDED: CLOUDFLARE R2
-          </div>
-          <p style="margin-bottom:8px;">R2 is free (10GB), fast, and designed for exactly this — serving audio files to browsers with zero CORS issues. Setup takes about 5 minutes.</p>
-
-          <div style="font-family:Inter,sans-serif;font-size:12px;color:var(--lcd-green);margin:10px 0 6px;">STEP 1 — CREATE A FREE R2 BUCKET</div>
-          <p style="margin-bottom:6px;">→ Go to <strong>cloudflare.com</strong> → Sign up free → R2 Object Storage → Create bucket<br>
-          → Name it anything (e.g. <em>my-music</em>) → Leave all defaults → Create</p>
-
-          <div style="font-family:Inter,sans-serif;font-size:12px;color:var(--lcd-green);margin:10px 0 6px;">STEP 2 — ENABLE PUBLIC ACCESS</div>
-          <p style="margin-bottom:6px;">→ Open your bucket → Settings → Public Access → Allow Access<br>
-          → Copy the public URL — it looks like: <strong>https://pub-xxxx.r2.dev</strong></p>
-
-          <div style="font-family:Inter,sans-serif;font-size:12px;color:var(--lcd-green);margin:10px 0 6px;">STEP 3 — UPLOAD YOUR MUSIC</div>
-          <p style="margin-bottom:6px;">→ In R2 bucket → Upload files → drag your MP3/WAV files in<br>
-          → You can create folders too (e.g. <em>unreleased/</em>, <em>demos/</em>)</p>
-
-          <div style="font-family:Inter,sans-serif;font-size:12px;color:var(--lcd-green);margin:10px 0 6px;">STEP 4 — CONNECT TO PROMOCAT</div>
-          <p style="margin-bottom:6px;">→ Paste your R2 public URL below and click CONNECT:</p>
-
-        </div><!-- /vt323 steps -->
-
-        <div style="display:flex;gap:6px;margin:8px 0;">
-          <input class="finput" type="url" id="setup-r2-url"
-                 placeholder="https://pub-xxxx.r2.dev"
-                 style="flex:1;font-size:15px;" autocomplete="off" autocorrect="off" autocapitalize="none"
-                 onkeydown="if(event.key==='Enter')connectR2FromSetup()">
-          <button class="settings-save-btn" style="flex:0;white-space:nowrap;padding:12px 18px;font-size:12px;"
-                  onclick="connectR2FromSetup()">⚡ CONNECT</button>
-        </div>
-
-        <div style="font-family:Inter,sans-serif;font-size:16px;color:#88aa88;line-height:1.7;padding:4px 0;">
-
-          <div style="background:#021408;border-left:3px solid var(--cat-orange);padding:8px 10px;margin:10px 0;font-size:15px;color:#aacc88;">
-            💡 R2 free tier: 10GB storage, 10M reads/month — more than enough for a music catalogue. No credit card needed.
-          </div>
-
-          <div style="font-family:Inter,sans-serif;font-size:12px;color:var(--text-muted);margin:10px 0 6px;">OTHER OPTIONS THAT WORK</div>
-          <p>→ <strong>Backblaze B2</strong> — free 10GB, set CORS to allow all origins<br>
-          → <strong>AWS S3</strong> — configure bucket policy for public read + CORS<br>
-          → <strong>Your own web server</strong> — any server with audio files and CORS headers<br>
-          → <strong>SoundCloud</strong> — public or private tracks via the tab above</p>
-
-          <div style="font-family:Inter,sans-serif;font-size:12px;color:#443333;margin:10px 0 6px;">❌ DOES NOT WORK</div>
-          <p style="color:#665555;">Dropbox · Google Drive · OneDrive — these services block audio streaming from third-party sites for all link types. No workaround exists.</p>
-
-        </div>
-      </div>
-
-    </div>
-  </div>
-</div>
-
-<!-- ── PLAYLIST FULLSCREEN POPOUT ── -->
-<div class="pl-popout" id="pl-popout">
-  <div class="pl-popout-hdr">
-    <span class="pl-popout-title" id="pl-popout-title">MY TRACKS</span>
-    <span id="pl-popout-count" style="font-family:Inter,sans-serif;font-size:12px;color:var(--text-muted);margin-right:auto;margin-left:8px;"></span>
-    <button class="pl-popout-close" onclick="closePlPopout()" style="font-family:Inter,sans-serif;font-size:13px;font-weight:700;letter-spacing:.5px;padding:8px 16px;background:none;border:1px solid var(--border-lo);color:var(--lcd-green);cursor:pointer;border-radius:3px;">✕ CLOSE</button>
-  </div>
-  <!-- Mode + filters bar -->
-  <div class="pl-popout-bar">
-    <div class="pl-mode-btns" style="flex-shrink:0;flex-wrap:wrap;">
-      <button class="pl-mode-btn active" id="pop-btn-my" onclick="setPlaylistMode('my');syncPopoutMode();">MY TRACKS</button>
-      <button class="pl-mode-btn" id="pop-btn-inbox" onclick="setPlaylistMode('inbox');syncPopoutMode();">PROMOS <span id="pop-inbox-badge" style="display:none;color:#ff8844;">●</span></button>
-      <button class="pl-mode-btn" id="pop-btn-sent" onclick="setPlaylistMode('sent');syncPopoutMode();">SENT</button>
-    </div>
-    <div class="filter-bar" id="popout-filter-bar" style="border:none;background:none;padding:4px 0 0;position:static;">
-      <div class="filter-group">
-        <button class="filter-toggle" id="pop-ft-artist" onclick="toggleFilter('artist')"><span class="active-dot"></span>Artist <span class="arrow">▼</span></button>
-      </div>
-      <div class="filter-group">
-        <button class="filter-toggle" id="pop-ft-genre" onclick="toggleFilter('genre')"><span class="active-dot"></span>Genre <span class="arrow">▼</span></button>
-      </div>
-      <div class="filter-group">
-        <button class="filter-toggle" id="pop-ft-sort" onclick="toggleFilter('sort')"><span class="active-dot"></span>Sort <span class="arrow">▼</span></button>
-      </div>
-    </div>
-  </div>
-  <!-- The actual list — shared with main pl-list via JS -->
-  <div class="pl-popout-list" id="pl-popout-list"></div>
-
-  <!-- Transport footer -->
-  <div class="pl-popout-transport" id="pl-popout-transport">
-    <!-- Mini LCD -->
-    <div class="pl-popout-lcd">
-      <div class="scanlines"></div>
-      <div class="pl-popout-lcd-title" id="popout-np-title">SELECT A TRACK TO PLAY</div>
-      <div class="pl-popout-lcd-meta">
-        <span style="opacity:.5;flex-shrink:0;">ARTIST:</span>
-        <span class="pl-popout-lcd-val" id="popout-np-artist">—</span>
-        <span style="opacity:.5;flex-shrink:0;">ALBUM:</span>
-        <span class="pl-popout-lcd-val" id="popout-np-album">—</span>
-      </div>
-      <div class="pl-popout-lcd-bottom">
-        <span id="popout-np-elapsed">0:00</span><span style="opacity:.4;"> / </span><span id="popout-np-duration">0:00</span>
-        <span class="pl-popout-lcd-bpm" id="popout-np-bpm"></span>
-      </div>
-    </div>
-    <!-- Seek bar -->
-    <div class="pl-popout-seek" onclick="popoutDoSeek(event)" ontouchstart="popoutStartSeekDrag(event)" onmousedown="popoutStartSeekDrag(event)">
-      <div class="pl-popout-seek-fill" id="popout-seek-fill"></div>
-      <div class="pl-popout-seek-thumb" id="popout-seek-thumb"></div>
-    </div>
-    <!-- Transport: prev · play · next -->
-    <div class="pl-popout-tbar">
-      <button class="pop-tbtn" onclick="prevTrack()" title="Prev">
-        <svg viewBox="0 0 16 12"><polygon points="8,1 0,6 8,11"/><rect x="8" y="1" width="2.5" height="10"/><polygon points="16,1 8,6 16,11"/></svg>
-      </button>
-      <button class="pop-tbtn big" id="popout-play-btn" onclick="isPlaying ? pauseTrack() : playTrack()" title="Play/Pause">
-        <svg id="popout-play-icon" viewBox="0 0 14 14"><polygon points="2,1 12,7 2,13"/></svg>
-      </button>
-      <button class="pop-tbtn" onclick="nextTrack()" title="Next">
-        <svg viewBox="0 0 16 12"><polygon points="0,1 8,6 0,11"/><rect x="5.5" y="1" width="2.5" height="10"/><polygon points="8,1 16,6 8,11"/></svg>
-      </button>
-    </div>
-  </div>
-</div>
-<div class="drop-perm-overlay" id="drop-perm-overlay">
-  <div class="drop-perm-box">
-    <div class="drop-perm-hdr">
-      <span>SET PERMISSIONS &amp; DROP</span>
-      <button style="font-family:Inter,sans-serif;font-size:12px;background:none;color:var(--text-muted);border:1px solid var(--border-lo);padding:8px 12px;cursor:pointer;" onclick="closeDropPerm()">✕</button>
-    </div>
-    <div class="drop-perm-body">
-      <div class="drop-perm-track" id="drop-perm-track"></div>
-      <div class="drop-perm-to" id="drop-perm-to"></div>
-
-      <div class="drop-perm-section">DOWNLOAD PERMISSIONS</div>
-
-      <div class="perm-option selected" id="perm-opt-stream" onclick="selectPerm('stream')">
-        <div class="perm-radio" id="perm-radio-stream"></div>
-        <div>
-          <span class="perm-label">STREAM ONLY</span>
-          <span class="perm-desc">Recipient can listen but cannot download</span>
-        </div>
-      </div>
-
-      <div class="perm-option" id="perm-opt-download" onclick="selectPerm('download')">
-        <div class="perm-radio" id="perm-radio-download"></div>
-        <div>
-          <span class="perm-label">DOWNLOAD ALLOWED</span>
-          <span class="perm-desc">Share WAV / MP3 download links if set</span>
-        </div>
-      </div>
-
-      <div id="entity-tag-section" style="margin-top:12px;">
-        <div class="drop-perm-section">TAG ARTIST / LABEL (OPTIONAL)</div>
-        <select class="finput" id="drop-entity-tag" style="font-size:13px;">
-          <option value="">— No tag —</option>
-        </select>
-        <div style="font-family:Inter,sans-serif;font-size:11px;color:var(--text-muted);margin-top:4px;line-height:1.5;">
-          Recipient can approve this track for fan-out to all members of the tagged artist or label.
-        </div>
-      </div>
-
-      <div style="margin-top:12px;">
-        <div class="drop-perm-section">NOTE (OPTIONAL)</div>
-        <textarea class="finput" id="drop-perm-note"
-          placeholder="Add a note to the recipient..."
-          style="font-size:16px;min-height:60px;"
-          autocorrect="off" spellcheck="false"></textarea>
-      </div>
-
-      <div class="drop-perm-actions">
-        <button class="sub-btn" style="margin-top:0;flex:1;" onclick="confirmDropTrack()">⤓ DROP TO INBOX</button>
-        <button class="back-btn" style="margin-top:0;flex:0;width:auto;padding:10px 14px;" onclick="closeDropPerm()">CANCEL</button>
-      </div>
-    </div>
-  </div>
-</div>
-
-</body>
-</html>`;
-
-  // Open in new window and trigger print dialog (Save as PDF)
-  const win = window.open('', '_blank', 'width=900,height=700');
-  win.document.write(html);
-  win.document.close();
-
-  // Wait for fonts/images to load then print
-  win.onload = () => {
-    setTimeout(() => {
-      win.focus();
-      win.print();
-    }, 800);
-  };
-
-  notify('⬇', 'EPK opening — use Save as PDF in print dialog!');
-}
 
 // ─────────────── NOTIFICATION ───────────────
 let notifT;
@@ -18981,7 +17706,7 @@ function renderConnectedArtists(connections) {
   const el = document.getElementById('connected-artists-list');
   if (!el) return;
   if (!connections.length) {
-    el.innerHTML = '<div class="soc-empty" style="font-size:13px;padding:16px;">No connected artists yet — find people in the Connect tab</div>';
+    el.innerHTML = '<div class="soc-empty" style="font-size:13px;padding:16px;">No connected artists yet — find people under People</div>';
     return;
   }
   el.innerHTML = connections.map(f => `
@@ -19053,19 +17778,8 @@ function renderUserProfile(container, data) {
   const isConnected = contacts.some(c => c.username === data.username);
   const isSelf      = currentUser?.username === data.username;
 
-  const socials = [
-    p.instagram  && { icon:'📷', label:'Instagram',  href:'https://instagram.com/'+p.instagram.replace('@','') },
-    p.soundcloud && { icon:'☁️', label:'SoundCloud', href:p.soundcloud },
-    p.spotify    && { icon:'🎧', label:'Spotify',    href:p.spotify },
-    p.website    && { icon:'🌐', label:'Website',    href:p.website },
-    p.youtube    && { icon:'▶',  label:'YouTube',    href:p.youtube },
-    p.tiktok     && { icon:'🎵', label:'TikTok',     href:'https://tiktok.com/@'+p.tiktok.replace('@','') },
-    p.twitter    && { icon:'𝕏',  label:'X/Twitter',  href:'https://twitter.com/'+p.twitter.replace('@','') },
-    p.email      && { icon:'✉',  label:'Email',      href:'mailto:'+p.email },
-  ].filter(Boolean);
-
-  // Additional managed artist profiles (profiles[1+])
-  const managed = profiles.slice(1).filter(mp => mp.name);
+  const socials = (p.links || []).filter(l => l.url);
+  const pages   = [...profiles, ...(data.labels || [])].filter(x => x.name);
 
   container.innerHTML = `
     <!-- Header: avatar + name + connection status -->
@@ -19095,16 +17809,16 @@ function renderUserProfile(container, data) {
     <!-- Social links -->
     ${socials.length ? `
     <div style="padding:10px 18px;border-bottom:1px solid var(--border-lo);display:flex;flex-wrap:wrap;gap:6px;">
-      ${socials.map(s => `<a href="${esc(s.href)}" target="_blank" rel="noopener" style="font-family:Inter,sans-serif;font-size:12px;color:var(--cat-orange);padding:5px 10px;border:1px solid var(--border-lo);border-radius:4px;text-decoration:none;">${s.icon} ${s.label}</a>`).join('')}
+      ${socials.map(s => `<a href="${safeLink(s.url)}" target="_blank" rel="noopener" style="font-family:Inter,sans-serif;font-size:12px;color:var(--cat-orange);padding:5px 10px;border:1px solid var(--border-lo);border-radius:4px;text-decoration:none;">${esc(s.label)}</a>`).join('')}
     </div>` : ''}
 
     <!-- Artists they manage -->
-    ${managed.length ? `
+    ${pages.length ? `
     <div style="padding:10px 18px;border-bottom:1px solid var(--border-lo);">
-      <div style="font-family:Inter,sans-serif;font-size:11px;color:var(--text-muted);letter-spacing:.5px;margin-bottom:8px;">ARTISTS / ROSTER</div>
+      <div style="font-family:Inter,sans-serif;font-size:11px;color:var(--text-muted);letter-spacing:.5px;margin-bottom:8px;">ARTIST &amp; LABEL PAGES</div>
       <div style="display:flex;flex-wrap:wrap;gap:8px;">
-        ${managed.map((mp, mpi) => `
-          <div onclick="openUserArtistCard(${JSON.stringify(mp).replace(/"/g,'&quot;')})" style="display:flex;align-items:center;gap:8px;padding:8px 12px;background:rgba(68,221,136,.06);border:1px solid var(--border-lo);border-radius:6px;cursor:pointer;flex:1;min-width:140px;transition:border-color .15s;" onmouseover="this.style.borderColor='var(--lcd-green)'" onmouseout="this.style.borderColor='var(--border-lo)'">
+        ${pages.map(mp => `
+          <div onclick="closeUserProfile();openPage('${jsq(mp.id)}')" style="display:flex;align-items:center;gap:8px;padding:8px 12px;background:rgba(68,221,136,.06);border:1px solid var(--border-lo);border-radius:6px;cursor:pointer;flex:1;min-width:140px;transition:border-color .15s;" onmouseover="this.style.borderColor='var(--lcd-green)'" onmouseout="this.style.borderColor='var(--border-lo)'">
             <div style="width:32px;height:32px;border-radius:50%;overflow:hidden;flex-shrink:0;background:rgba(68,221,136,.08);border:1px solid var(--border-lo);display:flex;align-items:center;justify-content:center;font-size:14px;">
               ${mp.photo ? `<img src="${esc(mp.photo)}" style="width:100%;height:100%;object-fit:cover;">` : `<span style="font-family:Inter,sans-serif;font-weight:700;color:var(--lcd-green);">${esc((mp.name||'?').charAt(0).toUpperCase())}</span>`}
             </div>
@@ -19131,7 +17845,7 @@ function renderUserProfile(container, data) {
     <!-- Actions -->
     <div style="padding:12px 18px;display:flex;gap:8px;flex-wrap:wrap;">
       ${isSelf ? `
-        <button class="promo-btn" onclick="closeUserProfile();switchTab('artist')" style="flex:1;min-width:100px;">✎ MY PROFILE</button>
+        <button class="promo-btn" onclick="closeUserProfile();navPages()" style="flex:1;min-width:100px;">✎ MY PAGES</button>
       ` : isConnected ? `
         <button class="promo-btn primary" onclick="closeUserProfile();openPushTrack('${jsq(data.username)}','${jsq(name)}')" style="flex:1;min-width:100px;">⤓ DROP</button>
         <button class="promo-btn" onclick="closeUserProfile();openMessenger('${jsq(data.username)}','${jsq(name)}')" style="flex:1;min-width:100px;">💬 MESSAGE</button>
@@ -19144,46 +17858,6 @@ function renderUserProfile(container, data) {
 }
 
 // Opens a single managed artist card as a mini-modal panel within the profile overlay
-function openUserArtistCard(mp) {
-  const body = document.getElementById('user-profile-modal-body');
-  if (!body) return;
-  const socials = [
-    mp.instagram  && { icon:'📷', label:'Instagram',  href:'https://instagram.com/'+mp.instagram.replace('@','') },
-    mp.soundcloud && { icon:'☁️', label:'SoundCloud', href:mp.soundcloud },
-    mp.spotify    && { icon:'🎧', label:'Spotify',    href:mp.spotify },
-    mp.website    && { icon:'🌐', label:'Website',    href:mp.website },
-    mp.youtube    && { icon:'▶',  label:'YouTube',    href:mp.youtube },
-    mp.tiktok     && { icon:'🎵', label:'TikTok',     href:'https://tiktok.com/@'+mp.tiktok.replace('@','') },
-    mp.twitter    && { icon:'𝕏',  label:'X/Twitter',  href:'https://twitter.com/'+mp.twitter.replace('@','') },
-    mp.email      && { icon:'✉',  label:'Email',      href:'mailto:'+mp.email },
-  ].filter(Boolean);
-  const gallery = (mp.gallery || []).filter(Boolean);
-  body.innerHTML = `
-    <div style="display:flex;align-items:center;gap:12px;padding:16px 18px;border-bottom:1px solid var(--border-lo);">
-      <div style="width:60px;height:60px;border-radius:50%;overflow:hidden;flex-shrink:0;background:rgba(68,221,136,.1);border:2px solid var(--border-lo);display:flex;align-items:center;justify-content:center;font-size:24px;">
-        ${mp.photo ? `<img src="${esc(mp.photo)}" style="width:100%;height:100%;object-fit:cover;">` : `<span style="font-family:Inter,sans-serif;font-weight:700;color:var(--lcd-green);">${esc((mp.name||'?').charAt(0).toUpperCase())}</span>`}
-      </div>
-      <div style="flex:1;min-width:0;">
-        <div style="font-family:Inter,sans-serif;font-size:16px;font-weight:700;color:var(--lcd-green);">${esc(mp.name||'Artist')}</div>
-        ${mp.tagline ? `<div style="font-family:Inter,sans-serif;font-size:13px;color:#7a9a7a;font-style:italic;margin-top:2px;">"${esc(mp.tagline)}"</div>` : ''}
-      </div>
-    </div>
-    ${mp.bio ? `<div style="padding:10px 18px;border-bottom:1px solid var(--border-lo);font-family:Inter,sans-serif;font-size:13px;color:#7a9a7a;line-height:1.5;">${esc(mp.bio)}</div>` : ''}
-    ${socials.length ? `<div style="padding:10px 18px;border-bottom:1px solid var(--border-lo);display:flex;flex-wrap:wrap;gap:6px;">
-      ${socials.map(s => `<a href="${esc(s.href)}" target="_blank" rel="noopener" style="font-family:Inter,sans-serif;font-size:12px;color:var(--cat-orange);padding:5px 10px;border:1px solid var(--border-lo);border-radius:4px;text-decoration:none;">${s.icon} ${s.label}</a>`).join('')}
-    </div>` : ''}
-    ${gallery.length ? `<div style="padding:10px 18px;border-bottom:1px solid var(--border-lo);">
-      <div style="font-family:Inter,sans-serif;font-size:11px;color:var(--text-muted);letter-spacing:.5px;margin-bottom:8px;">📸 PROMO PHOTOS</div>
-      <div style="display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;">
-        ${gallery.map((url, gi) => `<img src="${esc(url)}" onclick="openGalleryLightbox(${JSON.stringify(gallery)},${gi})" style="width:80px;height:80px;object-fit:cover;border-radius:4px;flex-shrink:0;cursor:pointer;border:1px solid var(--border-lo);">`).join('')}
-      </div>
-    </div>` : ''}
-    <div style="padding:12px 18px;display:flex;gap:8px;flex-wrap:wrap;">
-      <button class="promo-btn" onclick="history.back();closeUserProfile();" style="padding:10px 14px;">← BACK</button>
-      <button class="promo-btn" onclick="closeUserProfile()" style="padding:10px 14px;">✕ CLOSE</button>
-    </div>`;
-}
-
 async function upSendRequest(username) {
   const btn = document.getElementById('up-connect-btn-' + username);
   if (btn) { btn.textContent = '⏳ Sending...'; btn.disabled = true; }
@@ -19697,36 +18371,15 @@ function openDropPerm(username, displayName, trackIdx) {
 
   selectPerm('stream');
 
-  // Load all entities the current user is admin of — show tag field if any exist
-  const entitySel = document.getElementById('drop-entity-tag');
-  const entitySection = document.getElementById('entity-tag-section');
-  if (entitySel && entitySection) {
-    entitySel.innerHTML = '<option value="">— No tag —</option>';
-    entitySection.style.display = ''; // always visible
-    api('GET', '/eligible-entities/' + encodeURIComponent(username), null)
-      .then(({ ok, data }) => {
-        console.log('[TAG] eligible-entities:', JSON.stringify(data));
-        const entities = data?.entities || [];
-        // If no entities returned but we have artists/labels, show a hint
-        if (!entities.length && data?.debug) {
-          console.warn('[TAG] checked', data.debug.checked, 'entity keys. uname:', data.debug.uname, 'target:', data.debug.targetUsername);
-          if (data.debug.checked === 0) {
-            // No entities in KV at all — add a hint option
-            const hint = document.createElement('option');
-            hint.value = '';
-            hint.textContent = '— Go to MANAGE tab to set up entities —';
-            hint.disabled = true;
-            entitySel.appendChild(hint);
-          }
-        }
-        entities.forEach(e => {
-          const opt = document.createElement('option');
-          opt.value = e.id;
-          opt.textContent = (e.type === 'label' ? '[LABEL] ' : '[ARTIST] ') + e.name;
-          entitySel.appendChild(opt);
-        });
-      }).catch(err => console.error('[TAG] eligible-entities error:', err));
-  }
+  // Offer the artist/label pages this person can approve promos for
+  const pageSel = document.getElementById('drop-page'), pageSec = document.getElementById('drop-page-section');
+  pageSel.innerHTML = `<option value="">@${esc(username)} directly</option>`;
+  pageSec.style.display = 'none';
+  api('GET', '/pages/of/' + encodeURIComponent(username), null).then(({ ok, data }) => {
+    if (!ok || !data.pages?.length || _dropPermUsername !== username) return;
+    pageSel.insertAdjacentHTML('beforeend', data.pages.map(p => `<option value="${esc(p.id)}">${esc(p.name)} (${p.type})</option>`).join(''));
+    pageSec.style.display = '';
+  }).catch(() => {});
 
   const overlay = document.getElementById('drop-perm-overlay');
   if (overlay) { overlay.style.display = ''; overlay.classList.add('open'); }
@@ -19755,11 +18408,13 @@ async function confirmDropTrack() {
   if (!t) return;
   const note = (document.getElementById('drop-perm-note')?.value || '').trim();
   const perm = _dropPermSelected;
+  const pageSel = document.getElementById('drop-page');
+  const page = pageSel?.value ? { id: pageSel.value, name: pageSel.selectedOptions[0].textContent } : null;
   closeDropPerm();
-  await dropTrackTo(username, trackIdx, perm, note);
+  await dropTrackTo(username, trackIdx, perm, note, page);
 }
 
-async function dropTrackTo(username, trackIdx, permission, note) {
+async function dropTrackTo(username, trackIdx, permission, note, page) {
   const t = playlist[trackIdx];
   if (!t) return;
   permission = permission || 'stream';
@@ -19768,7 +18423,6 @@ async function dropTrackTo(username, trackIdx, permission, note) {
   // Build payload — only share download links if permission allows
   const allowDownload = permission === 'download' || permission === 'free' || t.downloadable;
   try {
-    const entityTag = document.getElementById('drop-entity-tag')?.value || '';
     const { ok, data } = await api('POST', '/submit-track/' + username, {
       url:          t.url,
       title:        t.title,
@@ -19783,17 +18437,17 @@ async function dropTrackTo(username, trackIdx, permission, note) {
       downloadable: t.downloadable || false,
       wavLink:      allowDownload ? (t.wavLink || '') : '',
       mp3Link:      allowDownload ? (t.mp3Link || '') : '',
-      entityTag:    entityTag || null,
+      pageId:       page?.id || null,
     });
     if (!ok) {
       if (data?.duplicate) {
-        notify('i', '"' + t.title + '" was already sent to @' + username);
+        notify('i', '"' + t.title + '" was already sent to ' + (page?.name || '@' + username));
       } else {
         notify('😾', data?.error || 'Could not drop track');
       }
       return;
     }
-    notify('✓', '"' + t.title + '" sent to @' + username + '!');
+    notify('✓', page ? '"' + t.title + '" sent to ' + page.name + ' for approval' : '"' + t.title + '" sent to @' + username + '!');
   } catch(e) { notify('😾', 'Server unreachable'); }
 }
 
@@ -20117,9 +18771,8 @@ function renderUserNotifList() {
     const isCodeUsed      = n.type === 'new_user';
     const isChat          = n.type === 'chat';
     const isAnnounce      = n.type === 'announcement';
-    const isEntityDrop    = n.type === 'entity_drop_request';
-    const isEntityApprove = n.type === 'entity_approved';
-    const isEntityDenied  = n.type === 'entity_denied';
+    const pageTab         = { page_team: 'team', page_promo: 'promos', page_roster_invite: 'labels', page_roster: 'roster' }[n.type];
+    const isPageReply     = n.type === 'page_promo_approved' || n.type === 'page_promo_declined';
 
     let border = '';
     if (isRequest)       border = 'border-left:3px solid var(--cat-orange);';
@@ -20129,9 +18782,7 @@ function renderUserNotifList() {
     if (isCodeUsed)      border = 'border-left:3px solid #44ff88;';
     if (isChat)          border = 'border-left:3px solid #44aaff;';
     if (isAnnounce)      border = 'border-left:3px solid var(--cat-orange);background:rgba(255,136,0,.04);';
-    if (isEntityDrop)    border = 'border-left:3px solid #ff44aa;background:rgba(255,68,170,.04);';
-    if (isEntityApprove) border = 'border-left:3px solid #44ff88;';
-    if (isEntityDenied)  border = 'border-left:3px solid #ff4444;';
+    if (pageTab || isPageReply) border = 'border-left:3px solid var(--cat-orange);';
 
     let notifAction = '';
     if (isTrack)         notifAction = 'inbox';
@@ -20139,30 +18790,13 @@ function renderUserNotifList() {
     if (isGranted)       notifAction = 'connections';
     if (isChat)          notifAction = 'messages';
     if (isCodeUsed)      notifAction = 'admin';
-    if (isEntityApprove) notifAction = 'inbox';
-    if (isEntityDenied)  notifAction = '';
-    const isClickable = isTrack || isFeedback || isGranted || isChat || isCodeUsed || isEntityApprove;
+    if (isPageReply)     notifAction = 'sent';
+    if (pageTab && n.pageId) notifAction = 'page';
+    const isClickable = isTrack || isFeedback || isGranted || isChat || isCodeUsed || notifAction;
     const _nid = esc(n.id||'');
     const rowClick = notifAction
-      ? `onclick="markNotifRead('${_nid}');toggleNotifPanel();notifNavigate('${notifAction}');"`
+      ? `onclick="markNotifRead('${_nid}');toggleNotifPanel();notifNavigate('${notifAction}'${notifAction === 'page' ? `,'${jsq(n.pageId)}','${pageTab}'` : ''});"`
       : '';
-
-    // Store trackData safely in window cache — avoids JSON breaking inline onclick
-    if (isEntityDrop && n.trackData) {
-      window._entityDropCache = window._entityDropCache || {};
-      window._entityDropCache[n.id] = { trackData: n.trackData, entityId: n.entityId, from: n.from };
-    }
-    const entityDropActions = isEntityDrop && n.entityId ? `
-      <div style="display:flex;gap:6px;margin-top:8px;">
-        <button style="flex:1;padding:7px;font-family:Inter,sans-serif;font-size:12px;font-weight:700;background:rgba(68,221,136,.15);border:1px solid var(--lcd-green);color:var(--lcd-green);cursor:pointer;border-radius:3px;"
-          onclick="event.stopPropagation();approveEntityDropById('${jsq(n.id||'')}',this)">
-          ✓ ALLOW
-        </button>
-        <button style="flex:1;padding:7px;font-family:Inter,sans-serif;font-size:12px;font-weight:700;background:rgba(255,50,50,.1);border:1px solid #ff4444;color:#ff4444;cursor:pointer;border-radius:3px;"
-          onclick="event.stopPropagation();denyEntityDrop('${jsq(n.id||'')}',this)">
-          ✕ DENY
-        </button>
-      </div>` : '';
 
     // Action buttons for connection requests
     const actions = isRequest && n.fromUser ? `
@@ -20212,7 +18846,7 @@ function renderUserNotifList() {
         <div class="notif-item-title">${esc(typeTitle)}</div>
         <div class="notif-item-sub">${esc(n.message || n.body || n.title || '')}</div>
         ${codeExtra}
-        ${actions}${entityDropActions}
+        ${actions}
         ${tapHint}
       </div>
       <div class="notif-item-time">${timeAgo(n.at || Date.now())}</div>
@@ -20228,7 +18862,9 @@ function handleNotifItemClick(el) {
   notifNavigate(action);
 }
 
-function notifNavigate(action) {
+function notifNavigate(action, pageId, pageTab) {
+  if (action === 'page') { openPage(pageId, pageTab); return; }
+  if (action === 'sent') { setPlaylistMode('sent'); switchTab('player'); return; }
   if      (action === 'inbox')       { setPlaylistMode('inbox'); switchTab('player'); }
   else if (action === 'connections') { switchTab('connections'); }
   else if (action === 'admin')       { switchTab('admin'); }
@@ -20823,16 +19459,6 @@ let _storageTab = 'r2';
 const AUDIO_EXTS = ['.mp3','.wav','.flac','.ogg','.aac','.m4a','.aiff','.opus'];
 
 // ── Save / load settings ──
-function saveCloudStorage() {
-  const r2 = document.getElementById('s-r2-url')?.value.trim() || '';
-  const p = getCurrentProfile() || {};
-  if (!p.cloudStorage) p.cloudStorage = {};
-  p.cloudStorage.r2Url = r2;
-  saveArtistProfile();
-  try { localStorage.setItem('pc_cloud_storage', JSON.stringify({ r2Url: r2 })); } catch(e) {}
-  notify('☁️', 'Cloud storage settings saved!');
-}
-
 function saveCloudStorageSettings() {
   const r2Url = document.getElementById('s-r2-url')?.value.trim() || '';
   localStorage.setItem('pc_cloud_storage', JSON.stringify({ r2Url }));
@@ -23316,13 +21942,11 @@ function triggerPwaInstall(){if(_pwaPrompt){_pwaPrompt.prompt();_pwaPrompt.userC
         </div>
       </div>
 
-      <div id="entity-tag-section" style="margin-top:12px;">
-        <div class="drop-perm-section">TAG ARTIST / LABEL (OPTIONAL)</div>
-        <select class="finput" id="drop-entity-tag" style="font-size:13px;">
-          <option value="">— No tag —</option>
-        </select>
-        <div style="font-family:Inter,sans-serif;font-size:11px;color:var(--text-muted);margin-top:4px;line-height:1.5;">
-          Recipient can approve this track for fan-out to all members of the tagged artist or label.
+      <div id="drop-page-section" style="margin-top:12px;display:none">
+        <label class="drop-perm-section" for="drop-page">SEND TO</label>
+        <select class="finput" id="drop-page" style="font-size:16px;"></select>
+        <div style="font-family:Inter,sans-serif;font-size:12px;color:var(--text-muted);margin-top:4px;line-height:1.5;">
+          A label or artist page reviews the track first. Once approved, it goes to everyone on that page's team.
         </div>
       </div>
 

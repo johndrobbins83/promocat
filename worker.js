@@ -196,6 +196,9 @@ async function saveUser(env, userData) {
 async function deleteUserAndFiles(env, username) {
   const u = username.toLowerCase();
 
+  // 0. Hand over or remove their artist/label pages (needs the user record)
+  await releaseUserPages(env, u);
+
   // 1. Delete all R2 files — KV records are stored as "file:<username>/..."
   const filePrefix = 'file:' + u + '/';
   let cursor;
@@ -397,28 +400,9 @@ export default {
     }
 
     // ════════════════════════════════════════════════════════════════════════
-    // GET /profiles  — get current user's profiles
-    // PUT /profiles  — save current user's profiles
+    // /pages — artist & label pages (see handlePages)
     // ════════════════════════════════════════════════════════════════════════
-    if (path === '/profiles') {
-      const user = await getUser(request, env);
-      if (!user) return json({ error: 'Unauthorised' }, 401, CORS);
-
-      const userData = await loadUser(env, user.username);
-      if (!userData)  return json({ error: 'User not found' }, 404, CORS);
-
-      if (request.method === 'GET') {
-        return json({ ok: true, profiles: userData.profiles || [] }, 200, CORS);
-      }
-
-      if (request.method === 'PUT') {
-        const { profiles } = await request.json();
-        if (!Array.isArray(profiles)) return json({ error: 'profiles must be an array' }, 400, CORS);
-        userData.profiles = profiles;
-        await saveUser(env, userData);
-        return json({ ok: true }, 200, CORS);
-      }
-    }
+    if (path === '/pages' || path.startsWith('/pages/')) return handlePages(path, request, env, url, CORS);
 
     // ════════════════════════════════════════════════════════════════════════
     // GET /vapid-public-key — return public VAPID key for client subscription
@@ -472,9 +456,6 @@ export default {
     }
 
     // ════════════════════════════════════════════════════════════════════════
-    // GET /public-profiles — all profiles from all users (no auth needed)
-    // ════════════════════════════════════════════════════════════════════════
-    // ════════════════════════════════════════════════════════════════════════
     // GET /user-profile/:username  — fetch a user's public profile (auth required)
     // ════════════════════════════════════════════════════════════════════════
     if (path.startsWith('/user-profile/') && request.method === 'GET') {
@@ -483,30 +464,23 @@ export default {
       const targetUsername = path.replace('/user-profile/', '').toLowerCase();
       const userData = await loadUser(env, targetUsername);
       if (!userData) return json({ error: 'User not found' }, 404, CORS);
+      const pages = [];
+      for (const id of await ensureUserPages(env, targetUsername)) {
+        const p = await loadPage(env, id);
+        if (!p || pageRank(p, targetUsername) < PAGE_RANK.admin) continue;
+        const { team, roster, labels, ...kit } = p;
+        pages.push(kit);
+      }
       // Return safe public fields only
       return json({
         ok:         true,
         username:   userData.username,
-        profiles:   userData.profiles || [],
+        profiles:   pages.filter(p => p.type === 'artist'),
+        labels:     pages.filter(p => p.type === 'label'),
         role:       userData.role || 'user',
         joinedAt:   userData.createdAt || null,
         trackCount: Array.isArray(userData.playlist) ? userData.playlist.length : 0,
       }, 200, CORS);
-    }
-
-    if (path === '/public-profiles' && request.method === 'GET') {
-      const list = await env.PROMOCAT_KV.list({ prefix: 'user:' });
-      const allProfiles = [];
-      for (const key of list.keys) {
-        const raw = await env.PROMOCAT_KV.get(key.name);
-        if (raw) {
-          const userData = JSON.parse(raw);
-          (userData.profiles || []).forEach(p => {
-            allProfiles.push({ ...p, _owner: userData.username });
-          });
-        }
-      }
-      return json({ ok: true, profiles: allProfiles }, 200, CORS);
     }
 
     // ════════════════════════════════════════════════════════════════════════
@@ -871,375 +845,6 @@ export default {
     }
 
     // ════════════════════════════════════════════════════════════════════════
-    // GET /label-staff — get staff list for a label account
-    // POST /label-staff — add/remove staff member
-    // ════════════════════════════════════════════════════════════════════════
-    if (path === '/label-staff' && request.method === 'GET') {
-      const user = await getUser(request, env);
-      if (!user) return json({ error: 'Unauthorised' }, 401, CORS);
-      const userData = await loadUser(env, user.username);
-      if (!userData) return json({ error: 'User not found' }, 404, CORS);
-      if (userData.role !== 'label' && userData.role !== 'admin')
-        return json({ error: 'Label accounts only' }, 403, CORS);
-      return json({ ok: true, staff: userData.labelStaff || [] }, 200, CORS);
-    }
-
-    if (path === '/label-staff' && request.method === 'POST') {
-      const user = await getUser(request, env);
-      if (!user) return json({ error: 'Unauthorised' }, 401, CORS);
-      const userData = await loadUser(env, user.username);
-      if (!userData) return json({ error: 'User not found' }, 404, CORS);
-      if (userData.role !== 'label' && userData.role !== 'admin')
-        return json({ error: 'Label accounts only' }, 403, CORS);
-      const { staffUsername, action } = await request.json();
-      if (!staffUsername) return json({ error: 'staffUsername required' }, 400, CORS);
-      const sName = staffUsername.toLowerCase().replace(/^@/, '');
-      // Verify user exists
-      const staffData = await loadUser(env, sName);
-      if (!staffData) return json({ error: 'User not found: ' + sName }, 404, CORS);
-      if (!Array.isArray(userData.labelStaff)) userData.labelStaff = [];
-      if (action === 'remove') {
-        userData.labelStaff = userData.labelStaff.filter(u => u.toLowerCase() !== sName);
-      } else {
-        if (!userData.labelStaff.map(u => u.toLowerCase()).includes(sName)) {
-          userData.labelStaff.push(sName);
-        }
-      }
-      await saveUser(env, userData);
-      // Notify the staff member
-      if (action !== 'remove') {
-        try {
-          await addNotification(env, sName, {
-            type:    'label_staff',
-            from:    user.username,
-            title:   'Added to Label',
-            message: `@${user.username} added you to their label staff`,
-          });
-        } catch(e) {}
-      }
-      return json({ ok: true, staff: userData.labelStaff }, 200, CORS);
-    }
-
-    // ════════════════════════════════════════════════════════════════════════
-    // ARTIST / LABEL ENTITY SYSTEM
-    // ════════════════════════════════════════════════════════════════════════
-
-    // GET /my-entities — list all entities current user owns or is a member of
-    if (path === '/my-entities' && request.method === 'GET') {
-      const user = await getUser(request, env);
-      if (!user) return json({ error: 'Unauthorised' }, 401, CORS);
-      const uname = user.username.toLowerCase();
-      const list = await env.PROMOCAT_KV.list({ prefix: 'entity:' });
-      const entities = [];
-      for (const k of list.keys) {
-        try {
-          const raw = await env.PROMOCAT_KV.get(k.name);
-          if (!raw) continue;
-          const e = JSON.parse(raw);
-          const isAdmin  = (e.admins  || []).map(u => u.toLowerCase()).includes(uname)
-                        || (e.createdBy || '').toLowerCase() === uname;
-          const isMember = (e.members || []).map(u => u.toLowerCase()).includes(uname);
-          if (isAdmin || isMember) entities.push({ ...e, isAdmin, isMember });
-        } catch(err) {}
-      }
-      return json({ ok: true, entities }, 200, CORS);
-    }
-
-    // POST /entity — create a new artist or label entity
-    if (path === '/entity' && request.method === 'POST') {
-      const user = await getUser(request, env);
-      if (!user) return json({ error: 'Unauthorised' }, 401, CORS);
-      const uname = user.username.toLowerCase();
-      const { type, name } = await request.json(); // type: 'artist' | 'label'
-      if (!type || !name) return json({ error: 'type and name required' }, 400, CORS);
-      if (type !== 'artist' && type !== 'label') return json({ error: 'type must be artist or label' }, 400, CORS);
-
-      // Check tier limits
-      const userData = await loadUser(env, uname);
-      const role = userData?.role || 'user';
-      const list = await env.PROMOCAT_KV.list({ prefix: 'entity:' });
-      let artistCount = 0, labelCount = 0;
-      for (const k of list.keys) {
-        try {
-          const raw = await env.PROMOCAT_KV.get(k.name);
-          if (!raw) continue;
-          const e = JSON.parse(raw);
-          if ((e.admins || []).map(u => u.toLowerCase()).includes(uname)
-              || (e.createdBy || '').toLowerCase() === uname) {
-            if (e.type === 'artist') artistCount++;
-            if (e.type === 'label')  labelCount++;
-          }
-        } catch(err) {}
-      }
-      const artistLimit = role === 'pro' || role === 'admin' ? Infinity : role === 'plus' ? 2 : 1;
-      const labelLimit  = role === 'pro' || role === 'admin' ? 3 : role === 'plus' ? 1 : 0;
-      if (type === 'artist' && artistCount >= artistLimit)
-        return json({ error: `Your plan allows ${artistLimit === Infinity ? 'unlimited' : artistLimit} artist profile(s)` }, 403, CORS);
-      if (type === 'label' && labelLimit === 0)
-        return json({ error: 'Label profiles require Plus or Pro' }, 403, CORS);
-      if (type === 'label' && labelCount >= labelLimit)
-        return json({ error: `Your plan allows ${labelLimit} label(s)` }, 403, CORS);
-
-      // Check name uniqueness
-      const entityId = type + ':' + name.toLowerCase().replace(/[^a-z0-9_\-]/g, '');
-      const existing = await env.PROMOCAT_KV.get('entity:' + entityId);
-      if (existing) return json({ error: 'That name is already taken' }, 409, CORS);
-
-      const entity = {
-        id:        entityId,
-        type,
-        name:      name.trim(),
-        admins:    [uname],
-        members:   [uname],
-        bio:       '',
-        photo:     '',
-        createdBy: uname,
-        createdAt: Date.now(),
-      };
-      await env.PROMOCAT_KV.put('entity:' + entityId, JSON.stringify(entity));
-      return json({ ok: true, entity }, 200, CORS);
-    }
-
-    // GET /entity/:id — fetch entity profile
-    if (path.startsWith('/entity/') && request.method === 'GET' && !path.includes('/member')) {
-      const entityId = path.replace('/entity/', '');
-      const raw = await env.PROMOCAT_KV.get('entity:' + entityId);
-      if (!raw) return json({ error: 'Entity not found' }, 404, CORS);
-      return json({ ok: true, entity: JSON.parse(raw) }, 200, CORS);
-    }
-
-    // PUT /entity/:id/profile — update entity profile fields (admin/manager only)
-    if (path.startsWith('/entity/') && path.endsWith('/profile') && request.method === 'PUT') {
-      const user = await getUser(request, env);
-      if (!user) return json({ error: 'Unauthorised' }, 401, CORS);
-      const entityId = path.replace('/entity/', '').replace('/profile', '');
-      const raw = await env.PROMOCAT_KV.get('entity:' + entityId);
-      if (!raw) return json({ error: 'Entity not found' }, 404, CORS);
-      const entity = JSON.parse(raw);
-      const uname  = user.username.toLowerCase();
-      const roles   = entity.memberRoles || {};
-      const isAdmin = (entity.admins || []).map(u=>u.toLowerCase()).includes(uname)
-                   || uname === (entity.createdBy||'').toLowerCase();
-      const role    = isAdmin ? 'admin' : (roles[uname] || null);
-      if (!role || role === 'staff') return json({ error: 'Admin or manager only' }, 403, CORS);
-      const updates = await request.json();
-      const allowed = ['photo','banner','tagline','location','bio','founded','links','contact'];
-      for (const key of allowed) {
-        if (updates[key] !== undefined) entity[key] = updates[key];
-      }
-      await env.PROMOCAT_KV.put('entity:' + entityId, JSON.stringify(entity));
-      return json({ ok: true, entity }, 200, CORS);
-    }
-
-    // POST /entity/:id/member — add or remove a member (admin only)
-    if (path.startsWith('/entity/') && path.endsWith('/member') && request.method === 'POST') {
-      const user = await getUser(request, env);
-      if (!user) return json({ error: 'Unauthorised' }, 401, CORS);
-      const entityId = path.replace('/entity/', '').replace('/member', '');
-      const raw = await env.PROMOCAT_KV.get('entity:' + entityId);
-      if (!raw) return json({ error: 'Entity not found' }, 404, CORS);
-      const entity = JSON.parse(raw);
-      const uname  = user.username.toLowerCase();
-      if (!(entity.admins || []).map(u => u.toLowerCase()).includes(uname))
-        return json({ error: 'Admin only' }, 403, CORS);
-      const body = await request.json();
-      const { memberUsername, action, role: memberRole } = body;
-      const mname = memberUsername?.toLowerCase()?.replace(/^@/, '');
-      if (!mname) return json({ error: 'memberUsername required' }, 400, CORS);
-      const memberData = await loadUser(env, mname);
-      if (!memberData) return json({ error: 'User not found: ' + mname }, 404, CORS);
-      if (!entity.memberRoles) entity.memberRoles = {};
-
-      if (action === 'remove') {
-        entity.members = (entity.members || []).filter(u => u.toLowerCase() !== mname);
-        entity.admins  = (entity.admins  || []).filter(u => u.toLowerCase() !== mname);
-        delete entity.memberRoles[mname];
-      } else {
-        if (!entity.members) entity.members = [];
-        if (!entity.members.map(u => u.toLowerCase()).includes(mname)) entity.members.push(mname);
-        // Store role (admin, manager, staff)
-        const assignedRole = memberRole || 'staff';
-        entity.memberRoles[mname] = assignedRole;
-        if (assignedRole === 'admin' && !entity.admins.map(u => u.toLowerCase()).includes(mname)) {
-          entity.admins.push(mname);
-        }
-        // Notify the new member
-        await addNotification(env, mname, {
-          type:    'entity_member',
-          from:    user.username,
-          title:   `Added to ${entity.type}: ${entity.name}`,
-          message: `@${user.username} added you as ${assignedRole} to ${entity.type} "${entity.name}"`,
-        });
-      }
-      await env.PROMOCAT_KV.put('entity:' + entityId, JSON.stringify(entity));
-      return json({ ok: true, entity }, 200, CORS);
-    }
-
-    // GET /eligible-entities/:targetUsername
-    // Returns entities/artist-profiles belonging to the TARGET that the sender can tag
-    // i.e. "I want to submit this track to johnadmin AS [artist/label]"
-    if (path.startsWith('/eligible-entities/') && request.method === 'GET') {
-      const user = await getUser(request, env);
-      if (!user) return json({ error: 'Unauthorised' }, 401, CORS);
-      const targetUsername = path.replace('/eligible-entities/', '').toLowerCase();
-      const uname = user.username.toLowerCase();
-
-      const eligible = [];
-      const seenIds = new Set();
-
-      // 1. Scan entity: KV — return entities where TARGET is admin/creator
-      //    (sender is tagging the target's label or artist entity)
-      const list = await env.PROMOCAT_KV.list({ prefix: 'entity:' });
-      for (const k of list.keys) {
-        try {
-          const raw = await env.PROMOCAT_KV.get(k.name);
-          if (!raw) continue;
-          const e = JSON.parse(raw);
-          const admins    = (e.admins  || []).map(u => u.toLowerCase());
-          const members   = (e.members || []).map(u => u.toLowerCase());
-          const createdBy = (e.createdBy || '').toLowerCase();
-          // Entity belongs to the target
-          const targetOwns = createdBy === targetUsername || admins.includes(targetUsername);
-          // Sender is either a member (direct) or just connected (open submission)
-          const senderCanSubmit = members.includes(uname) || uname === targetUsername;
-          if (targetOwns) {
-            eligible.push({ id: e.id, type: e.type, name: e.name });
-            seenIds.add(e.id);
-          }
-        } catch(err) {}
-      }
-
-      // 2. Legacy artist profiles stored on the TARGET's user object
-      const targetData = await loadUser(env, targetUsername);
-      for (const p of (targetData?.profiles || [])) {
-        if (!p.name) continue;
-        const derivedId = 'artist:' + p.name.toLowerCase().replace(/[^a-z0-9_\-]/g, '');
-        if (!seenIds.has(derivedId)) {
-          eligible.push({ id: derivedId, type: 'artist', name: p.name });
-          seenIds.add(derivedId);
-        }
-      }
-
-      return json({ ok: true, entities: eligible }, 200, CORS);
-    }
-
-    // POST /entity-fanout — approve and fan out a track to all entity members
-    // Called by the entity admin/member after approving an entity drop request
-    if (path === '/entity-fanout' && request.method === 'POST') {
-      const user = await getUser(request, env);
-      if (!user) return json({ error: 'Unauthorised' }, 401, CORS);
-      const { entityId, trackData: trackDataStr, senderUsername } = await request.json();
-      if (!entityId || !trackDataStr) return json({ error: 'entityId and trackData required' }, 400, CORS);
-      const entityRaw = await env.PROMOCAT_KV.get('entity:' + entityId);
-      if (!entityRaw) return json({ error: 'Entity not found' }, 404, CORS);
-      const entity = JSON.parse(entityRaw);
-      const uname  = user.username.toLowerCase();
-      // Must be admin or member to approve
-      const admins  = (entity.admins  || []).map(u => u.toLowerCase());
-      const members = (entity.members || []).map(u => u.toLowerCase());
-      if (!admins.includes(uname) && !members.includes(uname))
-        return json({ error: 'Not a member of this entity' }, 403, CORS);
-
-      let track;
-      try {
-        // trackDataStr may be double-stringified — handle both cases
-        const parsed = JSON.parse(trackDataStr);
-        track = typeof parsed === 'string' ? JSON.parse(parsed) : parsed;
-      } catch(e) {
-        return json({ error: 'Invalid trackData: ' + e.message, received: typeof trackDataStr, len: (trackDataStr||'').length }, 400, CORS);
-      }
-
-      // Fan out to all members except the approver (they already have it)
-      let sent = 0;
-      for (const memberUsername of members) {
-        if (memberUsername === uname) continue; // skip approver
-        try {
-          const memberData = await loadUser(env, memberUsername);
-          if (!memberData) continue;
-          if (!Array.isArray(memberData.inbox)) memberData.inbox = [];
-          const fanTrack = {
-            ...track,
-            id:             randomId(),
-            entityId,
-            entityName:     entity.name,
-            entityType:     entity.type,
-            senderDisplay:  entity.name + ' Staff Promo',
-            senderUsername: senderUsername || track.senderUsername,
-            receivedAt:     Date.now(),
-            rating:         null,
-            feedback:       '',
-          };
-          memberData.inbox.push(fanTrack);
-          await saveUser(env, memberData);
-          await addNotification(env, memberUsername, {
-            type:    'track_drop',
-            from:    senderUsername || track.senderUsername,
-            title:   `New Track via ${entity.name}`,
-            message: `"${track.title}" was shared to ${entity.type} "${entity.name}"`,
-          });
-          sent++;
-        } catch(e) {}
-      }
-      // Notify original sender that it was approved and sent out
-      try {
-        await addNotification(env, senderUsername || track.senderUsername, {
-          type:    'entity_approved',
-          from:    user.username,
-          title:   `Track Approved — ${entity.name}`,
-          message: `"${track.title}" was approved and sent to ${sent} member(s) of "${entity.name}"`,
-        });
-      } catch(e) {}
-      return json({ ok: true, sent }, 200, CORS);
-    }
-
-    // POST /entity-deny — sender gets notified their drop was denied
-    if (path === '/entity-deny' && request.method === 'POST') {
-      const user = await getUser(request, env);
-      if (!user) return json({ error: 'Unauthorised' }, 401, CORS);
-      const { senderUsername, trackTitle, entityName } = await request.json();
-      if (senderUsername) {
-        await addNotification(env, senderUsername.toLowerCase(), {
-          type:    'entity_denied',
-          from:    user.username,
-          title:   'Drop Request Declined',
-          message: '"' + (trackTitle||'Track') + '" was not accepted for "' + (entityName||'the entity') + '"',
-        });
-      }
-      return json({ ok: true }, 200, CORS);
-    }
-
-    // POST /entity-remove-track — remove a track from all non-admin members' inboxes
-    if (path === '/entity-remove-track' && request.method === 'POST') {
-      const user = await getUser(request, env);
-      if (!user) return json({ error: 'Unauthorised' }, 401, CORS);
-      const { entityId, trackId } = await request.json();
-      if (!entityId || !trackId) return json({ error: 'entityId and trackId required' }, 400, CORS);
-      const entityRaw = await env.PROMOCAT_KV.get('entity:' + entityId);
-      if (!entityRaw) return json({ error: 'Entity not found' }, 404, CORS);
-      const entity = JSON.parse(entityRaw);
-      const uname  = user.username.toLowerCase();
-      if (!(entity.admins || []).map(u => u.toLowerCase()).includes(uname))
-        return json({ error: 'Admin only' }, 403, CORS);
-      const admins  = new Set((entity.admins  || []).map(u => u.toLowerCase()));
-      const members = (entity.members || []).map(u => u.toLowerCase());
-      let removed = 0;
-      for (const memberUsername of members) {
-        if (admins.has(memberUsername)) continue; // preserve in admin inboxes
-        try {
-          const memberData = await loadUser(env, memberUsername);
-          if (!memberData || !Array.isArray(memberData.inbox)) continue;
-          const before = memberData.inbox.length;
-          memberData.inbox = memberData.inbox.filter(t => t.id !== trackId && !(t.entityId === entityId && t.senderUsername === (entity.originalSender || '')));
-          if (memberData.inbox.length < before) {
-            await saveUser(env, memberData);
-            removed++;
-          }
-        } catch(e) {}
-      }
-      return json({ ok: true, removed }, 200, CORS);
-    }
-
-    // ════════════════════════════════════════════════════════════════════════
     // GET /search-users?q= — search users by username (for entity member search)
     // ════════════════════════════════════════════════════════════════════════
     if (path === '/search-users' && request.method === 'GET') {
@@ -1316,83 +921,6 @@ export default {
       // Store as global skin in a special KV key — clients pick it up on next sync
       await env.PROMOCAT_KV.put('global:skin', JSON.stringify({ ...skin, adminSkin: true, updatedAt: Date.now() }));
       return json({ ok: true }, 200, CORS);
-    }
-
-    // ════════════════════════════════════════════════════════════════════════
-    // POST /admin/migrate-profiles-to-entities
-    // One-time migration: convert all users' legacy artist profiles into
-    // proper entity: KV entries so they work with the full entity system.
-    // Safe to run multiple times — skips profiles that already have an entity.
-    // ════════════════════════════════════════════════════════════════════════
-    if (path === '/admin/migrate-profiles-to-entities' && request.method === 'POST') {
-      const admin = await getUser(request, env);
-      if (!await isAdminUser(admin, env)) return json({ error: 'Forbidden' }, 403, CORS);
-
-      const userList = await env.PROMOCAT_KV.list({ prefix: 'user:' });
-      let created = 0, skipped = 0, errors = 0;
-      const log = [];
-
-      for (const k of userList.keys) {
-        try {
-          const raw = await env.PROMOCAT_KV.get(k.name);
-          if (!raw) continue;
-          const userData = JSON.parse(raw);
-          const uname = userData.username?.toLowerCase();
-          if (!uname) continue;
-
-          for (const profile of (userData.profiles || [])) {
-            if (!profile.name) continue;
-            const entityId = 'artist:' + profile.name.toLowerCase().replace(/[^a-z0-9_\-]/g, '');
-            const kvKey    = 'entity:' + entityId;
-
-            // Skip if already exists
-            const existing = await env.PROMOCAT_KV.get(kvKey);
-            if (existing) {
-              skipped++;
-              continue;
-            }
-
-            const entity = {
-              id:        entityId,
-              type:      'artist',
-              name:      profile.name.trim(),
-              admins:    [uname],
-              members:   [uname],
-              bio:       profile.bio       || '',
-              photo:     profile.photo     || '',
-              tagline:   profile.tagline   || '',
-              location:  profile.location  || '',
-              createdBy: uname,
-              createdAt: Date.now(),
-              migratedFrom: 'profile',
-            };
-
-            await env.PROMOCAT_KV.put(kvKey, JSON.stringify(entity));
-            created++;
-            log.push({ user: uname, entity: entityId, name: profile.name });
-          }
-        } catch(e) {
-          errors++;
-        }
-      }
-
-      return json({ ok: true, created, skipped, errors, log }, 200, CORS);
-    }
-
-    // ════════════════════════════════════════════════════════════════════════
-    // GET /admin/entities — list all entity KV keys (admin only, for debugging)
-    if (path === '/admin/entities' && request.method === 'GET') {
-      const user = await getUser(request, env);
-      if (!user || user.role !== 'admin') return json({ error: 'Admin only' }, 403, CORS);
-      const list = await env.PROMOCAT_KV.list({ prefix: 'entity:' });
-      const entities = [];
-      for (const k of list.keys) {
-        try {
-          const raw = await env.PROMOCAT_KV.get(k.name);
-          if (raw) entities.push(JSON.parse(raw));
-        } catch(e) {}
-      }
-      return json({ ok: true, count: entities.length, entities }, 200, CORS);
     }
 
     // POST /remove-from-inboxes — when a track is deleted, remove from all connected users' inboxes
@@ -2344,36 +1872,19 @@ audio.addEventListener('ended',()=>nextTrack());
         return json({ error: 'Connection request still pending — both users must accept first', debug: { status: conn.status } }, 403, CORS);
 
       const body = await request.json();
-      const { url, title, artist, album, year, bpm, genre, artUrl, note, permission, wavLink, mp3Link, downloadable, entityTag } = body;
+      const { url, title, artist, album, year, bpm, genre, artUrl, note, permission, wavLink, mp3Link, downloadable, pageId } = body;
       if (!url || !title) return json({ error: 'url and title required' }, 400, CORS);
 
-      // If entityTag is provided, validate it and check target is a member
-      let taggedEntity = null;
-      if (entityTag) {
-        try {
-          const entityRaw = await env.PROMOCAT_KV.get('entity:' + entityTag);
-          if (entityRaw) {
-            const ent = JSON.parse(entityRaw);
-            const members = (ent.members || []).map(u => u.toLowerCase());
-            if (members.includes(targetUsername)) taggedEntity = ent;
-          }
-        } catch(e) {}
+      // Sent to one of the target's pages: goes to that page's shared inbox for approval
+      let page = null;
+      if (pageId) {
+        page = await loadPage(env, pageId);
+        if (!page || pageRank(page, targetUsername) < PAGE_RANK.manager)
+          return json({ error: '@' + targetUsername + ' no longer manages that page' }, 404, CORS);
       }
 
-      // Load target user — check if they're a label (fan-out to staff)
       const targetData = await loadUser(env, targetUsername);
       if (!targetData) return json({ error: 'User not found' }, 404, CORS);
-
-      // Build list of recipients: always includes target, plus staff if label
-      const recipients = [{ username: targetUsername, data: targetData }];
-      if (targetData.role === 'label' && Array.isArray(targetData.labelStaff) && targetData.labelStaff.length) {
-        for (const staffUsername of targetData.labelStaff) {
-          try {
-            const staffData = await loadUser(env, staffUsername.toLowerCase());
-            if (staffData) recipients.push({ username: staffUsername.toLowerCase(), data: staffData });
-          } catch(e) {}
-        }
-      }
 
       if (!Array.isArray(targetData.inbox)) targetData.inbox = [];
       const track = {
@@ -2406,7 +1917,7 @@ audio.addEventListener('ended',()=>nextTrack());
       const normalise = s => (s || '').toLowerCase().replace(/[^a-z0-9]/g, '');
       const normTitle  = normalise(title);
       const normArtist = normalise(artist || user.username);
-      const duplicate = targetData.inbox.find(t => {
+      const duplicate = !page && targetData.inbox.find(t => {
         if (t.senderUsername?.toLowerCase() !== user.username.toLowerCase()) return false;
         // Exact URL match
         if (t.url && t.url === url) return true;
@@ -2423,24 +1934,20 @@ audio.addEventListener('ended',()=>nextTrack());
         }, 409, CORS);
       }
 
-      // Deliver to target inbox
-      targetData.inbox.push(track);
-      await saveUser(env, targetData);
-
-      // Notify target
-      try {
+      if (page) {
+        if (!await submitToPage(env, page, track))
+          return json({ ok: false, duplicate: true, error: `You already sent "${title}" to ${page.name}` }, 409, CORS);
+      } else {
+        targetData.inbox.push(track);
+        await saveUser(env, targetData);
         await addNotification(env, targetUsername, {
-          type:    taggedEntity ? 'entity_drop_request' : 'track_drop',
+          type:    'track_drop',
           from:    user.username,
-          title:   taggedEntity ? `Entity Drop Request — ${taggedEntity.name}` : 'New Track in Inbox',
-          message: taggedEntity
-            ? `@${user.username} wants to submit "${title}" to ${taggedEntity.type} "${taggedEntity.name}" — tap to Allow or Deny`
-            : `${user.displayName || user.username} dropped "${title}"`,
-          entityId:  taggedEntity?.id || null,
-          trackId:   track.id,
-          trackData: taggedEntity ? JSON.stringify(track) : null,
+          title:   'New Track in Inbox',
+          message: '@' + user.username + ' dropped "' + title + '" into your inbox!',
+          trackId: track.id,
         });
-      } catch(e) {}
+      }
 
       // Log to sender's sent history
       const senderData = await loadUser(env, user.username);
@@ -2449,7 +1956,8 @@ audio.addEventListener('ended',()=>nextTrack());
         senderData.sentTracks.unshift({
           id:         track.id,
           to:         targetUsername,
-          toDisplay:  (targetData.profiles?.[0]?.name) || targetUsername,
+          toDisplay:  page ? page.name : (targetData.profiles?.[0]?.name) || targetUsername,
+          ...(page ? { pageId: page.id, status: 'pending' } : {}),
           title,
           artist:     artist || user.username,
           permission: permission || 'stream',
@@ -2460,14 +1968,6 @@ audio.addEventListener('ended',()=>nextTrack());
         senderData.sentTracks = senderData.sentTracks.slice(0, 200); // cap at 200
         await saveUser(env, senderData);
       }
-
-      // Notify the target
-      await addNotification(env, targetUsername, {
-        type:    'track_drop',
-        from:    user.username,
-        message: '@' + user.username + ' dropped "' + title + '" into your inbox!',
-        trackId: track.id,
-      });
 
       return json({ ok: true, trackId: track.id }, 200, CORS);
     }
@@ -3046,6 +2546,473 @@ async function getConnectionsForUser(env, username, direction) {
   }
 
   return results;
+}
+
+// ════════════════════════════════════════════════════════════════════════════
+// ARTIST & LABEL PAGES
+//
+// One record per page, KV key 'entity:<id>' (id = 'artist:<slug>' | 'label:<slug>').
+//   { v:2, id, type, name, createdBy, team:{ username: role }, ...press kit,
+//     roster:[{id,status}]  (labels)   labels:[{id,status}]  (artists) }
+// 'userpages:<username>' = ids of the pages that user is on the team of.
+// 'pageinbox:<id>'       = promos submitted to the page, with their decision.
+//
+// Roles: owner > admin (team + roster) > manager (press kit + promos) > staff.
+//
+// ensureUserPages() folds the older systems into this the first time each user
+// is seen: v1 entities, press kits stored on the user record, and labelStaff
+// lists. Whatever it replaces is first copied to a 'backup:' key.
+// ════════════════════════════════════════════════════════════════════════════
+const PAGE_RANK   = { staff: 1, manager: 2, admin: 3, owner: 4 };
+const PAGE_TEXT   = { tagline: 200, location: 120, genre: 120, bio: 8000, founded: 20, pressQuote: 500, pressSource: 120 };
+const PAGE_KIT    = [...Object.keys(PAGE_TEXT), 'photo', 'heroImage', 'gallery', 'profilePhotoIdx', 'links', 'contacts'];
+const PAGE_LINKS  = { web: '🌐 WEBSITE', soundcloud: '☁️ SOUNDCLOUD', instagram: '📸 INSTAGRAM', facebook: '👥 FACEBOOK',
+                      tiktok: '🎵 TIK TOK', youtube: '▶️ YOUTUBE', spotify: '🎧 SPOTIFY', beatport: '📊 BEATPORT' };
+const PAGE_INBOX_MAX = 300;
+
+const pageRank = (page, username) => PAGE_RANK[page.team[String(username).toLowerCase()]] || 0;
+const pageSlug = name => String(name).toLowerCase().replace(/[^a-z0-9_\-]/g, '');
+
+function upgradePage(p) {
+  if (p.v === 2) return p;
+  const { admins = [], members = [], memberRoles = {}, banner, contact, ...rest } = p;
+  const team = {};
+  for (const m of members) team[m.toLowerCase()] = PAGE_RANK[memberRoles[m.toLowerCase()]] ? memberRoles[m.toLowerCase()] : 'staff';
+  for (const a of admins)  team[a.toLowerCase()] = 'admin';
+  const owner = (p.createdBy || admins[0] || members[0] || '').toLowerCase();
+  if (owner) team[owner] = 'owner';
+  const page = { ...rest, v: 2, team, createdBy: owner };
+  if (banner && !page.heroImage) page.heroImage = banner;
+  if (contact && (contact.name || contact.email || contact.phone) && !page.contacts) page.contacts = { booking: contact };
+  if (page.links && !Array.isArray(page.links))
+    page.links = Object.entries(page.links).filter(([k, u]) => u && PAGE_LINKS[k]).map(([k, u]) => ({ label: PAGE_LINKS[k], url: u }));
+  return page;
+}
+
+async function kvJson(env, key, fallback) {
+  const raw = await env.PROMOCAT_KV.get(key);
+  if (!raw) return fallback;
+  try { return JSON.parse(raw); } catch(e) { return fallback; }
+}
+async function loadPage(env, id) {
+  const p = await kvJson(env, 'entity:' + id, null);
+  return p ? upgradePage(p) : null;
+}
+const putPage = (env, page) => env.PROMOCAT_KV.put('entity:' + page.id, JSON.stringify(page));
+
+async function allPages(env) {
+  const pages = [];
+  let cursor;
+  do {
+    const l = await env.PROMOCAT_KV.list({ prefix: 'entity:', cursor });
+    for (const k of l.keys) {
+      const p = await kvJson(env, k.name, null);
+      if (p && p.id) pages.push(p);
+    }
+    cursor = l.list_complete === false ? l.cursor : undefined;
+  } while (cursor);
+  return pages;
+}
+
+async function freePageId(env, type, name) {
+  const base = type + ':' + (pageSlug(name) || randomId());
+  let id = base;
+  for (let n = 2; await env.PROMOCAT_KV.get('entity:' + id); n++) id = base + '-' + n;
+  return id;
+}
+
+async function setUserPage(env, username, id, on) {
+  const ids = (await ensureUserPages(env, username)).filter(x => x !== id);
+  if (on) ids.push(id);
+  await env.PROMOCAT_KV.put('userpages:' + username.toLowerCase(), JSON.stringify(ids));
+}
+
+async function ensureUserPages(env, username) {
+  const u   = username.toLowerCase();
+  const had = await kvJson(env, 'userpages:' + u, null);
+  if (had) return had;
+  const userData = await loadUser(env, u);
+  if (!userData) return [];
+
+  // 1. v1 entities this user belongs to
+  const mine = new Map();
+  for (const raw of await allPages(env)) {
+    const page = upgradePage(raw);
+    if (!page.team[u]) continue;
+    if (raw.v !== 2) {
+      await env.PROMOCAT_KV.put('backup:entity:' + page.id, JSON.stringify(raw));
+      await putPage(env, page);
+    }
+    mine.set(page.id, page);
+  }
+
+  // 2. Press kits kept on the user record → artist pages
+  const profiles = (userData.profiles || []).filter(p => p && p.name && !p.pageId);
+  if (profiles.length) {
+    await env.PROMOCAT_KV.put('backup:profiles:' + u, JSON.stringify(userData.profiles));
+    const used = new Set();
+    for (const p of profiles) {
+      const slug = pageSlug(p.name);
+      let page = [...mine.values()].find(x => x.type === 'artist' && x.createdBy === u && slug && pageSlug(x.name) === slug && !used.has(x.id));
+      if (!page) page = { v: 2, id: await freePageId(env, 'artist', p.name), type: 'artist', name: String(p.name).trim(),
+                          team: { [u]: 'owner' }, createdBy: u, createdAt: Date.now() };
+      used.add(page.id);
+      // The press kit was always the fuller copy; the entity only fills its gaps.
+      for (const k of PAGE_KIT) {
+        const v = p[k];
+        if (v !== undefined && v !== null && v !== '' && !(Array.isArray(v) && !v.length)) page[k] = v;
+      }
+      await putPage(env, page);
+      mine.set(page.id, page);
+    }
+  }
+
+  // 3. labelStaff list → team of a label page
+  const staff = Array.isArray(userData.labelStaff) ? userData.labelStaff : [];
+  if (staff.length) {
+    const name = userData.displayName || userData.username;
+    const page = [...mine.values()].find(x => x.type === 'label' && x.createdBy === u)
+      || { v: 2, id: await freePageId(env, 'label', name), type: 'label', name,
+           team: { [u]: 'owner' }, createdBy: u, createdAt: Date.now() };
+    const added = [];
+    for (const s of staff) {
+      const sn = String(s).toLowerCase();
+      if (page.team[sn] || !await loadUser(env, sn)) continue;
+      page.team[sn] = 'staff';
+      added.push(sn);
+    }
+    await putPage(env, page);
+    mine.set(page.id, page);
+    // Staff already migrated need the new page added; the rest find it themselves.
+    for (const sn of added) {
+      const ids = await kvJson(env, 'userpages:' + sn, null);
+      if (ids && !ids.includes(page.id)) await env.PROMOCAT_KV.put('userpages:' + sn, JSON.stringify([...ids, page.id]));
+    }
+  }
+
+  // 4. Unanswered approval requests that only lived in a notification
+  for (const n of await getNotifications(env, u)) {
+    if (n.type !== 'entity_drop_request' || n.read || !n.trackData || !mine.has(n.entityId)) continue;
+    try {
+      let track = JSON.parse(n.trackData);
+      if (typeof track === 'string') track = JSON.parse(track);
+      const box = await kvJson(env, 'pageinbox:' + n.entityId, []);
+      if (!box.some(s => s.id === track.id)) {
+        box.unshift({ id: track.id, track, from: track.senderUsername, at: track.receivedAt, status: 'pending' });
+        await env.PROMOCAT_KV.put('pageinbox:' + n.entityId, JSON.stringify(box));
+      }
+    } catch(e) { /* unreadable request — the track itself is still in their inbox */ }
+  }
+
+  const ids = [...mine.keys()];
+  if (profiles.length || staff.length) await syncProfileSummary(env, u, [...mine.values()]);
+  await env.PROMOCAT_KV.put('userpages:' + u, JSON.stringify(ids)); // last: marks the migration done
+  return ids;
+}
+
+// Search results, connections and chat show a user's first artist name/photo from
+// userData.profiles. Keep that as a small summary of the artist pages they own.
+async function syncProfileSummary(env, username, pages) {
+  const u = username.toLowerCase();
+  if (!pages) {
+    pages = [];
+    for (const id of await ensureUserPages(env, u)) { const p = await loadPage(env, id); if (p) pages.push(p); }
+  }
+  const userData = await loadUser(env, u);
+  if (!userData) return;
+  userData.profiles = pages.filter(p => p.type === 'artist' && p.createdBy === u)
+    .map(p => ({ pageId: p.id, name: p.name, tagline: p.tagline || '', photo: p.photo || '' }));
+  delete userData.labelStaff;
+  await saveUser(env, userData);
+}
+
+function cleanKit(body) {
+  const out = {};
+  const str = (v, n) => String(v ?? '').trim().slice(0, n);
+  const img = v => { const s = str(v, 6e6); return /^(https?:\/\/|data:image\/(jpeg|jpg|png|webp|gif);base64,)/i.test(s) ? s : ''; };
+  for (const [k, n] of Object.entries(PAGE_TEXT)) if (body[k] !== undefined) out[k] = str(body[k], n);
+  for (const k of ['photo', 'heroImage']) if (body[k] !== undefined) out[k] = img(body[k]);
+  if (Array.isArray(body.gallery)) out.gallery = body.gallery.map(img).filter(Boolean).slice(0, 10);
+  if (body.profilePhotoIdx !== undefined) out.profilePhotoIdx = Number.isInteger(body.profilePhotoIdx) ? body.profilePhotoIdx : -1;
+  if (Array.isArray(body.links)) out.links = body.links.slice(0, 20)
+    .map(l => ({ label: str(l?.label, 40), url: str(l?.url, 500) })).filter(l => l.label && /^https?:\/\//i.test(l.url));
+  if (body.contacts && typeof body.contacts === 'object') {
+    out.contacts = {};
+    for (const k of ['booking', 'mgmt', 'pub']) {
+      const c = body.contacts[k] || {};
+      out.contacts[k] = { name: str(c.name, 120), email: str(c.email, 200), phone: str(c.phone, 60) };
+    }
+  }
+  return out;
+}
+
+function pageLimits(role) {
+  if (role === 'admin') return { artist: Infinity, label: Infinity };
+  if (role === 'pro')   return { artist: Infinity, label: 3 };
+  if (role === 'label') return { artist: Infinity, label: 3 };
+  if (role === 'plus')  return { artist: 2, label: 1 };
+  return { artist: 1, label: 0 };
+}
+
+const pageCard = p => ({ id: p.id, type: p.type, name: p.name, tagline: p.tagline || '', photo: p.photo || '' });
+
+async function areConnected(env, a, b) {
+  return (await kvJson(env, connectionKey(a, b), null))?.status === 'accepted';
+}
+
+async function notifyPage(env, page, minRank, notif) {
+  for (const [name, role] of Object.entries(page.team)) {
+    if (PAGE_RANK[role] < minRank) continue;
+    try { await addNotification(env, name, { pageId: page.id, ...notif }); } catch(e) {}
+  }
+}
+
+async function removePage(env, page) {
+  for (const name of Object.keys(page.team)) {
+    const ids = await kvJson(env, 'userpages:' + name, null);
+    if (ids) await env.PROMOCAT_KV.put('userpages:' + name, JSON.stringify(ids.filter(x => x !== page.id)));
+  }
+  for (const l of [...(page.roster || []), ...(page.labels || [])]) {
+    const other = await loadPage(env, l.id);
+    if (!other) continue;
+    for (const k of ['roster', 'labels']) if (other[k]) other[k] = other[k].filter(x => x.id !== page.id);
+    await putPage(env, other);
+  }
+  for (const k of ['entity:', 'pageinbox:', 'backup:entity:']) await env.PROMOCAT_KV.delete(k + page.id);
+}
+
+// Account deletion: hand owned pages to another admin, or delete them.
+async function releaseUserPages(env, username) {
+  const u = username.toLowerCase();
+  for (const id of await ensureUserPages(env, u)) {
+    const page = await loadPage(env, id);
+    if (!page) continue;
+    const wasOwner = page.team[u] === 'owner';
+    const heir = Object.keys(page.team).find(n => page.team[n] === 'admin');
+    if (wasOwner && !heir) { await removePage(env, page); continue; }
+    delete page.team[u];
+    if (wasOwner) { page.team[heir] = 'owner'; page.createdBy = heir; }
+    await putPage(env, page);
+  }
+  for (const k of ['userpages:', 'backup:profiles:']) await env.PROMOCAT_KV.delete(k + u);
+}
+
+async function handlePages(path, request, env, url, CORS) {
+  const ok   = (data = {}) => json({ ok: true, ...data }, 200, CORS);
+  const fail = (error, status = 400) => json({ error }, status, CORS);
+  const user = await getUser(request, env);
+  if (!user) return fail('Unauthorised', 401);
+  const me     = user.username.toLowerCase();
+  const method = request.method;
+  const parts  = path.split('/').slice(2).map(decodeURIComponent); // after /pages
+  const body   = method === 'POST' || method === 'PUT' ? await request.json().catch(() => ({})) : {};
+
+  // GET /pages — pages I'm on the team of
+  if (!parts.length && method === 'GET') {
+    const pages = [];
+    for (const id of await ensureUserPages(env, me)) {
+      const p = await loadPage(env, id);
+      if (!p || !p.team[me]) continue;
+      const box = await kvJson(env, 'pageinbox:' + id, []);
+      pages.push({ ...p, myRole: p.team[me], pending: box.filter(s => s.status === 'pending').length });
+    }
+    return ok({ pages });
+  }
+
+  // POST /pages — create
+  if (!parts.length && method === 'POST') {
+    const name = String(body.name || '').trim().slice(0, 80);
+    if (body.type !== 'artist' && body.type !== 'label') return fail('type must be artist or label');
+    if (!name) return fail('Name required');
+    const role = (await loadUser(env, me))?.role || 'user';
+    let owned = 0;
+    for (const id of await ensureUserPages(env, me)) {
+      const p = await loadPage(env, id);
+      if (p && p.createdBy === me && p.type === body.type) owned++;
+    }
+    const limit = pageLimits(role)[body.type];
+    if (!limit) return fail('Label pages need a Plus or Pro plan', 403);
+    if (owned >= limit) return fail(`Your plan allows ${limit} ${body.type} page${limit > 1 ? 's' : ''}`, 403);
+    const page = { v: 2, id: await freePageId(env, body.type, name), type: body.type, name,
+                   team: { [me]: 'owner' }, createdBy: me, createdAt: Date.now(), ...cleanKit(body) };
+    await putPage(env, page);
+    await setUserPage(env, me, page.id, true);
+    if (page.type === 'artist') await syncProfileSummary(env, me);
+    return ok({ page: { ...page, myRole: 'owner', pending: 0 } });
+  }
+
+  // GET /pages/search?q= — artist pages, for label rosters
+  if (parts[0] === 'search' && method === 'GET') {
+    const q = (url.searchParams.get('q') || '').toLowerCase().trim();
+    if (q.length < 2) return ok({ pages: [] });
+    return ok({ pages: (await allPages(env)).filter(p => p.type === 'artist' && p.name.toLowerCase().includes(q)).slice(0, 12)
+      .map(p => ({ ...pageCard(p), owner: p.createdBy })) });
+  }
+
+  // GET /pages/of/:username — pages whose promos this user can approve
+  if (parts[0] === 'of' && method === 'GET') {
+    const pages = [];
+    for (const id of await ensureUserPages(env, parts[1] || '')) {
+      const p = await loadPage(env, id);
+      if (p && pageRank(p, parts[1]) >= PAGE_RANK.manager) pages.push(pageCard(p));
+    }
+    return ok({ pages });
+  }
+
+  const page = await loadPage(env, parts[0]);
+  if (!page) return fail('Page not found', 404);
+  const rank = pageRank(page, me);
+  const need = role => rank >= PAGE_RANK[role] ? null : fail(`Only a page ${role}${role === 'owner' ? '' : ' or above'} can do that`, 403);
+  const [, sub, subId] = parts;
+
+  if (!sub && method === 'GET') {
+    const linked = [];
+    for (const l of (page.type === 'label' ? page.roster : page.labels) || []) {
+      if (l.status !== 'active' && rank < PAGE_RANK.admin) continue;
+      const other = await loadPage(env, l.id);
+      if (other) linked.push({ ...pageCard(other), status: l.status });
+    }
+    const { team, roster, labels, ...kit } = page;
+    return ok({ page: { ...kit, myRole: team[me] || null, linked, ...(rank ? { team } : {}) } });
+  }
+
+  if (!sub && method === 'PUT') {
+    const no = need('manager'); if (no) return no;
+    Object.assign(page, cleanKit(body));
+    if (body.name !== undefined && String(body.name).trim()) page.name = String(body.name).trim().slice(0, 80);
+    await putPage(env, page);
+    if (page.type === 'artist') await syncProfileSummary(env, page.createdBy);
+    return ok({ page: { ...page, myRole: page.team[me] } });
+  }
+
+  if (!sub && method === 'DELETE') {
+    const no = need('owner'); if (no) return no;
+    await removePage(env, page);
+    if (page.type === 'artist') await syncProfileSummary(env, me);
+    return ok();
+  }
+
+  // POST /pages/:id/team { username, role } | { username, remove:true }
+  if (sub === 'team' && method === 'POST') {
+    const who = String(body.username || '').toLowerCase().trim().replace(/^@/, '');
+    if (!who) return fail('username required');
+    if (!(body.remove && who === me)) { const no = need('admin'); if (no) return no; } // anyone may leave
+    if (page.team[who] === 'owner') return fail('The page owner can\'t be changed or removed', 403);
+    if (body.remove) {
+      if (!page.team[who]) return fail('Not on this team', 404);
+      delete page.team[who];
+      await putPage(env, page);
+      await setUserPage(env, who, page.id, false);
+      return ok({ team: page.team });
+    }
+    if (!['admin', 'manager', 'staff'].includes(body.role)) return fail('role must be admin, manager or staff');
+    const isNew = !page.team[who];
+    if (isNew) {
+      if (!await loadUser(env, who)) return fail('User not found: ' + who, 404);
+      if (!await areConnected(env, me, who)) return fail(`Connect with @${who} first, then add them to the team`, 403);
+    }
+    page.team[who] = body.role;
+    await putPage(env, page);
+    if (isNew) {
+      await setUserPage(env, who, page.id, true);
+      await addNotification(env, who, { type: 'page_team', pageId: page.id, from: user.username, title: page.name,
+        message: `@${user.username} added you to ${page.name} as ${body.role}` });
+    }
+    return ok({ team: page.team });
+  }
+
+  // POST /pages/:id/roster { id: otherPageId, action: 'invite'|'accept'|'remove' }
+  // Labels invite; the artist's admins accept; either side can end it.
+  if (sub === 'roster' && method === 'POST') {
+    const other = await loadPage(env, body.id);
+    if (!other || other.type === page.type) return fail('Page not found', 404);
+    const no = need('admin'); if (no) return no;
+    const label = page.type === 'label' ? page : other, artist = page.type === 'label' ? other : page;
+    label.roster  = label.roster  || [];
+    artist.labels = artist.labels || [];
+    const entry = label.roster.find(x => x.id === artist.id);
+    const set = status => {
+      label.roster  = label.roster.filter(x => x.id !== artist.id);
+      artist.labels = artist.labels.filter(x => x.id !== label.id);
+      if (status) { label.roster.push({ id: artist.id, status }); artist.labels.push({ id: label.id, status }); }
+    };
+    let status = null;
+    if (body.action === 'invite') {
+      if (page !== label) return fail('Only a label can invite', 403);
+      if (entry) return fail('Already on the roster or invited', 409);
+      status = pageRank(artist, me) >= PAGE_RANK.admin ? 'active' : 'invited';
+      set(status);
+      if (status === 'invited') await notifyPage(env, artist, PAGE_RANK.admin, { type: 'page_roster_invite', from: user.username,
+        title: label.name, message: `${label.name} wants to add ${artist.name} to its roster` });
+    } else if (body.action === 'accept') {
+      if (page !== artist || entry?.status !== 'invited') return fail('No invitation to accept', 409);
+      set(status = 'active');
+      await notifyPage(env, label, PAGE_RANK.admin, { type: 'page_roster', from: user.username,
+        title: label.name, message: `${artist.name} joined the ${label.name} roster` });
+    } else if (body.action === 'remove') {
+      set(null);
+    } else return fail('action must be invite, accept or remove');
+    await putPage(env, label);
+    await putPage(env, artist);
+    return ok({ status });
+  }
+
+  if (sub === 'inbox') {
+    const no = need(method === 'GET' ? 'staff' : 'manager'); if (no) return no;
+    const box = await kvJson(env, 'pageinbox:' + page.id, []);
+    if (method === 'GET') return ok({ items: box });
+
+    // POST /pages/:id/inbox/:submissionId { action: 'approve'|'decline', note }
+    const item = box.find(s => s.id === subId);
+    if (!item) return fail('Promo not found', 404);
+    if (item.status !== 'pending') return fail(`Already ${item.status} by @${item.by}`, 409);
+    if (body.action !== 'approve' && body.action !== 'decline') return fail('action must be approve or decline');
+    item.status = body.action === 'approve' ? 'approved' : 'declined';
+    item.by = user.username; item.decidedAt = Date.now(); item.reply = String(body.note || '').trim().slice(0, 500);
+    await env.PROMOCAT_KV.put('pageinbox:' + page.id, JSON.stringify(box)); // before delivery: no double approval
+
+    let sent = 0;
+    if (item.status === 'approved') for (const name of Object.keys(page.team)) {
+      if (name === item.from.toLowerCase()) continue;
+      try {
+        const member = await loadUser(env, name);
+        if (!member) continue;
+        member.inbox = Array.isArray(member.inbox) ? member.inbox : [];
+        if (member.inbox.some(t => t.id === item.id)) continue;
+        // Same id for everyone, so ratings reach the sender's sent list
+        member.inbox.push({ ...item.track, viaPage: page.id, viaPageName: page.name, receivedAt: Date.now(), rating: null, feedback: '' });
+        await saveUser(env, member);
+        sent++;
+        if (name !== me) await addNotification(env, name, { type: 'track_drop', from: item.from, trackId: item.id,
+          title: page.name, message: `"${item.track.title}" was approved for ${page.name}` });
+      } catch(e) { /* one bad account shouldn't stop the rest */ }
+    }
+    const sender = await loadUser(env, item.from);
+    const entry  = sender?.sentTracks?.find(t => t.id === item.id);
+    if (entry) { entry.status = item.status; if (item.reply) entry.feedback = item.reply; await saveUser(env, sender); }
+    if (sender) await addNotification(env, item.from, { type: 'page_promo_' + item.status, from: user.username, title: page.name,
+      message: `${page.name} ${item.status} "${item.track.title}"` + (item.reply ? `: ${item.reply}` : '') });
+    return ok({ item, sent });
+  }
+
+  return fail('Not found', 404);
+}
+
+// Put a submitted promo in a page's shared inbox. Returns false for a repeat.
+async function submitToPage(env, page, track) {
+  const box  = await kvJson(env, 'pageinbox:' + page.id, []);
+  const norm = s => (s || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+  if (box.some(s => s.from.toLowerCase() === track.senderUsername.toLowerCase()
+      && (s.track.url === track.url || (norm(track.title) && norm(s.track.title) === norm(track.title) && norm(s.track.artist) === norm(track.artist))))) return false;
+  box.unshift({ id: track.id, track, from: track.senderUsername, at: track.receivedAt, status: 'pending' });
+  while (box.length > PAGE_INBOX_MAX) {
+    const done = box.findLastIndex(s => s.status !== 'pending');
+    box.splice(done < 0 ? box.length - 1 : done, 1);
+  }
+  await env.PROMOCAT_KV.put('pageinbox:' + page.id, JSON.stringify(box));
+  await notifyPage(env, page, PAGE_RANK.manager, { type: 'page_promo', from: track.senderUsername, title: page.name,
+    message: `@${track.senderUsername} sent "${track.title}" to ${page.name} for approval` });
+  return true;
 }
 
 // Notification helpers
