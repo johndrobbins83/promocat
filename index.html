@@ -754,14 +754,6 @@ body.disco-mode .disco-ball-wrap { display: flex; }
   white-space:nowrap; overflow:hidden;
   position:relative; z-index:1; height:auto; min-height:24px; letter-spacing:1px;
 }
-.lcd-title.scrolling .stext { display:inline-block; animation: lscroll 12s linear 0.5s infinite; }
-@keyframes lscroll {
-  0%        { transform: translateX(0); }
-  10%       { transform: translateX(0); }
-  90%       { transform: translateX(-100%); }
-  100%      { transform: translateX(-100%); }
-}
-
 /* Meta items scroll when they overflow */
 .lcd-meta-item {
   overflow: hidden;
@@ -4765,6 +4757,20 @@ body { background: var(--s-base) !important; overflow: hidden !important; height
   #now-panel .t-prev, #now-panel .t-next, #now-panel .t-pause, #now-panel .t-stop { width: 54px !important; height: 50px !important; } #now-panel .t-play { width: 64px !important; height: 50px !important; }
   #now-panel .seek { height: 18px !important; }
 }
+/* ── text fitting ── */
+#now-panel .lcd [hidden] { display: none !important; }
+#now-panel .lcd-title, #now-panel .lcd-meta-item { overflow: hidden; }
+#lcd-title-text, #lcd-artist, #lcd-album { display: inline-block; max-width: none; overflow: visible; vertical-align: top; padding: 0; }
+.marq { animation: marq var(--md, 8s) ease-in-out 1s infinite alternate !important; }
+@keyframes marq { 0%, 18% { transform: none; } 82%, 100% { transform: translateX(var(--mx, 0)); } }
+#now-panel .lcd-art { width: 92px; }
+#now-panel .lcd-art[style*="block"] ~ * { margin-right: 88px; } /* keep text off the cover */
+#now-panel .lcd > div:has(> .lcd-time) { flex-wrap: wrap; gap: 2px 12px !important; }
+#now-panel .lcd-bpm-display { white-space: normal; }
+#now-panel .lcd-meta { display: grid; grid-template-columns: auto minmax(0,1fr); gap: 1px 8px; } /* artist and album on their own lines */
+#now-panel .npi-tags { display: flex; flex-wrap: wrap; gap: 4px 6px; margin-top: 6px; } #now-panel .npi-tag { padding: 2px 8px; border-radius: 99px; font: 500 11px/1.5 var(--s-font); background: var(--s-3); border: 0; }
+#now-panel .npi-details { min-width: 0; } #now-panel .npi-details > * { overflow-wrap: anywhere; }
+@media (prefers-reduced-motion: reduce) { .marq { animation: none !important; display: inline !important; } #now-panel :is(.lcd-title, .lcd-meta-item) { text-overflow: ellipsis; } }
 @media (prefers-reduced-motion: reduce) { #now-panel, .lib-play { transition: none !important; } }
 
 </style>
@@ -7934,7 +7940,7 @@ if (window.location.hash === '#register') {
   window.addEventListener('DOMContentLoaded', () => {
     showLoginModal();
     switchLoginTab('register');
-    history.replaceState(null, '', window.location.pathname);
+    history.replaceState(history.state, '', window.location.pathname);
   });
 }
 function switchLoginTab(tab) {
@@ -8899,38 +8905,14 @@ async function buildWaveform(url) {
     return;
   }
   if (!url || url === _waveformUrl) return;
-  if (_waveformLoading) return;
-  _waveformLoading = true;
+  if (_waveformLoading === url) return;
+  _waveformLoading = url;
   _waveformData = null;
   drawWaveform(); // show loading state
 
   try {
-    const AudioCtx = window.AudioContext || window.webkitAudioContext;
-    if (!AudioCtx) { _waveformLoading = false; drawWaveform(); return; }
-
-    // Determine fetch strategy:
-    // - R2/internal URLs: fetch directly with auth header
-    // - External URLs: route through /waveform-proxy to bypass CORS
-    const isExternal = url.startsWith('http') && !url.includes(API_BASE);
-    let fetchUrl = url;
-    let fetchOpts = {};
-
-    if (isExternal && currentUser) {
-      const token = JSON.parse(localStorage.getItem(SESSION_KEY) || '{}').token || '';
-      fetchUrl = API_BASE + '/waveform-proxy?url=' + encodeURIComponent(url);
-      fetchOpts = { headers: { 'Authorization': 'Bearer ' + token } };
-    } else if (!isExternal && currentUser) {
-      const token = JSON.parse(localStorage.getItem(SESSION_KEY) || '{}').token || '';
-      fetchOpts = { headers: { 'Authorization': 'Bearer ' + token } };
-    }
-
-    const resp = await fetch(fetchUrl, fetchOpts);
-    if (!resp.ok) throw new Error('fetch ' + resp.status);
-    const arrayBuf = await resp.arrayBuffer();
-
-    const decodeCtx = new AudioCtx();
-    const audioBuf  = await decodeCtx.decodeAudioData(arrayBuf);
-    decodeCtx.close();
+    const audioBuf = await getTrackAudioBuffer(url, { allowPartial: true }); // one decode, shared with the visualizer
+    if (!audioBuf) throw new Error('no audio');
 
     const cols    = Math.floor(eqCanvas.width / 3) || 200;
     const data    = audioBuf.getChannelData(0);
@@ -8947,18 +8929,16 @@ async function buildWaveform(url) {
     }
     if (maxPeak > 0) for (let i = 0; i < cols; i++) peaks[i] /= maxPeak;
 
-    _waveformData = peaks;
-    _waveformUrl  = url;
+    if (_waveformLoading === url) { _waveformData = peaks; _waveformUrl = url; }
     // Cache back on the track
     if (track && !track.waveform) {
       track.waveform = Array.from(peaks);
       savePlaylist();
     }
   } catch(e) {
-    _waveformData = null;
-    _waveformUrl  = null; // allow retry
+    if (_waveformLoading === url) { _waveformData = null; _waveformUrl = null; } // allow retry
   }
-  _waveformLoading = false;
+  if (_waveformLoading === url) _waveformLoading = false;
   drawWaveform();
 }
 
@@ -9024,12 +9004,19 @@ async function analyzeAudioBuffer(audioBuf, opts = {}) {
   });
 }
 
+// Decoding a whole track takes 100 MB+. While the app is minimized that can get
+// it killed by the phone, taking the music with it — so wait until it's visible.
+function whenVisible() {
+  return document.hidden ? new Promise(r => document.addEventListener('visibilitychange', function f() {
+    if (!document.hidden) { document.removeEventListener('visibilitychange', f); r(); }
+  })) : Promise.resolve();
+}
+
 async function decodeAudioArrayBuffer(arrayBuf) {
-  const AudioCtx = window.AudioContext || window.webkitAudioContext;
-  if (!AudioCtx) throw new Error('Web Audio not supported');
-  const ctx = new AudioCtx();
-  try { return await ctx.decodeAudioData(arrayBuf); }
-  finally { try { ctx.close(); } catch(e) {} }
+  // Offline context: decodes without opening an audio output next to the player
+  const Ctx = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+  if (!Ctx) throw new Error('Web Audio not supported');
+  return new Ctx(2, 1, 44100).decodeAudioData(arrayBuf);
 }
 
 // Fetch a track's audio for analysis. Returns null when it can't be fetched whole
@@ -9371,6 +9358,8 @@ function getTrackAudioBuffer(url, { allowPartial = false } = {}) {
   if (_trackAudio.url === url && _trackAudio.promise) return _trackAudio.promise;
   clearTimeout(_trackAudio.timer);
   const promise = (async () => {
+    await whenVisible();
+    if (_trackAudio.promise !== promise) return null; // skipped past while minimized
     const ab = await fetchTrackAudioForAnalysis(url, { allowPartial });
     if (!ab) return null;
     return decodeAudioArrayBuffer(ab);
@@ -10788,7 +10777,9 @@ function renderPagesHome() {
   }
 }
 
+let _openPageId = null;
 async function openPage(id, tab) {
+  _openPageId = id;
   _page = myPages.find(p => p.id === id) || null;
   _pageTab = tab || 'about';
   _pageInbox = null;
@@ -10990,6 +10981,7 @@ async function playPagePromo(id) {
   document.getElementById('lcd-album').textContent = '';
   updateLcdAnalysis(t);
   _pagePreview = t;
+  updateMediaSession(t);
   audio.play().catch(() => notify('😾', 'Could not play this track'));
 }
 
@@ -11753,27 +11745,8 @@ async function loadTrack(i) {
   maybeBackgroundAnalyze(t, savePlaylist);  // beat grid + loudness for tracks added before analysis v2
   audio.volume = volume;
   document.getElementById('lcd-title-text').textContent = t.title.toUpperCase();
-  // On mobile (~320-430px wide) titles longer than ~14 chars overflow
-  const isMobile = window.innerWidth < 600;
-  document.getElementById('lcd-title').classList.toggle('scrolling', t.title.length > (isMobile ? 14 : 22));
   document.getElementById('lcd-artist').textContent = t.artist.toUpperCase();
   document.getElementById('lcd-album').textContent = t.album.toUpperCase();
-  // Trigger scroll ticker on meta items if text overflows
-  const _checkMetaScroll = () => {
-    ['lcd-artist-wrap','lcd-album-wrap'].forEach(id => {
-      const wrap  = document.getElementById(id);
-      const inner = wrap?.querySelector('span');
-      if (!wrap || !inner) return;
-      // Force inline-block to get accurate scrollWidth measurement
-      inner.style.display = 'inline-block';
-      const overflows = inner.scrollWidth > wrap.clientWidth + 2;
-      inner.style.display = '';
-      wrap.classList.toggle('scrolling', overflows);
-    });
-  };
-  setTimeout(_checkMetaScroll, 80);
-  setTimeout(_checkMetaScroll, 400);
-
   // Album art
   const artPanel = document.getElementById('lcd-art-panel');
   const artImg   = document.getElementById('lcd-art-img');
@@ -11849,14 +11822,24 @@ function updateMediaSession(t) {
     artist: t.artist || 'Unknown Artist',
     album:  t.album  || '',
     artwork: t.artUrl && !t.artUrl.startsWith('data:')
-      ? [{ src: t.artUrl, sizes: '512x512', type: 'image/jpeg' }]
-      : []
+      ? [{ src: t.artUrl, sizes: '512x512' }]
+      : [{ src: location.origin + '/favicon.png', sizes: '512x512', type: 'image/png' }]
   });
   navigator.mediaSession.setActionHandler('play',     () => { isPlaying=true;  audio.play().catch(()=>{}); setSt('▶ PLAY', true); startBob(); updateTransportBtns('play'); });
   navigator.mediaSession.setActionHandler('pause',    () => { isPlaying=false; audio.pause(); setSt('⏸ PAUSE', false); stopBob(); updateTransportBtns('pause'); });
   navigator.mediaSession.setActionHandler('previoustrack', () => prevTrack());
   navigator.mediaSession.setActionHandler('nexttrack',     () => nextTrack());
   navigator.mediaSession.setActionHandler('seekto', (d) => { if (d.seekTime !== undefined) audio.currentTime = d.seekTime; });
+}
+
+// Keep the phone's lock-screen/notification player in step with the real one
+if ('mediaSession' in navigator) {
+  const sync = () => {
+    navigator.mediaSession.playbackState = audio.paused && !audio.ended ? 'paused' : 'playing';
+    const d = audio.duration;
+    if (d && isFinite(d)) try { navigator.mediaSession.setPositionState({ duration: d, position: Math.min(audio.currentTime, d), playbackRate: audio.playbackRate || 1 }); } catch (e) {}
+  };
+  ['play', 'pause', 'seeked', 'loadedmetadata'].forEach(ev => audio.addEventListener(ev, sync));
 }
 
 function updateTransportBtns(state) {
@@ -16759,25 +16742,9 @@ function loadInboxTrack(i) {
 
   // Update LCD display
   document.getElementById('lcd-title-text').textContent = t.title.toUpperCase();
-  const isMobile2 = window.innerWidth < 600;
-  document.getElementById('lcd-title').classList.toggle('scrolling', t.title.length > (isMobile2 ? 14 : 22));
   document.getElementById('lcd-artist').textContent = (t.artist || 'Unknown Artist').toUpperCase();
   document.getElementById('lcd-album').textContent  = (t.album  || '').toUpperCase();
   updateLcdAnalysis(t);
-  const _checkMetaScroll2 = () => {
-    ['lcd-artist-wrap','lcd-album-wrap'].forEach(id => {
-      const wrap  = document.getElementById(id);
-      const inner = wrap?.querySelector('span');
-      if (!wrap || !inner) return;
-      inner.style.display = 'inline-block';
-      const overflows = inner.scrollWidth > wrap.clientWidth + 2;
-      inner.style.display = '';
-      wrap.classList.toggle('scrolling', overflows);
-    });
-  };
-  setTimeout(_checkMetaScroll2, 80);
-  setTimeout(_checkMetaScroll2, 400);
-
   // Album art
   const artPanel = document.getElementById('lcd-art-panel');
   const artImg   = document.getElementById('lcd-art-img');
@@ -20064,20 +20031,6 @@ renderPlaylist = function() {
   if (document.getElementById('pl-popout')?.classList.contains('open')) renderPopoutList();
 };
 
-// Close popout on back button (Android)
-window.addEventListener('popstate', () => {
-  if (document.getElementById('pl-popout')?.classList.contains('open')) {
-    closePlPopout();
-  }
-});
-// Push state when popout opens so back button works
-const _origOpenPlPopout = openPlPopout;
-openPlPopout = function() {
-  history.pushState({ plPopout: true }, '');
-  _origOpenPlPopout();
-};
-
-
 // ── Popout Transport ──
 // Lazy element refs — resolved on first use so we don't depend on DOM order
 function _popEl(id) { return document.getElementById(id); }
@@ -20827,16 +20780,6 @@ function connectR2FromSetup() {
   setTimeout(() => browseR2(), 100);
   notify('☁️', 'Connecting to your R2 bucket...');
 }
-
-// ─────────────── STOP ON CLOSE / HIDE ───────────────
-
-// Stop playback when tab/window is closed or navigated away
-window.addEventListener('beforeunload', () => {
-  if (isPlaying) {
-    audio.pause();
-    audio.currentTime = 0;
-  }
-});
 
 // ── Phone call / audio interruption recovery ──
 // Track whether we were playing before an interruption
@@ -21621,13 +21564,171 @@ function updateShell() {
 }
 window.addEventListener('DOMContentLoaded', () => {
   setVolume(volume); updateAnimPause(); updateShell();
-  setInterval(() => { if (!document.hidden) updateShell(); }, 1000); // catches sync/login changes; no-op when nothing changed
+  setInterval(() => { if (!document.hidden) { updateShell(); syncNav(); } }, 1000); // catches sync/login changes; no-op when nothing changed
 });
 // Space = play/pause, unless typing or on a control
 document.addEventListener('keydown', e => {
   if (e.code !== 'Space' || e.ctrlKey || e.metaKey || e.altKey || e.target.closest('input,textarea,select,button,a,[contenteditable]')) return;
   e.preventDefault(); togglePlayback();
 });
+
+// ═══════════════════════════════════════════════════════════════
+// BACK BUTTON — every screen, tab and pop-up is a browser history entry, so
+// Android's back button/gesture returns to the previous one instead of
+// closing the app. syncNav() compares what's on screen with the current entry.
+// ═══════════════════════════════════════════════════════════════
+const _nav = { i: 0, stack: [], applying: false, skip: false, hold: true };
+
+// Things that open on top of a screen, lowest first: [id, is it open?, close it]
+const _has = (id, c) => !!document.getElementById(id)?.classList.contains(c);
+const _shown = id => { const e = document.getElementById(id); return !!e && e.style.display !== 'none'; };
+const NAV_LAYERS = [
+  ['pl-popout',    () => _has('pl-popout', 'open'), () => closePlPopout()],
+  ['now-playing',  () => !_isDesktop.matches && document.body.classList.contains('np-open'), () => closeNowPanel()],
+  ['user-menu',    () => _shown('user-menu'), () => closeUserMenu()],
+  ['more-menu',    () => _shown('more-menu'), () => closeMoreMenu()],
+  ['alerts',       () => _has('notif-panel', 'open'), () => toggleNotifPanel()],
+  ['chat',         () => _isMobile() && _has('chat-mobile-overlay', 'open'), () => document.getElementById('chat-mobile-overlay').classList.remove('open')],
+  ['chat-convo',   () => _isMobile() && _has('chat-mobile-overlay', 'open') && _has('cmo-chat', 'active'), () => cmoBack()],
+  ['profile',      () => _has('user-profile-overlay', 'show'), () => closeUserProfile()],
+  ['feedback',     () => _has('feedback-overlay', 'show'), () => closeFeedbackModal()],
+  ['push-track',   () => _has('push-track-overlay', 'show'), () => document.getElementById('push-track-overlay').classList.remove('show')],
+  ['drop-picker',  () => !!document.getElementById('drop-picker') && _shown('drop-picker'), () => closeDropPicker()],
+  ['drop-perm',    () => _has('drop-perm-overlay', 'open'), () => closeDropPerm()],
+  ['storage',      () => _has('storage-modal-overlay', 'open'), () => closeStorageBrowser()],
+  ['lightbox',     () => _has('gallery-lightbox', 'open'), () => closeGalleryLightbox()],
+  ['quickstart',   () => _has('quickstart-overlay', 'open'), () => closeQuickStart()],
+  ['login',        () => _has('login-modal', 'show'), () => hideLoginModal()],
+];
+function openLayers() {
+  const on = NAV_LAYERS.filter(l => l[1]()).map(([id, , close]) => ({ id, close }));
+  // dialogs built on the fly (embed, delete, email preview, add to playlist…)
+  for (const el of document.body.children) {
+    const s = el.style;
+    if (el.id && s.position === 'fixed' && s.inset && s.display !== 'none' && s.pointerEvents !== 'none')
+      on.push({ id: el.id, close: () => { if (el.id === 'delete-options-modal') s.display = 'none'; else el.remove(); } });
+  }
+  return on;
+}
+
+// What's on screen now
+function navPlace() {
+  const tab = (document.querySelector('.tab-panel.active')?.id || 'panel-player').slice(6);
+  const p = { tab };
+  if (tab === 'player') {
+    p.mode = playlistMode;
+    if (playlistMode === 'my' && promoPlaylists[_activePlPlaylistIdx]) p.pl = promoPlaylists[_activePlPlaylistIdx].id;
+  } else if (tab === 'artist') {
+    if (_shown('artist-edit-view')) p.edit = _editPage?.id || 'new';
+    if (p.edit !== 'new' && (p.edit || _shown('page-view'))) p.page = p.edit || _openPageId;
+  } else if (tab === 'upload' && _editingTrackIdx >= 0) p.edit = playlist[_editingTrackIdx]?.id || 'track';
+  else if (tab === 'connections') p.sub = _activePeopleTab === 'promo' ? 'promo' : 'connect';
+  return p;
+}
+const navNow = () => ({ place: navPlace(), layers: openLayers().map(l => l.id) });
+const _navKey = s => JSON.stringify(s);
+const _navDepth = s => s.layers.length + (s.place.page ? 1 : 0) + (s.place.edit ? 1 : 0);
+
+function goToPlace(p) {
+  const now = navPlace();
+  if (now.tab === 'upload' && now.edit) cancelTrackEdit(); // leave edit mode cleanly
+  if (p.tab === 'player') {
+    const i = p.pl != null ? promoPlaylists.findIndex(x => x.id === p.pl) : -1;
+    if (i >= 0) navPlaylist(i);
+    else if (p.mode === 'inbox') navInbox();
+    else if (p.mode === 'sent' || p.mode === 'stats') { setPlaylistMode(p.mode); switchTab('player'); }
+    else navLibrary();
+  } else if (p.tab === 'artist') { if (p.page) openPage(p.page); else navPages(); }
+  else { if (p.sub) _activePeopleTab = p.sub; switchTab(p.tab); }
+}
+
+function syncNav() {
+  if (_nav.applying || _nav.skip || _nav.hold) return;
+  const cur = navNow(), key = _navKey(cur), top = _nav.stack[_nav.i];
+  if (top && _navKey(top) === key) return;
+  // Closed with its own button (✕, Back, Save)? Step back so history matches the screen.
+  for (let j = _nav.i - 1; j >= 0 && _nav.stack[j + 1] && _navDepth(_nav.stack[j + 1]) > _navDepth(cur); j--) {
+    if (!_nav.stack[j] || _navKey(_nav.stack[j]) !== key) continue;
+    _nav.skip = true;
+    setTimeout(() => { _nav.skip = false; }, 1000); // never stay stuck if the browser drops the event
+    history.go(j - _nav.i);
+    return;
+  }
+  // Moved on from a closed pop-up or finished form: nothing to go back to there
+  const replace = top && (top.layers.some(l => !cur.layers.includes(l)) || (top.place.edit && top.place.edit !== cur.place.edit));
+  if (!replace) _nav.i++;
+  _nav.stack.length = _nav.i;
+  _nav.stack[_nav.i] = cur;
+  history[replace ? 'replaceState' : 'pushState']({ i: _nav.i, s: cur }, '');
+}
+
+window.addEventListener('popstate', e => {
+  const st = e.state;
+  if (!st || typeof st.i !== 'number') return;
+  const back = st.i < _nav.i;
+  _nav.i = st.i;
+  if (_nav.skip) { _nav.skip = false; syncNav(); return; }
+  const before = _navKey(navNow());
+  _nav.applying = true;
+  try {
+    const want = st.s?.layers || [];
+    openLayers().reverse().forEach(l => { if (!want.includes(l.id)) l.close(); });
+    if (st.guard) {
+      // Bottom of the stack: one more back leaves the app
+      _nav.hold = true;
+      if (_navKey(navPlace()) !== _navKey({ tab: 'player', mode: 'my' })) goToPlace({ tab: 'player', mode: 'my' });
+      notify('👋', isPlaying ? 'Back again closes PromoCat and stops the music. Use Home to keep it playing.' : 'Press back again to leave PromoCat');
+      return;
+    }
+    if (_navKey(navPlace()) !== _navKey(st.s.place)) goToPlace(st.s.place);
+    if (want.includes('now-playing') && !_isDesktop.matches) openNowPanel();
+  } finally { _nav.applying = false; }
+  const cur = navNow();
+  _nav.stack[_nav.i] = cur;
+  history.replaceState({ i: _nav.i, s: cur }, '');
+  if (back && _nav.i > 0 && _navKey(cur) === before) history.back(); // that entry no longer exists (e.g. a dialog): keep going
+});
+
+// First entry. On phones it's a guard, so a stray back press doesn't kill the music.
+if (typeof history.state?.i === 'number') _nav.i = history.state.i; // page was refreshed
+else history.replaceState(matchMedia('(pointer: coarse)').matches ? { i: 0, guard: true } : { i: 0, s: { place: { tab: 'player', mode: 'my' }, layers: [] } }, '');
+if (history.state.s) _nav.stack[_nav.i] = history.state.s;
+// Browsers ignore history entries that weren't caused by a tap, so wait for one.
+document.addEventListener('click', () => {
+  if (_nav.hold) {
+    _nav.hold = false;
+    if (history.state?.guard) syncNav(); // record the screen we're leaving, before the tap acts
+    else {
+      const cur = navNow();
+      _nav.stack[_nav.i] = cur; history.replaceState({ i: _nav.i, s: cur }, '');
+    }
+  }
+  setTimeout(syncNav, 0); setTimeout(syncNav, 350);
+}, true);
+
+// ═══════════════════════════════════════════════════════════════
+// DECK TEXT — scroll only what's really wider than its space, by exactly the
+// amount that's hidden. Re-checks when the text or the space changes.
+// ═══════════════════════════════════════════════════════════════
+{
+  const pairs = [['lcd-title', 'lcd-title-text'], ['lcd-artist-wrap', 'lcd-artist'], ['lcd-album-wrap', 'lcd-album']]
+    .map(ids => ids.map(id => document.getElementById(id)));
+  const fit = () => {
+    const album = pairs[2][1].textContent.trim(), none = !album || album === '—';
+    pairs[2][0].hidden = pairs[2][0].previousElementSibling.hidden = none; // no album: artist gets the room
+    for (const [box, text] of pairs) {
+      const over = Math.ceil(text.offsetWidth - box.clientWidth);
+      const on = box.clientWidth > 0 && over > 1;
+      text.classList.toggle('marq', on);
+      if (on) { text.style.setProperty('--mx', -(over + 4) + 'px'); text.style.setProperty('--md', Math.max(4, over / 22 + 3).toFixed(1) + 's'); }
+    }
+  };
+  let raf = 0;
+  const queue = () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(fit); };
+  const ro = new ResizeObserver(queue), mo = new MutationObserver(queue);
+  for (const [box, text] of pairs) { ro.observe(box); ro.observe(text); mo.observe(text, { childList: true, characterData: true, subtree: true }); }
+  document.fonts?.ready.then(queue);
+}
 
 // Refresh the shell straight after anything that changes what it shows
 {
