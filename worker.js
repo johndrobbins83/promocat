@@ -468,7 +468,7 @@ export default {
       for (const id of await ensureUserPages(env, targetUsername)) {
         const p = await loadPage(env, id);
         if (!p || pageRank(p, targetUsername) < PAGE_RANK.admin) continue;
-        const { team, roster, labels, ...kit } = p;
+        const { team, roster, labels, senders, autoSend, ...kit } = p;
         pages.push(kit);
       }
       // Return safe public fields only
@@ -954,6 +954,26 @@ export default {
           if (otherData.inbox.length < before) {
             await saveUser(env, otherData);
             removed += before - otherData.inbox.length;
+          }
+        } catch(e) {}
+      }
+      // ...and from labels/artist pages it was sent to, plus their teams' inboxes
+      const mySent = (await loadUser(env, uname))?.sentTracks || [];
+      for (const id of new Set(mySent.map(t => t.pageId).filter(Boolean))) {
+        try {
+          const page = await loadPage(env, id);
+          const box  = page ? await kvJson(env, 'pageinbox:' + id, []) : [];
+          const gone = new Set(box.filter(s => s.from.toLowerCase() === uname && ((url && s.track.url === url) || (trackId && s.id === trackId))).map(s => s.id));
+          if (!gone.size) continue;
+          await env.PROMOCAT_KV.put('pageinbox:' + id, JSON.stringify(box.filter(s => !gone.has(s.id))));
+          for (const sid of gone) await dropReviews(env, id, sid);
+          for (const name of Object.keys(page.team)) {
+            const member = await loadUser(env, name);
+            const kept = member?.inbox?.filter(t => !gone.has(t.id));
+            if (!kept || kept.length === member.inbox.length) continue;
+            removed += member.inbox.length - kept.length;
+            member.inbox = kept;
+            await saveUser(env, member);
           }
         } catch(e) {}
       }
@@ -1872,7 +1892,7 @@ audio.addEventListener('ended',()=>nextTrack());
         return json({ error: 'Connection request still pending — both users must accept first', debug: { status: conn.status } }, 403, CORS);
 
       const body = await request.json();
-      const { url, title, artist, album, year, bpm, genre, artUrl, note, permission, wavLink, mp3Link, downloadable, pageId } = body;
+      const { url, title, artist, permission, pageId } = body;
       if (!url || !title) return json({ error: 'url and title required' }, 400, CORS);
 
       // Sent to one of the target's pages: goes to that page's shared inbox for approval
@@ -1887,29 +1907,7 @@ audio.addEventListener('ended',()=>nextTrack());
       if (!targetData) return json({ error: 'User not found' }, 404, CORS);
 
       if (!Array.isArray(targetData.inbox)) targetData.inbox = [];
-      const track = {
-        id:             randomId(),
-        url,
-        title,
-        artist:         artist || user.username,
-        album:          album  || '',
-        year:           year   || '',
-        bpm:            bpm    || '',
-        genre:          genre  || '',
-        artUrl:         artUrl || '',
-        note:           note   || '',
-        permission:     permission || 'stream',
-        downloadable:   !!downloadable,
-        wavLink:        permission === 'download' || permission === 'free' ? (wavLink || '') : '',
-        mp3Link:        permission === 'download' || permission === 'free' ? (mp3Link || '') : '',
-        senderUsername: user.username,
-        senderPhoto:    user.preferences?.userProfile?.photo || '',
-        senderDisplay:  user.displayName || user.username,
-        source:         'follower',
-        receivedAt:     Date.now(),
-        rating:         null,
-        feedback:       '',
-      };
+      const track = dropTrack(user, body);
       // ── DUPLICATE CHECK ──
       // A drop is a duplicate if the same sender already has a track in the inbox
       // matching on: URL (exact) OR (title + artist normalized match)
@@ -1934,8 +1932,10 @@ audio.addEventListener('ended',()=>nextTrack());
         }, 409, CORS);
       }
 
+      let pageStatus = null;
       if (page) {
-        if (!await submitToPage(env, page, track))
+        pageStatus = await submitToPage(env, page, track);
+        if (!pageStatus)
           return json({ ok: false, duplicate: true, error: `You already sent "${title}" to ${page.name}` }, 409, CORS);
       } else {
         targetData.inbox.push(track);
@@ -1950,26 +1950,17 @@ audio.addEventListener('ended',()=>nextTrack());
       }
 
       // Log to sender's sent history
-      const senderData = await loadUser(env, user.username);
-      if (senderData) {
-        if (!Array.isArray(senderData.sentTracks)) senderData.sentTracks = [];
-        senderData.sentTracks.unshift({
-          id:         track.id,
-          to:         targetUsername,
-          toDisplay:  page ? page.name : (targetData.profiles?.[0]?.name) || targetUsername,
-          ...(page ? { pageId: page.id, status: 'pending' } : {}),
-          title,
-          artist:     artist || user.username,
-          permission: permission || 'stream',
-          sentAt:     Date.now(),
-          rating:     null,
-          feedback:   '',
-        });
-        senderData.sentTracks = senderData.sentTracks.slice(0, 200); // cap at 200
-        await saveUser(env, senderData);
-      }
+      await logSent(env, user.username, {
+        id:         track.id,
+        to:         targetUsername,
+        toDisplay:  page ? page.name : (targetData.profiles?.[0]?.name) || targetUsername,
+        ...(page ? { pageId: page.id, status: pageStatus } : {}),
+        title,
+        artist:     artist || user.username,
+        permission: permission || 'stream',
+      });
 
-      return json({ ok: true, trackId: track.id }, 200, CORS);
+      return json({ ok: true, trackId: track.id, status: pageStatus }, 200, CORS);
     }
 
     // ════════════════════════════════════════════════════════════════════════
@@ -2005,6 +1996,14 @@ audio.addEventListener('ended',()=>nextTrack());
       track.feedback = feedback || track.feedback;
       userData.inbox = inbox;
       await saveUser(env, userData);
+
+      // Came through a page: the team's comments are for its managers, not the sender
+      if (track.viaPage) {
+        const page = await loadPage(env, track.viaPage);
+        if (page && pageRank(page, user.username))
+          await putReview(env, page.id, trackId, user.username, { r: track.rating || 0, f: String(track.feedback || '').slice(0, 500), at: Date.now() });
+        return json({ ok: true, team: true }, 200, CORS);
+      }
 
       // Notify the sender with the feedback
       if (track.senderUsername) {
@@ -2553,7 +2552,10 @@ async function getConnectionsForUser(env, username, direction) {
 //
 // One record per page, KV key 'entity:<id>' (id = 'artist:<slug>' | 'label:<slug>').
 //   { v:2, id, type, name, createdBy, team:{ username: role }, ...press kit,
-//     roster:[{id,status}]  (labels)   labels:[{id,status}]  (artists) }
+//     roster:[{id,status}]  (labels)   labels:[{id,status}]  (artists),
+//     senders:{ username:{status:'pending'|'accepted', trusted, at} }, autoSend  (labels) }
+// 'userlabels:<username>' = ids of the labels that user asked to connect with.
+// 'pagereview:<id>:<promo id>:<username>' = a team member's rating, kept in the key's metadata.
 // 'userpages:<username>' = ids of the pages that user is on the team of.
 // 'pageinbox:<id>'       = promos submitted to the page, with their decision.
 //
@@ -2767,7 +2769,80 @@ async function notifyPage(env, page, minRank, notif) {
   }
 }
 
+async function setUserLabel(env, username, id, on) {
+  const key = 'userlabels:' + username.toLowerCase();
+  const ids = (await kvJson(env, key, [])).filter(x => x !== id);
+  if (on) ids.push(id);
+  await env.PROMOCAT_KV.put(key, JSON.stringify(ids));
+}
+
+// Team feedback. One key per person, so people rating at the same time can't overwrite each other.
+async function putReview(env, pageId, promoId, username, review) {
+  const fits = new TextEncoder().encode(JSON.stringify(review)).length < 950; // KV metadata limit is 1024 bytes
+  await env.PROMOCAT_KV.put(`pagereview:${pageId}:${promoId}:${username.toLowerCase()}`, JSON.stringify(review),
+    { metadata: fits ? review : { r: review.r, at: review.at, long: true } });
+}
+async function listReviews(env, prefix) {
+  const keys = [];
+  let cursor;
+  do {
+    const l = await env.PROMOCAT_KV.list({ prefix, cursor });
+    keys.push(...l.keys);
+    cursor = l.list_complete === false ? l.cursor : undefined;
+  } while (cursor);
+  return keys;
+}
+async function pageReviews(env, pageId) {
+  const prefix = 'pagereview:' + pageId + ':', out = {};
+  for (const k of await listReviews(env, prefix)) {
+    const [promoId, ...who] = k.name.slice(prefix.length).split(':');
+    const v = k.metadata && !k.metadata.long ? k.metadata : await kvJson(env, k.name, null);
+    if (v) (out[promoId] = out[promoId] || []).push({ by: who.join(':'), rating: v.r || 0, feedback: v.f || '', at: v.at });
+  }
+  return out;
+}
+async function dropReviews(env, pageId, promoId) {
+  for (const k of await listReviews(env, 'pagereview:' + pageId + ':' + (promoId ? promoId + ':' : ''))) await env.PROMOCAT_KV.delete(k.name);
+}
+
+// A track as it lands in an inbox
+function dropTrack(user, b) {
+  const files = b.permission === 'download' || b.permission === 'free';
+  return {
+    id:             randomId(),
+    url:            b.url,
+    title:          b.title,
+    artist:         b.artist || user.username,
+    album:          b.album  || '',
+    year:           b.year   || '',
+    bpm:            b.bpm    || '',
+    genre:          b.genre  || '',
+    artUrl:         b.artUrl || '',
+    note:           b.note   || '',
+    permission:     b.permission || 'stream',
+    downloadable:   !!b.downloadable,
+    wavLink:        files ? (b.wavLink || '') : '',
+    mp3Link:        files ? (b.mp3Link || '') : '',
+    senderUsername: user.username,
+    senderPhoto:    user.preferences?.userProfile?.photo || '',
+    senderDisplay:  user.displayName || user.username,
+    source:         'follower',
+    receivedAt:     Date.now(),
+    rating:         null,
+    feedback:       '',
+  };
+}
+
+async function logSent(env, username, entry) {
+  const u = await loadUser(env, username);
+  if (!u) return;
+  u.sentTracks = [{ ...entry, sentAt: Date.now(), rating: null, feedback: '' }, ...(Array.isArray(u.sentTracks) ? u.sentTracks : [])].slice(0, 200);
+  await saveUser(env, u);
+}
+
 async function removePage(env, page) {
+  for (const name of Object.keys(page.senders || {})) await setUserLabel(env, name, page.id, false);
+  await dropReviews(env, page.id);
   for (const name of Object.keys(page.team)) {
     const ids = await kvJson(env, 'userpages:' + name, null);
     if (ids) await env.PROMOCAT_KV.put('userpages:' + name, JSON.stringify(ids.filter(x => x !== page.id)));
@@ -2794,7 +2869,11 @@ async function releaseUserPages(env, username) {
     if (wasOwner) { page.team[heir] = 'owner'; page.createdBy = heir; }
     await putPage(env, page);
   }
-  for (const k of ['userpages:', 'backup:profiles:']) await env.PROMOCAT_KV.delete(k + u);
+  for (const id of await kvJson(env, 'userlabels:' + u, [])) {
+    const page = await loadPage(env, id);
+    if (page?.senders?.[u]) { delete page.senders[u]; await putPage(env, page); }
+  }
+  for (const k of ['userpages:', 'userlabels:', 'backup:profiles:']) await env.PROMOCAT_KV.delete(k + u);
 }
 
 async function handlePages(path, request, env, url, CORS) {
@@ -2814,7 +2893,9 @@ async function handlePages(path, request, env, url, CORS) {
       const p = await loadPage(env, id);
       if (!p || !p.team[me]) continue;
       const box = await kvJson(env, 'pageinbox:' + id, []);
-      pages.push({ ...p, myRole: p.team[me], pending: box.filter(s => s.status === 'pending').length });
+      const { senders = {}, ...rest } = p;
+      pages.push({ ...rest, myRole: p.team[me], pending: box.filter(s => s.status === 'pending').length,
+                   requests: Object.values(senders).filter(x => x.status === 'pending').length });
     }
     return ok({ pages });
   }
@@ -2841,12 +2922,23 @@ async function handlePages(path, request, env, url, CORS) {
     return ok({ page: { ...page, myRole: 'owner', pending: 0 } });
   }
 
-  // GET /pages/search?q= — artist pages, for label rosters
+  // GET /pages/connected — labels I'm connected with, or have asked to connect with
+  if (parts[0] === 'connected' && method === 'GET') {
+    const labels = [];
+    for (const id of await kvJson(env, 'userlabels:' + me, [])) {
+      const p = await loadPage(env, id), s = p?.senders?.[me];
+      if (s) labels.push({ ...pageCard(p), status: s.status });
+    }
+    return ok({ labels });
+  }
+
+  // GET /pages/search?q=&type= — artist pages for label rosters, or labels to connect with
   if (parts[0] === 'search' && method === 'GET') {
     const q = (url.searchParams.get('q') || '').toLowerCase().trim();
+    const type = url.searchParams.get('type') === 'label' ? 'label' : 'artist';
     if (q.length < 2) return ok({ pages: [] });
-    return ok({ pages: (await allPages(env)).filter(p => p.type === 'artist' && p.name.toLowerCase().includes(q)).slice(0, 12)
-      .map(p => ({ ...pageCard(p), owner: p.createdBy })) });
+    return ok({ pages: (await allPages(env)).filter(p => p.type === type && p.name.toLowerCase().includes(q)).slice(0, 12)
+      .map(p => ({ ...pageCard(p), owner: p.createdBy, connection: p.senders?.[me]?.status || null, mine: !!upgradePage(p).team[me] })) });
   }
 
   // GET /pages/of/:username — pages whose promos this user can approve
@@ -2872,8 +2964,9 @@ async function handlePages(path, request, env, url, CORS) {
       const other = await loadPage(env, l.id);
       if (other) linked.push({ ...pageCard(other), status: l.status });
     }
-    const { team, roster, labels, ...kit } = page;
-    return ok({ page: { ...kit, myRole: team[me] || null, linked, ...(rank ? { team } : {}) } });
+    const { team, roster, labels, senders = {}, autoSend, ...kit } = page;
+    return ok({ page: { ...kit, myRole: team[me] || null, linked, connection: senders[me]?.status || null,
+                        ...(rank ? { team, autoSend: !!autoSend } : {}), ...(rank >= PAGE_RANK.manager ? { senders } : {}) } });
   }
 
   if (!sub && method === 'PUT') {
@@ -2890,6 +2983,70 @@ async function handlePages(path, request, env, url, CORS) {
     await removePage(env, page);
     if (page.type === 'artist') await syncProfileSummary(env, me);
     return ok();
+  }
+
+  // POST /pages/:id/connect { action: 'request'|'cancel', note } — a sender's side of a label connection
+  if (sub === 'connect' && method === 'POST') {
+    if (page.type !== 'label') return fail('Only labels take connections', 400);
+    page.senders = page.senders || {};
+    const had = page.senders[me];
+    if (body.action === 'request') {
+      if (rank) return fail('You\'re already on this label\'s team', 409);
+      if (had) return ok({ connection: had.status });
+      page.senders[me] = { status: 'pending', at: Date.now(), note: String(body.note || '').trim().slice(0, 200) };
+    } else if (body.action === 'cancel') {
+      delete page.senders[me];
+    } else return fail('action must be request or cancel');
+    await putPage(env, page);
+    await setUserLabel(env, me, page.id, body.action === 'request');
+    if (body.action === 'request') await notifyPage(env, page, PAGE_RANK.manager, { type: 'page_connect', from: user.username,
+      title: page.name, message: `@${user.username} wants to connect with ${page.name}` });
+    return ok({ connection: page.senders[me]?.status || null });
+  }
+
+  // POST /pages/:id/senders { username, action: 'accept'|'remove'|'trust'|'untrust' } — the label's side
+  if (sub === 'senders' && method === 'POST') {
+    const no = need('manager'); if (no) return no;
+    if (page.type !== 'label') return fail('Only labels take connections', 400);
+    const who = String(body.username || '').toLowerCase().trim();
+    page.senders = page.senders || {};
+    const was = page.senders[who];
+    if (body.action === 'remove') {
+      if (!was) return fail('Not connected', 404);
+      delete page.senders[who];
+    } else if (body.action === 'accept' || body.action === 'untrust') {
+      if (!was) return fail('That request was withdrawn', 404);
+      page.senders[who] = { ...was, status: 'accepted', trusted: body.action === 'accept' && !!was.trusted };
+    } else if (body.action === 'trust') {
+      // Also works for someone who sent a promo through a manager and never connected with the label
+      if (!was && !(await kvJson(env, 'pageinbox:' + page.id, [])).some(s => s.from.toLowerCase() === who)) return fail('Not connected', 404);
+      if (!await loadUser(env, who)) return fail('User not found', 404);
+      page.senders[who] = { at: Date.now(), ...was, status: 'accepted', trusted: true };
+    } else return fail('action must be accept, remove, trust or untrust');
+    await putPage(env, page);
+    await setUserLabel(env, who, page.id, body.action !== 'remove');
+    if (was?.status === 'pending' && body.action !== 'remove') await addNotification(env, who, { type: 'page_connected', pageId: page.id,
+      from: user.username, title: page.name, message: `${page.name} accepted your connection. You can send it promos now.` });
+    return ok({ senders: page.senders });
+  }
+
+  // POST /pages/:id/settings { autoSend } — skip approval for everyone
+  if (sub === 'settings' && method === 'POST') {
+    const no = need('admin'); if (no) return no;
+    page.autoSend = !!body.autoSend;
+    await putPage(env, page);
+    return ok({ autoSend: page.autoSend });
+  }
+
+  // POST /pages/:id/submit { url, title, ... } — send a promo straight to a label
+  if (sub === 'submit' && method === 'POST') {
+    if (page.type !== 'label' || (page.senders?.[me]?.status !== 'accepted' && !rank)) return fail(`Connect with ${page.name} first`, 403);
+    if (!body.url || !body.title) return fail('url and title required');
+    const track  = dropTrack(user, body);
+    const status = await submitToPage(env, page, track);
+    if (!status) return json({ ok: false, duplicate: true, error: `You already sent "${track.title}" to ${page.name}` }, 409, CORS);
+    await logSent(env, me, { id: track.id, to: '', toDisplay: page.name, pageId: page.id, status, title: track.title, artist: track.artist, permission: track.permission });
+    return ok({ trackId: track.id, status });
   }
 
   // POST /pages/:id/team { username, role } | { username, remove:true }
@@ -2960,59 +3117,98 @@ async function handlePages(path, request, env, url, CORS) {
   if (sub === 'inbox') {
     const no = need(method === 'GET' ? 'staff' : 'manager'); if (no) return no;
     const box = await kvJson(env, 'pageinbox:' + page.id, []);
-    if (method === 'GET') return ok({ items: box });
-
-    // POST /pages/:id/inbox/:submissionId { action: 'approve'|'decline', note }
-    const item = box.find(s => s.id === subId);
-    if (!item) return fail('Promo not found', 404);
-    if (item.status !== 'pending') return fail(`Already ${item.status} by @${item.by}`, 409);
-    if (body.action !== 'approve' && body.action !== 'decline') return fail('action must be approve or decline');
-    item.status = body.action === 'approve' ? 'approved' : 'declined';
-    item.by = user.username; item.decidedAt = Date.now(); item.reply = String(body.note || '').trim().slice(0, 500);
-    await env.PROMOCAT_KV.put('pageinbox:' + page.id, JSON.stringify(box)); // before delivery: no double approval
-
-    let sent = 0;
-    if (item.status === 'approved') for (const name of Object.keys(page.team)) {
-      if (name === item.from.toLowerCase()) continue;
-      try {
-        const member = await loadUser(env, name);
-        if (!member) continue;
-        member.inbox = Array.isArray(member.inbox) ? member.inbox : [];
-        if (member.inbox.some(t => t.id === item.id)) continue;
-        // Same id for everyone, so ratings reach the sender's sent list
-        member.inbox.push({ ...item.track, viaPage: page.id, viaPageName: page.name, receivedAt: Date.now(), rating: null, feedback: '' });
-        await saveUser(env, member);
-        sent++;
-        if (name !== me) await addNotification(env, name, { type: 'track_drop', from: item.from, trackId: item.id,
-          title: page.name, message: `"${item.track.title}" was approved for ${page.name}` });
-      } catch(e) { /* one bad account shouldn't stop the rest */ }
+    if (method === 'GET') {
+      if (rank >= PAGE_RANK.manager) {
+        const reviews = await pageReviews(env, page.id);
+        for (const s of box) s.reviews = reviews[s.id] || [];
+      }
+      return ok({ items: box });
     }
-    const sender = await loadUser(env, item.from);
-    const entry  = sender?.sentTracks?.find(t => t.id === item.id);
-    if (entry) { entry.status = item.status; if (item.reply) entry.feedback = item.reply; await saveUser(env, sender); }
-    if (sender) await addNotification(env, item.from, { type: 'page_promo_' + item.status, from: user.username, title: page.name,
-      message: `${page.name} ${item.status} "${item.track.title}"` + (item.reply ? `: ${item.reply}` : '') });
+
+    // POST /pages/:id/inbox/:submissionId { action: 'approve'|'decline', to: [usernames], note } | { action: 'reply', note }
+    const item = box.find(s => s.id === subId), note = String(body.note || '').trim().slice(0, 500);
+    if (!item) return fail('Promo not found', 404);
+    const saveBox = () => env.PROMOCAT_KV.put('pageinbox:' + page.id, JSON.stringify(box));
+
+    if (body.action === 'reply') {
+      if (!note) return fail('Write a reply first');
+      item.reply = note;
+      await saveBox();
+      await tellSender(env, page, item, user.username, { type: 'page_promo_reply', message: `${page.name} replied about "${item.track.title}": ${note}` });
+      return ok({ item });
+    }
+
+    if (item.status !== 'pending') return fail(`Already ${item.status === 'approved' ? 'shared' : 'declined'}${item.by ? ' by @' + item.by : ''}`, 409);
+    if (body.action !== 'approve' && body.action !== 'decline') return fail('action must be approve, decline or reply');
+    let to = [];
+    if (body.action === 'approve') {
+      const team = Object.keys(page.team), from = item.from.toLowerCase();
+      to = (Array.isArray(body.to) ? team.filter(n => body.to.map(x => String(x).toLowerCase()).includes(n)) : team).filter(n => n !== from);
+      if (!to.length) return fail('Choose at least one person to share it with');
+      item.to = to;
+    }
+    item.status = body.action === 'approve' ? 'approved' : 'declined';
+    item.by = user.username; item.decidedAt = Date.now(); item.reply = note;
+    await saveBox(); // before delivery: no double approval
+    const sent = await deliverPromo(env, page, item, to, me);
+    await tellSender(env, page, item, user.username, { type: 'page_promo_' + item.status,
+      message: (item.status === 'approved' ? `${page.name} shared "${item.track.title}" with its team` : `${page.name} declined "${item.track.title}"`) + (note ? `: ${note}` : '') });
     return ok({ item, sent });
   }
 
   return fail('Not found', 404);
 }
 
-// Put a submitted promo in a page's shared inbox. Returns false for a repeat.
+// Put an approved promo in team members' own inboxes. Returns how many got it.
+async function deliverPromo(env, page, item, names, quiet) {
+  const got = await Promise.all(names.map(async name => {
+    try {
+      const member = await loadUser(env, name);
+      if (!member) return 0;
+      member.inbox = Array.isArray(member.inbox) ? member.inbox : [];
+      if (member.inbox.some(t => t.id === item.id)) return 0;
+      member.inbox.push({ ...item.track, viaPage: page.id, viaPageName: page.name, viaPageType: page.type, receivedAt: Date.now(), rating: null, feedback: '' });
+      await saveUser(env, member);
+      if (name !== quiet) await addNotification(env, name, { type: 'track_drop', from: item.from, trackId: item.id,
+        title: page.name, message: `New promo for ${page.name}: "${item.track.title}"` });
+      return 1;
+    } catch(e) { return 0; } // one bad account shouldn't stop the rest
+  }));
+  return got.reduce((a, b) => a + b, 0);
+}
+
+// Update the sender's sent list and notify them
+async function tellSender(env, page, item, by, notif) {
+  const sender = await loadUser(env, item.from);
+  if (!sender) return;
+  const entry = sender.sentTracks?.find(t => t.id === item.id);
+  if (entry) { entry.status = item.status; if (item.reply) entry.feedback = item.reply; await saveUser(env, sender); }
+  await addNotification(env, item.from, { from: by, title: page.name, ...notif });
+}
+
+// Put a submitted promo in a page's shared inbox. Waits for approval, unless the
+// page skips it or trusts the sender. Returns the status, or null for a repeat.
 async function submitToPage(env, page, track) {
   const box  = await kvJson(env, 'pageinbox:' + page.id, []);
   const norm = s => (s || '').toLowerCase().replace(/[^a-z0-9]/g, '');
-  if (box.some(s => s.from.toLowerCase() === track.senderUsername.toLowerCase()
-      && (s.track.url === track.url || (norm(track.title) && norm(s.track.title) === norm(track.title) && norm(s.track.artist) === norm(track.artist))))) return false;
-  box.unshift({ id: track.id, track, from: track.senderUsername, at: track.receivedAt, status: 'pending' });
+  const from = track.senderUsername.toLowerCase();
+  if (box.some(s => s.from.toLowerCase() === from
+      && (s.track.url === track.url || (norm(track.title) && norm(s.track.title) === norm(track.title) && norm(s.track.artist) === norm(track.artist))))) return null;
+  const sender = page.senders?.[from], team = Object.keys(page.team).filter(n => n !== from);
+  const auto = team.length > 0 && (page.autoSend || (sender?.status === 'accepted' && sender.trusted) || pageRank(page, from) >= PAGE_RANK.manager);
+  const item = { id: track.id, track, from: track.senderUsername, at: track.receivedAt, status: auto ? 'approved' : 'pending', ...(auto ? { auto: true, to: team, decidedAt: Date.now() } : {}) };
+  box.unshift(item);
+  const gone = [];
   while (box.length > PAGE_INBOX_MAX) {
     const done = box.findLastIndex(s => s.status !== 'pending');
-    box.splice(done < 0 ? box.length - 1 : done, 1);
+    gone.push(...box.splice(done < 0 ? box.length - 1 : done, 1));
   }
   await env.PROMOCAT_KV.put('pageinbox:' + page.id, JSON.stringify(box));
-  await notifyPage(env, page, PAGE_RANK.manager, { type: 'page_promo', from: track.senderUsername, title: page.name,
+  for (const s of gone) await dropReviews(env, page.id, s.id);
+  if (auto) await deliverPromo(env, page, item, team);
+  else await notifyPage(env, page, PAGE_RANK.manager, { type: 'page_promo', from: track.senderUsername, title: page.name,
     message: `@${track.senderUsername} sent "${track.title}" to ${page.name} for approval` });
-  return true;
+  return item.status;
 }
 
 // Notification helpers

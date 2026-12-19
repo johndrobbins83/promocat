@@ -2977,7 +2977,8 @@ html.is-mobile .roster-card-btn { padding: 5px 8px; font-size: 12px; min-height:
   border-radius: 6px;
   box-shadow: 0 0 40px rgba(0,0,0,.9), 0 0 20px rgba(68,221,136,.1);
 }
-  background: var(--win-bg); border: 2px solid var(--border-hi);
+.feedback-box {
+  background: var(--s-1); border: 1px solid var(--s-line); border-radius: 14px; box-sizing: border-box;
   padding: 18px; width: 100%; max-width: 420px;
   display: flex; flex-direction: column; gap: 10px;
 }
@@ -4523,7 +4524,8 @@ body { background: var(--s-base) !important; overflow: hidden !important; height
 #app-main :is(.settings-section, .form-section) { border: 0 !important; border-radius: 9px !important; background: var(--s-2) !important; margin-bottom: 10px; overflow: hidden; }
 #app-main :is(.settings-hdr, .form-section-hdr) { background: none !important; border: 0 !important; color: var(--s-text); font: 600 15px/1.3 var(--s-font) !important; letter-spacing: 0 !important; text-shadow: none !important; }
 #app-main .back-btn { display: none !important; }
-.notif { bottom: 102px !important; top: auto !important; z-index: 100000 !important; background: #222526 !important; color: var(--s-text) !important; border: 1px solid var(--s-line) !important; border-radius: 9px !important; }
+.notif { bottom: 102px !important; top: auto !important; z-index: 100000 !important; background: #222526 !important; color: var(--s-text) !important; border: 1px solid var(--s-line) !important; border-radius: 9px !important; white-space: normal !important; width: max-content; max-width: min(440px, calc(100vw - 32px)) !important; box-sizing: border-box; }
+.notif > * { min-width: 0; overflow-wrap: anywhere; }
 @media (max-width: 899px) { .notif { bottom: 134px !important; } }
 #now-panel .lcd-time { white-space: nowrap; }
 #now-panel .lcd-bpm-display { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
@@ -4562,7 +4564,8 @@ body { background: var(--s-base) !important; overflow: hidden !important; height
 .pg-btn:hover { border-color: var(--s-text); } .pg-btn:disabled { opacity: .45; cursor: default; }
 .pg-btn.main { border-color: var(--s-acc); background: var(--s-acc); color: #0a0c0b; }
 .pg-btn.danger { border-color: transparent; color: #ff8585; }
-.pg-tabs { display: flex; gap: 4px; padding: 6px 12px 0; border-bottom: 1px solid var(--s-line); overflow-x: auto; }
+.pg-tabs { display: flex; gap: 4px; padding: 6px 12px 0; border-bottom: 1px solid var(--s-line); overflow-x: auto; scrollbar-width: none; }
+.pg-tabs::-webkit-scrollbar { display: none; }
 .pg-tabs button { padding: 11px 10px; border: 0; border-bottom: 2px solid transparent; background: none; color: var(--s-dim); font: 600 14px/1.2 var(--s-font); white-space: nowrap; cursor: pointer; }
 .pg-tabs button[aria-selected=true] { border-color: var(--s-acc); color: var(--s-text); }
 .pg-tabs .side-badge { margin-left: 4px; padding: 2px 7px; border-radius: 10px; background: var(--s-acc); color: #0a0c0b; font-size: 11px; }
@@ -4579,13 +4582,24 @@ body { background: var(--s-base) !important; overflow: hidden !important; height
 .pg-who { display: flex; align-items: center; gap: 12px; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; } .pg-who .pg-pic { width: 44px; }
 .pg-play { flex: none; width: 40px; height: 40px; border: 0; border-radius: 50%; background: var(--s-2); color: var(--s-text); cursor: pointer; } .pg-play svg { width: 18px; height: 18px; fill: currentColor; vertical-align: middle; }
 .pg-state { flex: none; } .pg-state.approved { color: var(--s-acc) !important; } .pg-state.declined { color: #ff8585 !important; }
+.pg-promo { border-bottom: 1px solid var(--s-line); } .pg-promo > .pg-row { border: 0; flex-wrap: nowrap; } .pg-promo > :not(.pg-row) { margin: 0 0 14px 50px; } .pg-ask { display: flex; gap: 8px; }
+.pg-share { padding: 12px 14px; border-radius: 10px; background: var(--s-2); } .pg-share > b { display: block; margin-bottom: 4px; font-size: 14px; } .pg-share label { display: flex; align-items: center; gap: 12px; min-height: 44px; font-size: 14px; cursor: pointer; } .pg-share label small { margin-left: auto; color: var(--s-dim); }
+.pg-share input { flex: none; width: 20px; height: 20px; margin: 0; accent-color: var(--s-acc); } .pg-share > div { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.pg-revs { display: grid; gap: 6px; font-size: 14px; line-height: 1.45; } .pg-revs p { margin: 0; overflow-wrap: anywhere; } .pg-revs .stars { white-space: nowrap; } .pg-revs small { color: var(--s-dim); font-size: 13px; }
+.pg-opt { display: flex; align-items: center; gap: 14px; margin: 0 0 14px; padding: 12px 14px; border-radius: 10px; background: var(--s-2); cursor: pointer; } .pg-opt span { flex: 1; min-width: 0; } .pg-opt b, .pg-opt small { display: block; } .pg-opt b { font-size: 14px; } .pg-opt small { margin-top: 2px; font-size: 13px; line-height: 1.45; color: var(--s-dim); } .pg-opt input { flex: none; width: 22px; height: 22px; margin: 0; accent-color: var(--s-acc); }
+.lbl-chip { display: inline-block; max-width: 100%; box-sizing: border-box; margin: 3px 0 1px; padding: 3px 9px; border-radius: 5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; vertical-align: top; background: hsl(var(--h) 65% 74%); color: #0b0d0c; font: 700 12px/1.3 var(--s-font); }
+.promo-row.via-label { box-shadow: inset 3px 0 0 hsl(var(--h) 65% 62%); }
+.lbl-filter { display: flex; gap: 8px; padding: 10px 12px; overflow-x: auto; scrollbar-width: none; } .lbl-filter::-webkit-scrollbar { display: none; }
+.lbl-filter button { flex: none; display: flex; align-items: center; gap: 7px; max-width: 220px; min-height: 36px; padding: 0 14px; border: 0; border-radius: 99px; background: var(--s-2); color: var(--s-text); font: 600 13px/1 var(--s-font); white-space: nowrap; cursor: pointer; } .lbl-filter button span { overflow: hidden; text-overflow: ellipsis; line-height: 1.3; }
+.lbl-filter button[aria-pressed=true] { background: var(--s-text); color: #0b0d0c; } .lbl-filter i { flex: none; width: 9px; height: 9px; border-radius: 3px; background: hsl(var(--h) 65% 62%); }
+.ppl-av.sq, .ppl-av.sq img { border-radius: 9px; } .ppl-av.sq svg { width: 20px; fill: currentColor; }
 .pg-add { display: flex; gap: 8px; margin-bottom: 10px; } .pg-add input { flex: 1; min-width: 0; } .pg-add select { flex: none; width: 124px; }
 .pg-hint { margin: 16px 0 0; max-width: 60ch; font-size: 13px; line-height: 1.5; color: var(--s-dim); }
 #artist-edit-title ~ .settings-save-btn { flex: none; width: auto !important; padding: 9px 26px; }
 #artist-edit-title { flex: 1; min-width: 0; font: 700 18px/1.3 var(--s-font) !important; color: var(--s-text) !important; }
 @media (max-width: 599px) {
   .pg-grid { grid-template-columns: repeat(2, 1fr); } .pg-hero { gap: 14px; padding: 60px 16px 16px; } .pg-hero .pg-pic { width: 92px; }
-  .pg-row { flex-wrap: wrap; } .pg-row > span { flex-basis: calc(100% - 50px); } .pg-row > .pg-btn.main:not(:only-of-type) { margin-left: 50px; }
+  .pg-row { flex-wrap: wrap; } .pg-row > span { flex-basis: calc(100% - 50px); } .pg-row > .pg-btn.main:not(:only-of-type) { margin-left: 50px; } .pg-who ~ .pg-btn.main { margin-left: 0 !important; } .pg-row:has(> .pg-who) { flex-wrap: nowrap; } .pg-promo > .pg-share { margin-left: 0; }
 }
 
 /* ── options menu ── */
@@ -6270,11 +6284,12 @@ button.lib-cover { position: relative; padding: 0; border: 0; overflow: hidden; 
   <!-- ══ PEOPLE ══ -->
   <div id="people-panel-connect">
     <div class="ppl-list" id="people-unified-list">
-      <input class="finput ppl-find" type="search" id="connect-search-input" placeholder="Find someone on PromoCat" aria-label="Find someone on PromoCat"
+      <input class="finput ppl-find" type="search" id="connect-search-input" placeholder="Find people and labels" aria-label="Find people and labels on PromoCat"
              autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" oninput="searchConnectUsers(this.value)">
       <div id="connect-search-results"></div>
       <section id="ppl-requests-section" class="ppl-req" style="display:none"><h3>Requests</h3><div id="connect-pending-list"></div></section>
       <section><h3>Connections <small id="ppl-conn-count"></small></h3><div id="connect-accepted-list"><p class="pg-empty">Log in to see your connections.</p></div></section>
+      <section id="ppl-labels-section" style="display:none"><h3>Labels</h3><div id="ppl-labels-list"></div></section>
       <section id="ppl-sent-section" style="display:none"><h3>Requests you sent</h3><div id="connect-sent-list"></div></section>
       <!-- Hidden stubs for compat -->
       <div hidden><span id="contacts-total-count"></span><div id="contacts-full-list"></div><input type="hidden" id="contact-search-input"><div id="contact-search-results"></div></div>
@@ -6334,7 +6349,7 @@ button.lib-cover { position: relative; padding: 0; border: 0; overflow: hidden; 
     <section class="step" id="promo-step-3">
       <h3><i>3</i>Send it</h3>
       <p class="pr-ready" id="promo-ready"></p>
-      <div class="pr-send"><button type="button" class="pg-btn main" id="promo-send-btn" onclick="dropToInboxes()">Send to inboxes</button><span>Goes straight to their Promos on PromoCat.</span></div>
+      <div class="pr-send"><button type="button" class="pg-btn main" id="promo-send-btn" onclick="dropToInboxes()">Send to inboxes</button><span>Goes to their Promos on PromoCat. Labels may review it first.</span></div>
       <div class="pr-send"><button type="button" class="pg-btn" id="promo-link-btn" onclick="generateAndCopyLink()">Copy link</button><span>Anyone with the link can listen. No account needed.</span></div>
       <div id="promo-share-link" class="pr-link" style="display:none" title="Copy" onclick="navigator.clipboard.writeText(this.textContent).then(()=>notify('✓','Link copied'))"></div>
       <div class="pr-send"><button type="button" class="pg-btn" id="promo-email-btn" onclick="firePromo()">Email it</button><span>For contacts who aren’t on PromoCat. You see a preview first.</span></div>
@@ -7788,6 +7803,8 @@ function logout() {
   document.getElementById('lock-screen').style.display = 'flex';
   document.getElementById('upload-form').style.display = 'none';
   myPages = [];
+  labelConns = [];
+  renderLabelConns();
   syncPages();
   showPagesHome();
   switchTab('player');
@@ -10595,9 +10612,11 @@ let myPages    = [];      // pages I'm on the team of
 let _page      = null;    // the page being viewed
 let _pageTab   = 'about';
 let _pageInbox = null;
+let _share     = null;    // { id, to:Set } while choosing who gets a promo
 let _editPage  = null;    // { type } when new, the page itself when editing
 
 const canPage = (p, role) => (PAGE_RANK[p?.myRole] || 0) >= PAGE_RANK[role];
+const pageTodo = p => canPage(p, 'manager') ? (p.pending || 0) + (p.requests || 0) : 0; // promos to approve + connection requests
 const pageUrl = (id, rest = '') => '/pages/' + encodeURIComponent(id) + rest;
 
 async function loadMyPages() {
@@ -10607,6 +10626,7 @@ async function loadMyPages() {
     if (!ok || !Array.isArray(data.pages)) throw new Error('bad response');
     myPages = data.pages;
     cacheSet(CACHE_PROFILES(), myPages);
+    loadLabelConns();
   } catch(e) {
     const cached = cacheGet(CACHE_PROFILES());
     if (!myPages.length && Array.isArray(cached)) myPages = cached.filter(p => p?.type);
@@ -10620,7 +10640,7 @@ function syncPages() {
   if (activeProfileIdx >= artistProfiles.length) activeProfileIdx = 0;
   renderPagesHome();
   updateManagedArtistsList();
-  const pending = myPages.reduce((n, p) => n + (canPage(p, 'manager') ? p.pending || 0 : 0), 0);
+  const pending = myPages.reduce((n, p) => n + pageTodo(p), 0);
   const nav = document.querySelector('.side-item[data-nav="artist"]');
   nav?.querySelector('.side-badge')?.remove();
   if (pending) nav?.insertAdjacentHTML('beforeend', `<span class="side-badge">${pending}</span>`);
@@ -10640,10 +10660,10 @@ function renderPagesHome() {
     <button type="button" class="pg-card" onclick="openPage('${jsq(p.id)}')">
       <span class="pg-pic ${p.type}">${p.photo ? `<img src="${esc(p.photo)}" alt="">` : ICON[p.type === 'label' ? 'list' : 'star']}</span>
       <b>${esc(p.name)}</b>
-      <small>${p.pending && canPage(p, 'manager') ? `<em>${p.pending} to review</em>` : esc(p.tagline || (p.myRole === 'owner' ? (p.type === 'label' ? 'Label' : 'Artist') : PAGE_ROLES[p.myRole] || ''))}</small>
+      <small>${pageTodo(p) ? `<em>${pageTodo(p)} to review</em>` : esc(p.tagline || (p.myRole === 'owner' ? (p.type === 'label' ? 'Label' : 'Artist') : PAGE_ROLES[p.myRole] || ''))}</small>
     </button>`;
   for (const [type, hint] of [['artist', 'Create a page for yourself or an act you look after: photos, bio, links, contacts and a downloadable press kit.'],
-                              ['label',  'A label page has a roster and a shared promo inbox your team can review together. Needs Plus or Pro.']]) {
+                              ['label',  'A label page has a roster and a shared promo inbox. Add your team, then share promos with the people you choose. Needs Plus or Pro.']]) {
     const el = document.getElementById('pages-' + type);
     if (!el) continue;
     const list = myPages.filter(p => p.type === type);
@@ -10656,7 +10676,7 @@ async function openPage(id, tab) {
   _openPageId = id;
   _page = myPages.find(p => p.id === id) || null;
   _pageTab = tab || 'about';
-  _pageInbox = null;
+  _pageInbox = null; _share = null;
   if (_page) renderPage(); else document.getElementById('page-view').innerHTML = '<p class="pg-empty">Loading…</p>';
   showPagesView('page');
   if (document.querySelector('.tab-panel.active')?.id !== 'panel-artist') switchTab('artist');
@@ -10675,6 +10695,7 @@ async function refreshPage(id) {
     return;
   }
   _page = { ...res.data.page, pending: myPages.find(p => p.id === id)?.pending || 0 };
+  countRequests();
   renderPage();
 }
 
@@ -10688,6 +10709,7 @@ function renderPage() {
   const p = _page, label = p.type === 'label';
   const tabs = [['about', 'About'], [label ? 'roster' : 'labels', label ? 'Roster' : 'Labels']];
   if (p.myRole) tabs.push(['promos', 'Promos' + (p.pending ? ` <span class="side-badge">${p.pending}</span>` : '')], ['team', 'Team']);
+  if (label && canPage(p, 'manager')) tabs.splice(3, 0, ['senders', 'Senders' + (p.requests ? ` <span class="side-badge">${p.requests}</span>` : '')]);
   if (!tabs.some(([k]) => k === _pageTab)) _pageTab = 'about';
   document.getElementById('page-view').innerHTML = `
     <div class="pg-hero${p.heroImage ? ' has-img' : ''}">
@@ -10699,12 +10721,13 @@ function renderPage() {
     </div>
     <div class="pg-acts">
       ${canPage(p, 'manager') ? `<button type="button" class="pg-btn main" onclick="editPage('${jsq(p.id)}')">Edit page</button>` : ''}
+      ${label && !p.myRole && currentUser ? labelConnectBtn(p.id, p.name, p.connection) : ''}
       <button type="button" class="pg-btn" onclick="downloadEPK()">Press kit (PDF)</button>
       ${p.myRole === 'owner' ? `<button type="button" class="pg-btn danger" onclick="deletePage()">Delete</button>`
         : p.myRole ? `<button type="button" class="pg-btn danger" onclick="removeTeamMember('${jsq(currentUser.username.toLowerCase())}')">Leave</button>` : ''}
     </div>
     <div class="pg-tabs" role="tablist">${tabs.map(([k, t]) => `<button type="button" role="tab" aria-selected="${k === _pageTab}" onclick="setPageTab('${k}')">${t}</button>`).join('')}</div>
-    <div class="pg-body">${{ about: pageAbout, roster: pageLinked, labels: pageLinked, promos: pagePromos, team: pageTeam }[_pageTab](p)}</div>`;
+    <div class="pg-body">${{ about: pageAbout, roster: pageLinked, labels: pageLinked, promos: pagePromos, senders: pageSenders, team: pageTeam }[_pageTab](p)}</div>`;
 }
 
 const pageContactNames = type => type === 'label'
@@ -10785,7 +10808,7 @@ function pageTeam(p) {
     ${team.map(([u, r]) => `<div class="pg-row"><span><b>@${esc(u)}</b></span>
       ${admin && r !== 'owner' ? roles(r, `aria-label="Role for ${esc(u)}" onchange="setTeamRole('${jsq(u)}',this.value)"`) + `<button type="button" class="pg-btn" onclick="removeTeamMember('${jsq(u)}')">Remove</button>`
         : `<small>${r === 'owner' ? 'Owner' : PAGE_ROLES[r]}</small>`}</div>`).join('')}
-    <p class="pg-hint"><b>Admins</b> manage the team and roster. <b>Managers</b> edit the page and approve promos. <b>Staff</b> get every approved promo.</p>`;
+    <p class="pg-hint"><b>Admins</b> manage the team and roster. <b>Managers</b> edit the page, accept senders and share promos. <b>Staff</b> get the promos that are shared with them. Promos show up in each person’s own Promos list with a ${esc(p.name)} badge.</p>`;
 }
 
 async function addTeamMember() {
@@ -10820,14 +10843,65 @@ async function loadPageInbox() {
 
 function pagePromos(p) {
   if (!_pageInbox) return '<p class="pg-empty">Loading…</p>';
-  if (!_pageInbox.length) return `<p class="pg-empty">No promos yet. When a connection sends a track and picks ${esc(p.name)}, it waits here for approval, then goes to the whole team.</p>`;
   const can = canPage(p, 'manager');
-  return _pageInbox.map(s => `<div class="pg-row">
-    <button type="button" class="pg-play" onclick="playPagePromo('${jsq(s.id)}')" aria-label="Play ${esc(s.track.title)}">${ICON.play}</button>
-    <span><b>${esc(s.track.title)}</b><small>${esc(s.track.artist)} · from @${esc(s.from)} · ${timeAgo(s.at)}${s.track.note ? `<br>“${esc(s.track.note)}”` : ''}${s.reply ? `<br>Reply: “${esc(s.reply)}”` : ''}</small></span>
-    ${s.status !== 'pending' ? `<small class="pg-state ${s.status}">${s.status === 'approved' ? 'Approved' : 'Declined'} by @${esc(s.by)}</small>`
-      : can ? `<button type="button" class="pg-btn main" onclick="decidePromo('${jsq(s.id)}','approve',this)">Approve</button><button type="button" class="pg-btn" onclick="decidePromo('${jsq(s.id)}','decline',this)">Decline</button>`
-      : '<small class="pg-state">Waiting for approval</small>'}</div>`).join('');
+  if (!_pageInbox.length) return `<p class="pg-empty">No promos yet. ${p.type === 'label' ? 'People connect with the label, then send it music.' : 'A connection can pick this page when they send you a track.'} Promos wait here for approval, then go to the team members you choose.</p>`;
+  return _pageInbox.map(s => {
+    const size = Object.keys(p.team || {}).filter(u => u !== s.from.toLowerCase()).length;
+    const state = s.status === 'pending' ? 'Waiting for approval' : s.status === 'declined' ? 'Declined by @' + esc(s.by)
+      : (s.auto ? 'Shared automatically' : 'Shared by @' + esc(s.by)) + (!s.to ? '' : s.to.length >= size ? ' with everyone' : ' with ' + (s.to.length > 3 ? s.to.length + ' people' : s.to.map(u => '@' + esc(u)).join(', ')));
+    return `<div class="pg-promo"><div class="pg-row">
+      <button type="button" class="pg-play" onclick="playPagePromo('${jsq(s.id)}')" aria-label="Play ${esc(s.track.title)}">${ICON.play}</button>
+      <span><b>${esc(s.track.title)}</b><small>${esc(s.track.artist)} · from @${esc(s.from)} · ${timeAgo(s.at)}${s.track.note ? `<br>“${esc(s.track.note)}”` : ''}${s.status !== 'pending' || !can ? `<br><span class="pg-state ${s.status}">${state}</span>` : ''}${s.reply ? `<br>Reply sent: “${esc(s.reply)}”` : ''}</small></span>
+      ${can ? `<button type="button" class="row-btn" onclick="openPagePromoMenu(event,'${jsq(s.id)}')" title="More" aria-label="More options for ${esc(s.track.title)}">${ICON.more}</button>` : ''}</div>
+      ${s.status === 'pending' && can ? (_share?.id === s.id ? shareForm(p, s) : `<div class="pg-ask"><button type="button" class="pg-btn main" onclick="startShare('${jsq(s.id)}')">Share with team</button><button type="button" class="pg-btn" onclick="decidePromo('${jsq(s.id)}','decline',this)">Decline</button></div>`) : ''}
+      ${s.reviews?.length ? pageReviews(s.reviews) : ''}</div>`;
+  }).join('');
+}
+
+// Who on the team gets this promo: everyone is ticked to start with
+function startShare(id) {
+  const s = _pageInbox.find(x => x.id === id);
+  _share = { id, to: new Set(Object.keys(_page.team || {}).filter(u => u !== s.from.toLowerCase())) };
+  renderPage();
+}
+function cancelShare() { _share = null; renderPage(); }
+function toggleShare(u, on) {
+  if (on) _share.to.add(u); else _share.to.delete(u);
+  const b = document.getElementById('pg-share-go');
+  b.disabled = !_share.to.size; b.textContent = shareLabel();
+}
+const shareLabel = () => `Share with ${_share.to.size} ${_share.to.size === 1 ? 'person' : 'people'}`;
+function shareForm(p, s) {
+  const me = currentUser.username.toLowerCase();
+  return `<div class="pg-share"><b>Who should hear it?</b>
+    ${Object.entries(p.team || {}).filter(([u]) => u !== s.from.toLowerCase()).sort((a, b) => PAGE_RANK[b[1]] - PAGE_RANK[a[1]] || a[0].localeCompare(b[0])).map(([u, role]) =>
+      `<label><input type="checkbox" ${_share.to.has(u) ? 'checked' : ''} onchange="toggleShare('${jsq(u)}',this.checked)">@${esc(u)}${u === me ? ' (you)' : ''}<small>${role === 'owner' ? 'Owner' : PAGE_ROLES[role]}</small></label>`).join('')}
+    <div><button type="button" class="pg-btn main" id="pg-share-go" onclick="decidePromo('${jsq(s.id)}','approve',this)" ${_share.to.size ? '' : 'disabled'}>${shareLabel()}</button><button type="button" class="pg-btn" onclick="cancelShare()">Cancel</button></div></div>`;
+}
+
+function pageReviews(list) {
+  const rated = list.filter(x => x.rating), avg = rated.reduce((n, x) => n + x.rating, 0) / rated.length;
+  return `<div class="pg-revs"><small>Team feedback${rated.length > 1 ? ` · ${avg.toFixed(1)} average from ${rated.length}` : ''}</small>
+    ${list.slice().sort((a, b) => b.at - a.at).map(x => `<p><b>@${esc(x.by)}</b> ${x.rating ? `<span class="stars" aria-label="${x.rating} out of 5">${'★'.repeat(x.rating)}${'☆'.repeat(5 - x.rating)}</span>` : ''} ${esc(x.feedback)}</p>`).join('')}</div>`;
+}
+
+function openPagePromoMenu(e, id) {
+  const s = _pageInbox?.find(x => x.id === id);
+  if (!s) return;
+  const trusted = _page.senders?.[s.from.toLowerCase()]?.trusted;
+  openActionSheet(e, { title: s.track.title, sub: s.track.artist, art: s.track.artUrl }, [
+    { icon: 'user', label: 'View @' + s.from, act: () => openUserProfile(s.from) },
+    s.status !== 'pending' && { icon: 'chat', label: 'Reply to @' + s.from, act: () => replyToSender(id) },
+    _page.type === 'label' && { icon: trusted ? 'minus' : 'check', label: trusted ? 'Stop trusting @' + s.from : 'Always trust @' + s.from, act: () => senderAct(s.from.toLowerCase(), trusted ? 'untrust' : 'trust') },
+  ]);
+}
+
+async function replyToSender(id) {
+  const s = _pageInbox?.find(x => x.id === id);
+  if (!s) return;
+  const note = prompt(`Reply to @${s.from} from ${_page.name}:`, '');
+  if (!note?.trim()) return;
+  if (await pageCall('POST', '/inbox/' + encodeURIComponent(id), { action: 'reply', note })) { notify('✓', 'Reply sent to @' + s.from); if (_page) loadPageInbox(); }
 }
 
 async function decidePromo(id, action, btn) {
@@ -10836,11 +10910,117 @@ async function decidePromo(id, action, btn) {
     note = prompt('Add a short reply for the sender (optional):', '');
     if (note === null) return;
   }
-  btn.closest('.pg-row').querySelectorAll('.pg-btn').forEach(b => { b.disabled = true; });
-  const r = await pageCall('POST', '/inbox/' + encodeURIComponent(id), { action, note });
-  if (r) notify('✓', action === 'approve' ? `Approved and sent to ${r.sent} team member${r.sent === 1 ? '' : 's'}` : 'Declined');
+  const body = { action, note };
+  if (action === 'approve') body.to = [..._share.to];
+  btn.closest('.pg-promo').querySelectorAll('.pg-btn').forEach(b => { b.disabled = true; });
+  const r = await pageCall('POST', '/inbox/' + encodeURIComponent(id), body);
+  if (r) notify('✓', action === 'approve' ? `Shared with ${r.sent} ${r.sent === 1 ? 'person' : 'people'}` : 'Declined');
+  _share = null;
   if (_page) loadPageInbox();
 }
+
+// ── Senders: who may send promos to this label ──
+function pageSenders(p) {
+  if (!p.senders) return '<p class="pg-empty">Loading…</p>';
+  const admin = canPage(p, 'admin');
+  const all = Object.entries(p.senders).sort((a, b) => a[0].localeCompare(b[0])), ask = all.filter(([, s]) => s.status === 'pending'), on = all.filter(([, s]) => s.status === 'accepted');
+  const who = (u, sub) => `<button type="button" class="pg-who" onclick="openUserProfile('${jsq(u)}')"><span><b>@${esc(u)}</b><small>${sub}</small></span></button>`;
+  return `
+    <label class="pg-opt"><span><b>Skip approval for everyone</b><small>${p.autoSend ? 'On. Every promo goes straight to the whole team.' : 'Off. Promos wait for a manager, except from senders you trust.'}${admin ? '' : ' Only admins can change this.'}</small></span>
+      <input type="checkbox" ${p.autoSend ? 'checked' : ''} ${admin ? '' : 'disabled'} onchange="setAutoSend(this)"></label>
+    ${ask.length ? '<h3>Requests</h3>' + ask.map(([u, s]) => `<div class="pg-row">${who(u, s.note ? '“' + esc(s.note) + '”' : 'Wants to send you promos')}
+      <button type="button" class="pg-btn main" onclick="senderAct('${jsq(u)}','accept')">Accept</button><button type="button" class="pg-btn" onclick="senderAct('${jsq(u)}','remove')">Decline</button></div>`).join('') : ''}
+    <h3>Connected senders</h3>
+    ${on.map(([u, s]) => `<div class="pg-row">${who(u, s.trusted ? 'Trusted: skips approval' : 'Needs approval')}
+      <button type="button" class="pg-btn" onclick="senderAct('${jsq(u)}','${s.trusted ? 'untrust' : 'trust'}')">${s.trusted ? 'Untrust' : 'Trust'}</button><button type="button" class="pg-btn" onclick="senderAct('${jsq(u)}','remove')">Remove</button></div>`).join('')
+      || `<p class="pg-empty">Nobody yet. People can find ${esc(p.name)} by searching in the People tab, then press Connect.</p>`}
+    <p class="pg-hint">Promos from <b>trusted</b> senders go straight to the whole team. Everyone else’s wait in the Promos tab.</p>`;
+}
+function countRequests() {
+  if (!_page?.senders) return;
+  _page.requests = Object.values(_page.senders).filter(s => s.status === 'pending').length;
+  const mine = myPages.find(p => p.id === _page.id);
+  if (mine && mine.requests !== _page.requests) { mine.requests = _page.requests; syncPages(); }
+}
+async function senderAct(username, action) {
+  if (action === 'remove' && _page.senders?.[username]?.status === 'accepted' && !confirm(`Disconnect @${username} from ${_page.name}? They won't be able to send it promos.`)) return;
+  const id = _page.id, r = await pageCall('POST', '/senders', { username, action });
+  if (!r || _page?.id !== id) return;
+  _page.senders = r.senders;
+  countRequests();
+  renderPage();
+  notify('✓', { accept: `@${username} can now send promos to ${_page.name}`, remove: `@${username} removed`, trust: `Promos from @${username} now go straight to the team`, untrust: `Promos from @${username} need approval again` }[action]);
+}
+async function setAutoSend(box) {
+  const id = _page.id, r = await pageCall('POST', '/settings', { autoSend: box.checked });
+  if (_page?.id !== id) return;
+  if (r) _page.autoSend = r.autoSend;
+  renderPage();
+}
+
+// ── Labels I can send promos to ──
+let labelConns = [];             // [{ id, name, photo, status:'pending'|'accepted' }]
+let selectedLabels = new Set();  // ids ticked in Send a promo
+const labelAvatar = l => `<span class="ppl-av sq">${l.photo ? `<img src="${esc(l.photo)}" alt="">` : ICON.list}</span>`;
+const myLabels = () => labelConns.filter(l => l.status === 'accepted');
+// Every label gets its own steady colour
+const labelHue = id => [...String(id)].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 360, 7);
+
+async function loadLabelConns() {
+  const user = currentUser?.username;
+  if (!user) return;
+  try {
+    const { ok, data } = await api('GET', '/pages/connected', null);
+    if (!ok || !Array.isArray(data.labels) || currentUser?.username !== user) return;
+    labelConns = data.labels.sort((a, b) => a.name.localeCompare(b.name));
+  } catch(e) { return; }
+  renderLabelConns();
+}
+function renderLabelConns() {
+  const ok = new Set(myLabels().map(l => l.id));
+  for (const id of [...selectedLabels]) if (!ok.has(id)) selectedLabels.delete(id);
+  document.getElementById('ppl-labels-section').style.display = labelConns.length ? '' : 'none';
+  document.getElementById('ppl-labels-list').innerHTML = labelConns.map(l => labelRow(l, l.status === 'pending' ? 'Waiting for a reply' : 'Label', l.status === 'pending'
+    ? `<button type="button" class="pg-btn danger" onclick="labelConnect('${jsq(l.id)}','${jsq(l.name)}','cancel')">Cancel</button>`
+    : `<button type="button" class="row-btn" onclick="sendPromoToLabel('${jsq(l.id)}')" title="Send a promo" aria-label="Send ${esc(l.name)} a promo">${ICON.send}</button>
+       <button type="button" class="row-btn" onclick="openLabelMenu(event,'${jsq(l.id)}')" title="More" aria-label="More options for ${esc(l.name)}">${ICON.more}</button>`)).join('');
+  renderContacts();
+}
+const labelRow = (l, sub, acts) => `<div class="ppl-row"><button type="button" class="ppl-who" onclick="openPage('${jsq(l.id)}')">${labelAvatar(l)}<span><b>${esc(l.name)}</b><small>${sub}</small></span></button><span class="ppl-acts">${acts}</span></div>`;
+function openLabelMenu(e, id) {
+  const l = labelConns.find(x => x.id === id);
+  if (l) openActionSheet(e, { title: l.name, sub: 'Label', artHtml: labelAvatar(l) }, [
+    { icon: 'info', label: 'Open label page', act: () => openPage(id) },
+    { icon: 'send', label: 'Send a promo', act: () => sendPromoToLabel(id) },
+    { icon: 'trash', label: 'Remove connection', danger: true, act: () => labelConnect(id, l.name, 'cancel', true) },
+  ]);
+}
+function labelConnectBtn(id, name, status) {
+  const b = (cls, text, act) => `<button type="button" class="pg-btn${cls}" onclick="${act}">${text}</button>`, args = `'${jsq(id)}','${jsq(name)}'`;
+  return status === 'accepted' ? b(' main', 'Send a promo', `sendPromoToLabel('${jsq(id)}')`) + b('', 'Disconnect', `labelConnect(${args},'cancel',true)`)
+    : status === 'pending' ? b('', 'Cancel request', `labelConnect(${args},'cancel')`) : b(' main', 'Connect', `labelConnect(${args},'request')`);
+}
+async function labelConnect(id, name, action, ask) {
+  if (ask && !confirm(`Disconnect from ${name}?`)) return;
+  try {
+    const { ok, data } = await api('POST', pageUrl(id, '/connect'), { action });
+    if (!ok) { notify('😾', data?.error || 'That didn\'t work'); return; }
+    notify('✓', action === 'request' ? `Request sent to ${name}` : ask ? `Disconnected from ${name}` : 'Request cancelled');
+    if (_page?.id === id) { _page.connection = data.connection; renderPage(); }
+    await loadLabelConns();
+    const q = document.getElementById('connect-search-input');
+    if (q.value.trim()) searchConnectUsers(q.value);
+  } catch(e) { notify('😾', 'Server unreachable'); }
+}
+async function sendPromoToLabel(id) {
+  if (!myLabels().some(l => l.id === id)) await loadLabelConns();
+  if (!myLabels().some(l => l.id === id)) { notify('😾', 'Connect with this label first'); return; }
+  selectedLabels.add(id);
+  switchTab('connections');
+  switchPeopleTab('promo');
+  renderContacts();
+}
+function toggleLabelSelect(id, on) { if (on) selectedLabels.add(id); else selectedLabels.delete(id); updatePromoSummary(); }
 
 async function playPagePromo(id) {
   const t = _pageInbox?.find(s => s.id === id)?.track;
@@ -11228,6 +11408,7 @@ function addToPromo(e, origIdx) {
 
 let activeCat    = 'all';
 let activeArtist = 'all'; // artist filter (MY TRACKS)
+let inboxLabel   = 'all'; // 'all', 'direct' or a page id
 let inboxArtist  = 'all'; // inbox filters
 let inboxGenre   = 'all';
 let inboxSort    = 'newest';
@@ -11301,6 +11482,8 @@ function setInboxArtist(a) {
   if (dot) dot.classList.toggle('has-filter', a !== 'all');
   renderInbox();
 }
+
+function setInboxLabel(k) { inboxLabel = k; renderInbox(); }
 
 function setInboxGenre(g) {
   inboxGenre = g;
@@ -13894,9 +14077,9 @@ function renderSavedPromoList() {
 function updatePromoSummary() {
   const $ = id => document.getElementById(id), pl = promoPlaylists[activePromoPlIdx], building = !$('promo-build-section').hidden;
   const n = pl && !building ? plGetIndices(pl).length : 0, sel = contacts.filter((_, i) => selectedContacts.has(i));
-  const users = sel.filter(c => c.username).length, mails = sel.filter(_isEmailContact).length;
+  const labels = selectedLabels.size, all = sel.length + labels, users = sel.filter(c => c.username).length + labels, mails = sel.filter(_isEmailContact).length;
   const tr = n + ' track' + (n !== 1 ? 's' : '');
-  $('contact-count').textContent = contacts.length ? `${sel.length} of ${contacts.length} selected` : '';
+  $('contact-count').textContent = contacts.length + myLabels().length ? `${all} of ${contacts.length + myLabels().length} selected` : '';
   $('promo-chosen').hidden = !pl || building;
   if (pl) $('promo-chosen-name').textContent = pl.name + ' · ' + tr;
   $('promo-send-btn').textContent = users ? `Send to ${users} inbox${users !== 1 ? 'es' : ''}` : 'Send to inboxes';
@@ -13907,8 +14090,8 @@ function updatePromoSummary() {
   $('promo-ready').textContent = building ? 'Save your playlist in step 1 first.'
     : !pl ? 'Choose a playlist in step 1 to get started.'
     : !n ? `“${pl.name}” has no tracks yet. Add some in step 1.`
-    : !sel.length ? `“${pl.name}” is ready. Choose people in step 2, or just copy the link.`
-    : `“${pl.name}” (${tr}) is ready for ${sel.length} ${sel.length === 1 ? 'person' : 'people'}.`;
+    : !all ? `“${pl.name}” is ready. Choose people in step 2, or just copy the link.`
+    : `“${pl.name}” (${tr}) is ready for ${[labels && `${labels} label${labels !== 1 ? 's' : ''}`, sel.length && `${sel.length} ${sel.length === 1 ? 'person' : 'people'}`].filter(Boolean).join(' and ')}.`;
 }
 
 function newPromoPlaylist() {
@@ -13987,7 +14170,9 @@ function renderContacts() {
   const el = document.getElementById('contact-list');
   if (!el) return;
   const y = el.scrollTop, linked = new Set((window._connectedCache || []).map(_contactKey));
-  el.innerHTML = contacts.map((c, i) => ({ c, i })).sort((a, b) => (a.c.name || '').localeCompare(b.c.name || '')).map(({ c, i }) => `
+  el.innerHTML = myLabels().map(l => `
+    <div class="pk-row"><label class="pk-hit tap"><input type="checkbox" ${selectedLabels.has(l.id) ? 'checked' : ''} onchange="toggleLabelSelect('${jsq(l.id)}',this.checked)">${labelAvatar(l)}<span class="pk-text"><b>${esc(l.name)}</b><small>Label</small></span></label></div>`).join('') +
+    contacts.map((c, i) => ({ c, i })).sort((a, b) => (a.c.name || '').localeCompare(b.c.name || '')).map(({ c, i }) => `
     <div class="pk-row"><label class="pk-hit tap"><input type="checkbox" ${selectedContacts.has(i) ? 'checked' : ''} onchange="toggleContactSelect(${i})">${personAvatar(c)}<span class="pk-text"><b>${esc(c.name || c.username || c.email)}</b><small>${c.username ? '@' + esc(c.username) + ' · PromoCat inbox' : esc(c.email || '') + ' · Email'}</small></span></label>${c.username && linked.has(_contactKey(c)) ? '' : `<button type="button" class="row-btn" onclick="removeContact(${i})" title="Delete contact" aria-label="Delete ${esc(c.name || c.email)}">${ICON.trash}</button>`}</div>`).join('')
     || '<p class="pg-empty">Nobody here yet. Connect with people in the People tab, or add an email address below.</p>';
   el.scrollTop = y;
@@ -14000,7 +14185,8 @@ function toggleContactSelect(i) {
 }
 
 async function dropToInboxes() {
-  const toSend = contacts.filter((c, i) => selectedContacts.has(i) && c.username);
+  const toSend = [...myLabels().filter(l => selectedLabels.has(l.id)).map(l => ({ to: l.name, url: pageUrl(l.id, '/submit') })),
+    ...contacts.filter((c, i) => selectedContacts.has(i) && c.username).map(c => ({ to: '@' + c.username, url: '/submit-track/' + c.username }))];
   const pl = promoPlaylists[activePromoPlIdx], tracks = pl ? plGetTracks(pl) : [];
   if (_promoSending || !toSend.length || !tracks.length) return;
   const btn = document.getElementById('promo-send-btn'), failed = [];
@@ -14013,7 +14199,7 @@ async function dropToInboxes() {
       let got = 0;
       for (const track of tracks) {
         try {
-          const { ok } = await api('POST', '/submit-track/' + c.username, {
+          const { ok } = await api('POST', c.url, {
             title: track.title, artist: track.artist, album: track.album,
             bpm: track.bpm, genre: track.genre, artUrl: track.artUrl,
             url: track.url, note: pl.name, permission: track.avail === 'free' ? 'free' : 'stream',
@@ -14022,7 +14208,7 @@ async function dropToInboxes() {
         } catch(e) {}
       }
       sent += got;
-      if (got < tracks.length) failed.push('@' + c.username);
+      if (got < tracks.length) failed.push(c.to);
     }
   } finally { _promoSending = false; updatePromoSummary(); }
   notify(failed.length ? '😾' : '✓', failed.length ? `${sent} of ${tracks.length * toSend.length} tracks sent. Not everything reached ${failed.join(', ')}.`
@@ -14072,11 +14258,13 @@ function removeContact(i) {
 
 function selectAllContacts() {
   contacts.forEach((_, i) => selectedContacts.add(i));
+  myLabels().forEach(l => selectedLabels.add(l.id));
   renderContacts();
 }
 
 function clearContactSelection() {
   selectedContacts.clear();
+  selectedLabels.clear();
   renderContacts();
 }
 
@@ -15268,14 +15456,15 @@ function renderInboxRows(rows) {
   return rows.map(({ t, i }, n) => {
     const from = t.senderUsername || t.senderName || '';
     return `
-    <div class="pl-item promo-row${!t.listened ? ' unlistened' : ''}${i === inboxCurIdx ? ' cur' : ''}" data-inbox-idx="${i}">
+    <div class="pl-item promo-row${!t.listened ? ' unlistened' : ''}${i === inboxCurIdx ? ' cur' : ''}${t.viaPage ? ' via-label' : ''}"${t.viaPage ? ` style="--h:${labelHue(t.viaPage)}"` : ''} data-inbox-idx="${i}">
       <div class="pl-left" onclick="_userHasInteracted=true;loadInboxTrack(${i})">
         <span class="pl-num">${n + 1}</span>
         <span class="pl-thumb">${t.artUrl ? `<img src="${esc(t.artUrl)}" alt="" loading="lazy" onerror="this.outerHTML=ICON.note">` : ICON.note}</span>
         <div class="pl-info">
           <div class="pl-title">${!t.listened ? '<i class="new-dot" title="New"></i>' : ''}${esc(t.title)}</div>
           <div class="pl-artist">${esc(t.artist)}${t.album && t.album !== 'Unknown Album' ? ' · ' + esc(t.album) : ''}</div>
-          <div class="pl-from">${from ? 'From @' + esc(from) : 'Anonymous'}${t.viaPage ? ' via ' + esc(t.viaPageName) : ''} · ${new Date(t.submittedAt || t.receivedAt || Date.now()).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}</div>
+          <div class="pl-from">${from ? 'From @' + esc(from) : 'Anonymous'} · ${new Date(t.submittedAt || t.receivedAt || Date.now()).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}</div>
+          ${t.viaPage ? `<span class="lbl-chip">${esc(t.viaPageName || 'Label')}</span>` : ''}
           ${t.note ? `<div class="pl-note">“${esc(t.note)}”</div>` : ''}
           ${t.rating || t.feedback ? `<div class="pl-note">${t.rating ? `<span class="stars">${'★'.repeat(t.rating)}</span> ` : ''}${t.feedback ? 'You said: ' + esc(t.feedback) : ''}</div>` : ''}
         </div>
@@ -16191,7 +16380,7 @@ function setPlaylistMode(mode) {
     clearPlaylistView();
     if (mode === 'inbox') {
       // Reset inbox filters on each visit
-      inboxArtist = 'all'; inboxGenre = 'all'; inboxSort = 'newest';
+      inboxArtist = 'all'; inboxGenre = 'all'; inboxSort = 'newest'; inboxLabel = 'all';
       const filterBar = document.getElementById('pl-filter-bar');
       if (filterBar) filterBar.style.display = '';
       // Reset sort button highlight to NEWEST
@@ -16256,6 +16445,12 @@ function renderInbox() {
     saveInbox();
   }
   let filteredInbox = inbox.map((t, i) => ({ t, i }));
+  const labels = new Map(inbox.filter(t => t.viaPage).map(t => [t.viaPage, t.viaPageName || 'Label']));
+  if (inboxLabel !== 'all' && (inboxLabel === 'direct' ? !labels.size : !labels.has(inboxLabel))) inboxLabel = 'all';
+  if (inboxLabel !== 'all') filteredInbox = filteredInbox.filter(({ t }) => inboxLabel === 'direct' ? !t.viaPage : t.viaPage === inboxLabel);
+  const chip = (k, name) => `<button type="button" aria-pressed="${inboxLabel === k}" onclick="setInboxLabel('${jsq(k)}')">${labels.has(k) ? `<i style="--h:${labelHue(k)}"></i>` : ''}<span>${esc(name)}</span></button>`;
+  const chips = labels.size ? `<div class="lbl-filter" role="group" aria-label="Show promos from">${chip('all', 'All')}${chip('direct', 'Sent to me')}${[...labels].map(([k, n]) => chip(k, n)).join('')}</div>` : '';
+  const chipX = list.querySelector('.lbl-filter')?.scrollLeft || 0;
   if (_libSearch) filteredInbox = filteredInbox.filter(({ t }) => matchesLibSearch(t));
   if (inboxArtist && inboxArtist !== 'all') {
     filteredInbox = filteredInbox.filter(({ t }) => (t.artist || '') === inboxArtist);
@@ -16277,7 +16472,8 @@ function renderInbox() {
   // Populate inbox artist filter
   requestAnimationFrame(populateInboxArtistFilter);
 
-  list.innerHTML = renderInboxRows(sortedInbox) || '<div class="pl-empty">No promos match.</div>';
+  list.innerHTML = chips + (renderInboxRows(sortedInbox) || '<div class="pl-empty">No promos match.</div>');
+  if (chipX && chips) list.querySelector('.lbl-filter').scrollLeft = chipX;
 }
 
 // ═══════════════════════════════════════════════
@@ -16310,15 +16506,15 @@ async function renderSentTracks() {
   list.innerHTML = _sentTracks.map((t, i) => `
     <div class="inbox-item" style="cursor:default;">
       <div style="display:flex;align-items:center;gap:10px;margin-bottom:8px;padding-bottom:8px;border-bottom:1px solid var(--border-lo);">
-        <div style="width:36px;height:36px;border-radius:50%;background:rgba(68,221,136,.12);border:1px solid var(--border-lo);display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0;cursor:pointer;" onclick="openUserProfile('${jsq(t.to)}')">📤</div>
+        <div style="width:36px;height:36px;border-radius:50%;background:rgba(68,221,136,.12);border:1px solid var(--border-lo);display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0;cursor:pointer;" onclick="${t.to ? `openUserProfile('${jsq(t.to)}')` : `openPage('${jsq(t.pageId)}')`}">📤</div>
         <div style="flex:1;min-width:0;">
-          <div style="font-family:Inter,sans-serif;font-size:13px;font-weight:700;color:var(--cat-orange);cursor:pointer;" onclick="openUserProfile('${jsq(t.to)}')">→ @${esc(t.to)}</div>
-          ${t.toDisplay && t.toDisplay !== t.to ? `<div style="font-family:Inter,sans-serif;font-size:12px;color:var(--text-muted);">${esc(t.toDisplay)}</div>` : ''}
+          <div style="font-family:Inter,sans-serif;font-size:13px;font-weight:700;color:var(--cat-orange);cursor:pointer;" onclick="${t.to ? `openUserProfile('${jsq(t.to)}')` : `openPage('${jsq(t.pageId)}')`}">→ ${t.to ? '@' + esc(t.to) : esc(t.toDisplay)}</div>
+          ${t.to && t.toDisplay && t.toDisplay !== t.to ? `<div style="font-family:Inter,sans-serif;font-size:12px;color:var(--text-muted);">${esc(t.toDisplay)}</div>` : ''}
         </div>
         <div style="font-family:Inter,sans-serif;font-size:12px;color:var(--text-muted);flex-shrink:0;">${new Date(t.sentAt || 0).toLocaleDateString()}</div>
       </div>
       <div class="inbox-title">${esc(t.title)}</div>
-      <div class="inbox-artist">${esc(t.artist)}${t.pageId ? ` · <span class="pg-state ${t.status}">${{ pending: 'Waiting for approval', approved: 'Approved', declined: 'Declined' }[t.status] || ''}</span>` : ''}</div>
+      <div class="inbox-artist">${esc(t.artist)}${t.pageId ? ` · <span class="pg-state ${t.status}">${{ pending: 'Waiting for approval', approved: 'Shared with the team', declined: 'Declined' }[t.status] || ''}</span>` : ''}</div>
       <div style="display:flex;align-items:center;gap:8px;margin-top:6px;flex-wrap:wrap;">
         <span style="font-family:Inter,sans-serif;font-size:12px;color:${permColor(t.permission)};">${permLabel(t.permission)}</span>
         ${t.rating ? `<span style="font-family:Inter,sans-serif;font-size:14px;color:#ffaa22;">${stars(t.rating)}</span>` : '<span style="font-family:Inter,sans-serif;font-size:12px;color:var(--text-muted);">NO RATING YET</span>'}
@@ -17493,10 +17689,12 @@ function openInboxFeedback(i) {
   if (!t) return;
   const trackId = t.id || t.url || i;
   const trackTitle = t.title || 'Track';
-  openFeedbackModal(trackId, trackTitle);
+  openFeedbackModal(trackId, trackTitle, t.viaPage ? t.viaPageName || 'the label' : '');
 }
 
-function openFeedbackModal(trackId, trackTitle) {
+function openFeedbackModal(trackId, trackTitle, team) {
+  document.getElementById('feedback-who').textContent = team ? `Only ${team}’s managers see this, not the sender.` : '';
+  document.getElementById('feedback-text').placeholder = team ? 'What do you think? (optional)' : 'Leave a note for the artist... (optional)';
   _feedbackTrackId = trackId;
   _feedbackStars   = 0;
   document.getElementById('feedback-track-info').textContent = '"' + trackTitle + '"';
@@ -17526,7 +17724,7 @@ async function submitFeedback() {
     });
     if (!ok) { notify('😾', data.error || 'Failed'); return; }
     closeFeedbackModal();
-    notify('⭐', 'Feedback sent!');
+    notify('⭐', data?.team ? 'Feedback shared with the managers' : 'Feedback sent!');
     // Refresh inbox display
     const pl = await api('GET', '/playlist', null);
     if (pl.ok && Array.isArray(pl.data.inbox)) {
@@ -17820,7 +18018,11 @@ async function refreshDropConnections() {
 }
 
 function renderDropPicker(picker, t, trackIdx) {
-  const listHtml = _dropConnections.length
+  const listHtml = myLabels().map(l => `
+        <div class="drop-picker-user">
+          <div class="drop-picker-uname">${esc(l.name)} <span style="opacity:.65;font-weight:400">label</span></div>
+          <button class="drop-picker-send" onclick="openDropPerm('','${jsq(l.name)}',${trackIdx},'${jsq(l.id)}');event.stopPropagation();">📬 DROP</button>
+        </div>`).join('') + (_dropConnections.length
     ? _dropConnections.map(c => `
         <div class="drop-picker-user">
           <div class="drop-picker-uname">@${esc(c.username)}</div>
@@ -17829,7 +18031,7 @@ function renderDropPicker(picker, t, trackIdx) {
             📬 DROP
           </button>
         </div>`).join('')
-    : '<div class="drop-picker-empty">NO CONNECTIONS YET<br><br>ADD CONNECTIONS IN<br>SETTINGS → CONNECTIONS</div>';
+    : myLabels().length ? '' : '<div class="drop-picker-empty">No connections yet.<br>Find people and labels in the People tab.</div>');
 
   picker.innerHTML =
     '<div class="drop-picker-hdr">' +
@@ -17844,12 +18046,14 @@ function renderDropPicker(picker, t, trackIdx) {
 let _dropPermUsername  = null;
 let _dropPermTrackIdx  = null;
 let _dropPermSelected  = 'stream';
+let _dropPermLabel     = null; // { id, name } when sending to a label instead of a person
 
-function openDropPerm(username, displayName, trackIdx) {
+function openDropPerm(username, displayName, trackIdx, labelId) {
   _dropPermUsername = username;
   _dropPermTrackIdx = trackIdx;
   _dropPermSelected = 'stream';
   closeDropPicker();
+  _dropPermLabel = labelId ? { id: labelId, name: displayName } : null;
   const t = playlist[trackIdx];
   if (!t) return;
 
@@ -17858,7 +18062,7 @@ function openDropPerm(username, displayName, trackIdx) {
   const dpn = document.getElementById('drop-perm-note');
   if (!dpt) { console.error('drop-perm-overlay missing from DOM'); return; }
   dpt.textContent = t.title + ' — ' + t.artist;
-  if (dpu) dpu.textContent = 'TO: @' + username;
+  if (dpu) dpu.textContent = 'TO: ' + (labelId ? displayName : '@' + username);
   if (dpn) dpn.value = '';
 
   // Always show all 3 options — update descriptions based on track type
@@ -17883,7 +18087,7 @@ function openDropPerm(username, displayName, trackIdx) {
   const pageSel = document.getElementById('drop-page'), pageSec = document.getElementById('drop-page-section');
   pageSel.innerHTML = `<option value="">@${esc(username)} directly</option>`;
   pageSec.style.display = 'none';
-  api('GET', '/pages/of/' + encodeURIComponent(username), null).then(({ ok, data }) => {
+  if (!labelId) api('GET', '/pages/of/' + encodeURIComponent(username), null).then(({ ok, data }) => {
     if (!ok || !data.pages?.length || _dropPermUsername !== username) return;
     pageSel.insertAdjacentHTML('beforeend', data.pages.map(p => `<option value="${esc(p.id)}">${esc(p.name)} (${p.type})</option>`).join(''));
     pageSec.style.display = '';
@@ -17905,10 +18109,11 @@ function closeDropPerm() {
   if (dpO) dpO.classList.remove('open');
   _dropPermUsername = null;
   _dropPermTrackIdx = null;
+  _dropPermLabel = null;
 }
 
 async function confirmDropTrack() {
-  if (!_dropPermUsername || _dropPermTrackIdx === null) return;
+  if ((!_dropPermUsername && !_dropPermLabel) || _dropPermTrackIdx === null) return;
   // Capture vars BEFORE closeDropPerm nulls them
   const username = _dropPermUsername;
   const trackIdx = _dropPermTrackIdx;
@@ -17917,7 +18122,7 @@ async function confirmDropTrack() {
   const note = (document.getElementById('drop-perm-note')?.value || '').trim();
   const perm = _dropPermSelected;
   const pageSel = document.getElementById('drop-page');
-  const page = pageSel?.value ? { id: pageSel.value, name: pageSel.selectedOptions[0].textContent } : null;
+  const page = _dropPermLabel ? { ..._dropPermLabel, direct: true } : pageSel?.value ? { id: pageSel.value, name: pageSel.selectedOptions[0].textContent } : null;
   closeDropPerm();
   await dropTrackTo(username, trackIdx, perm, note, page);
 }
@@ -17931,7 +18136,7 @@ async function dropTrackTo(username, trackIdx, permission, note, page) {
   // Build payload — only share download links if permission allows
   const allowDownload = permission === 'download' || permission === 'free' || t.downloadable;
   try {
-    const { ok, data } = await api('POST', '/submit-track/' + username, {
+    const { ok, data } = await api('POST', page?.direct ? pageUrl(page.id, '/submit') : '/submit-track/' + username, {
       url:          t.url,
       title:        t.title,
       artist:       t.artist,
@@ -17955,7 +18160,7 @@ async function dropTrackTo(username, trackIdx, permission, note, page) {
       }
       return;
     }
-    notify('✓', page ? '"' + t.title + '" sent to ' + page.name + ' for approval' : '"' + t.title + '" sent to @' + username + '!');
+    notify('✓', page ? '"' + t.title + '" sent to ' + page.name + (data?.status === 'approved' ? '’s team' : ' for approval') : '"' + t.title + '" sent to @' + username + '!');
   } catch(e) { notify('😾', 'Server unreachable'); }
 }
 
@@ -17992,6 +18197,7 @@ async function loadConnectTab() {
 
 // Load ALL accepted connections (both directions) for MY CONNECTIONS panel
 async function loadAllConnections() {
+  loadLabelConns();
   // Always load /following for sent requests + cache
   try {
     const fwRes = await api('GET', '/following', null);
@@ -18093,15 +18299,20 @@ function searchConnectUsers(q) {
   if (q.length < 2) { el.innerHTML = ''; return; }
   el.innerHTML = '<p class="pg-empty">Searching…</p>';
   _connectSearchTimer = setTimeout(async () => {
-    let users = null;
-    try { const { ok, data } = await api('GET', '/search-users?q=' + encodeURIComponent(q), null); if (ok) users = data.users || data.results || []; } catch(e) {}
+    let users = null, labels = [];
+    await Promise.all([
+      api('GET', '/search-users?q=' + encodeURIComponent(q), null).then(({ ok, data }) => { if (ok) users = data.users || data.results || []; }).catch(() => {}),
+      api('GET', '/pages/search?type=label&q=' + encodeURIComponent(q), null).then(({ ok, data }) => { if (ok) labels = (data.pages || []).filter(p => p.type === 'label'); }).catch(() => {}),
+    ]);
     if (document.getElementById('connect-search-input').value.trim() !== q) return; // typed on meanwhile
     const status = u => (window._connectedCache || []).some(f => f.username === u.username) ? 'Connected'
       : (window._followingCache || []).some(f => f.username === u.username && f.status === 'pending') ? 'Requested' : '';
-    el.innerHTML = !users ? '<p class="pg-empty">Search isn’t working right now. Try again in a moment.</p>'
-      : !users.length ? `<p class="pg-empty">Nobody called “${esc(q)}” on PromoCat.</p>`
+    const labelHtml = labels.map(l => labelRow(l, 'Label' + (l.tagline ? ' · ' + esc(l.tagline) : ''), l.mine ? '<small class="ppl-state">Your label</small>' : l.connection ? `<small class="ppl-state">${l.connection === 'accepted' ? 'Connected' : 'Requested'}</small>`
+      : `<button type="button" class="pg-btn main" onclick="labelConnect('${jsq(l.id)}','${jsq(l.name)}','request')">Connect</button>`)).join('');
+    el.innerHTML = labelHtml + (!users ? '<p class="pg-empty">Search isn’t working right now. Try again in a moment.</p>'
+      : !users.length ? (labels.length ? '' : `<p class="pg-empty">Nobody called “${esc(q)}” on PromoCat.</p>`)
       : users.map(u => personRow(u, '@' + esc(u.username) + (u.tagline ? ' · ' + esc(u.tagline) : ''), status(u) ? `<small class="ppl-state">${status(u)}</small>`
-        : `<button type="button" class="pg-btn main" onclick="sendConnectRequest('${jsq(u.username)}','${jsq(u.name || u.displayName || u.username)}',this)">Connect</button>`)).join('');
+        : `<button type="button" class="pg-btn main" onclick="sendConnectRequest('${jsq(u.username)}','${jsq(u.name || u.displayName || u.username)}',this)">Connect</button>`)).join(''));
   }, 400);
 }
 
@@ -18235,8 +18446,8 @@ function renderUserNotifList() {
     const isCodeUsed      = n.type === 'new_user';
     const isChat          = n.type === 'chat';
     const isAnnounce      = n.type === 'announcement';
-    const pageTab         = { page_team: 'team', page_promo: 'promos', page_roster_invite: 'labels', page_roster: 'roster' }[n.type];
-    const isPageReply     = n.type === 'page_promo_approved' || n.type === 'page_promo_declined';
+    const pageTab         = { page_team: 'team', page_promo: 'promos', page_roster_invite: 'labels', page_roster: 'roster', page_connect: 'senders', page_connected: 'about' }[n.type];
+    const isPageReply     = n.type === 'page_promo_approved' || n.type === 'page_promo_declined' || n.type === 'page_promo_reply';
 
     let border = '';
     if (isRequest)       border = 'border-left:3px solid var(--cat-orange);';
@@ -21353,6 +21564,7 @@ document.addEventListener('click', () => {
   <div class="feedback-box">
     <div class="feedback-title">⭐ SEND FEEDBACK</div>
     <div id="feedback-track-info" style="font-family:Inter,sans-serif;font-size:16px;color:var(--lcd-green);"></div>
+    <div id="feedback-who" style="margin-top:4px;font-family:Inter,sans-serif;font-size:13px;line-height:1.45;color:var(--text-muted);"></div>
     <div style="display:flex;gap:8px;justify-content:center;margin:10px 0;" id="feedback-stars">
       <span class="star" style="font-size:32px;cursor:pointer;color:var(--text-muted);transition:color .1s;" onclick="setFeedbackStar(1)">★</span>
       <span class="star" style="font-size:32px;cursor:pointer;color:var(--text-muted);transition:color .1s;" onclick="setFeedbackStar(2)">★</span>
@@ -21593,7 +21805,7 @@ function triggerPwaInstall(){if(_pwaPrompt){_pwaPrompt.prompt();_pwaPrompt.userC
         <label class="drop-perm-section" for="drop-page">SEND TO</label>
         <select class="finput" id="drop-page" style="font-size:16px;"></select>
         <div style="font-family:Inter,sans-serif;font-size:12px;color:var(--text-muted);margin-top:4px;line-height:1.5;">
-          A label or artist page reviews the track first. Once approved, it goes to everyone on that page's team.
+          A label or artist page usually reviews the track first, then shares it with its team.
         </div>
       </div>
 
