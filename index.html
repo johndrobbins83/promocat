@@ -7415,7 +7415,7 @@ const ICON = (() => {
 
   // library header, search box and column titles
   const sec = document.querySelector('#panel-player .pl-section');
-  const head = el('div', 'lib-head', `<button type="button" class="lib-cover" id="lib-cover" onclick="openCoverMenu(event,_activePlPlaylistIdx)" disabled></button><div class="lib-meta"><h1 id="lib-title">My Tracks</h1><p id="lib-sub"></p></div>
+  const head = el('div', 'lib-head', `<button type="button" class="lib-cover" id="lib-cover" onclick="openHeaderCoverMenu(event)" disabled></button><div class="lib-meta"><h1 id="lib-title">My Tracks</h1><p id="lib-sub"></p></div>
     <div class="lib-btns"><button type="button" class="lib-ic opt" id="lib-edit" onclick="openActivePlaylistEdit()" title="Edit playlist" aria-label="Edit playlist">${ICON.edit}</button><button type="button" class="lib-ic" id="lib-share" onclick="playlistMode==='inbox'?copyInboxUrl():copyFullPlaylistUrl()" title="Copy share link" aria-label="Copy share link">${ICON.share}</button><button type="button" class="lib-ic" id="lib-more" onclick="openPlaylistMenu(event,_activePlPlaylistIdx)" title="More" aria-label="Playlist options" hidden>${ICON.more}</button><button type="button" class="lib-ic" id="lib-clear" onclick="clearAllInbox()" title="Clear all promos" aria-label="Clear all promos" hidden>${ICON.trash}</button><button type="button" class="lib-ic" onclick="refreshFromCloud()" title="Refresh" aria-label="Refresh">${ICON.refresh}</button><button type="button" class="lib-play" onclick="playCurrentView()" title="Play" aria-label="Play">${ICON.play}</button></div>`);
   head.className = 'lib-head';
   sec.insertBefore(head, sec.firstChild);
@@ -12472,6 +12472,8 @@ function applyPreferences(prefs) {
     }
     updateTopbarAvatar();
   }
+  // My Tracks / Promos pictures (a just-changed one wins over an older cloud copy)
+  if (prefs.libCovers && Date.now() - _libCoversWriteTime > THEME_LOCK_MS) storeLibCovers(prefs.libCovers);
   // External storage config
   if (typeof extStorageApplyFromPrefs === 'function') extStorageApplyFromPrefs(prefs);
 }
@@ -15328,7 +15330,7 @@ function coverMenu(e, pl, set) {
   if (!pl.cover) { e?.stopPropagation?.(); pickCoverImage(set); return; }
   openActionSheet(e, { title: pl.name || 'Playlist', sub: 'Playlist picture', artHtml: plArtHtml(pl) }, [
     { icon: 'camera', label: 'Choose a new picture', act: () => pickCoverImage(set) },
-    { icon: 'list', label: 'Use the tracks’ artwork instead', act: () => set(null) },
+    { icon: 'list', label: pl.resetLabel || 'Use the tracks’ artwork instead', act: () => set(null) },
   ]);
 }
 function openCoverMenu(e, i) {
@@ -15344,6 +15346,45 @@ function setPlaylistCover(id, cover) {
   renderSavedPromoList();
   updateShell();
   notify('✓', cover ? 'Picture updated' : 'Using the tracks’ artwork');
+}
+
+// My Tracks and Promos aren't playlists, so their pictures live in the account preferences
+let _libCovers = null, _libCoversFor = null, _libCoversWriteTime = 0;
+const LIB_COVERS_KEY = () => currentUser ? 'pc_lib_covers_' + currentUser.username : null;
+function libCovers() {
+  const key = LIB_COVERS_KEY();
+  if (!key) return {};
+  if (_libCoversFor !== key) { _libCovers = cacheGet(key) || {}; _libCoversFor = key; }
+  return _libCovers;
+}
+function storeLibCovers(covers) {
+  _libCovers = covers; _libCoversFor = LIB_COVERS_KEY();
+  cacheSet(_libCoversFor, covers);
+  updateShell();
+}
+async function setLibCover(which, name, src) {
+  const user = currentUser?.username;
+  if (!user) return;
+  try {
+    if (src) notify('📷', 'Saving picture…');
+    const url = src ? await uploadPageImage(src) : '';
+    if (currentUser?.username !== user) return;
+    const next = { ...libCovers(), [which]: url };
+    _libCoversWriteTime = Date.now();
+    const { ok } = await api('PUT', '/preferences', { libCovers: next });
+    if (!ok) throw new Error('save failed');
+    if (currentUser?.username !== user) return;
+    _libCoversWriteTime = Date.now();
+    _lastPrefsHash = '';
+    storeLibCovers(next);
+    notify('✓', url ? name + ' picture updated' : name + ' picture removed');
+  } catch (e) { _libCoversWriteTime = 0; notify('😾', 'Couldn’t save the picture. Check your connection and try again.'); }
+}
+function openHeaderCoverMenu(e) {
+  if (playlistMode === 'my' && _activePlPlaylistIdx >= 0) return openCoverMenu(e, _activePlPlaylistIdx);
+  if (!currentUser) { showLoginModal(); return; }
+  const which = playlistMode === 'inbox' ? 'inbox' : 'tracks', name = which === 'inbox' ? 'Promos' : 'My Tracks';
+  coverMenu(e, { name, cover: libCovers()[which], resetLabel: 'Remove picture' }, src => setLibCover(which, name, src));
 }
 
 // ── Playlists page ──
@@ -21038,11 +21079,13 @@ function updateShell() {
   const len = secs ? ' · ' + (secs >= 3600 ? Math.floor(secs / 3600) + ' hr ' : '') + Math.round(secs % 3600 / 60) + ' min' : '';
   const title = playlistMode === 'inbox' ? 'Promos' : playlistMode === 'sent' ? 'Sent Tracks' : playlistMode === 'stats' ? 'Your Stats' : pl ? (pl.name || 'Untitled') : 'My Tracks';
   const sub = playlistMode === 'sent' || playlistMode === 'stats' ? '' : `${list.length} track${list.length !== 1 ? 's' : ''}${len}${playlistMode === 'inbox' && unread ? ` · ${unread} new` : ''}${pl?.description ? ' · ' + pl.description : ''}`;
-  const art = pl ? plArtHtml(pl) : playlistMode === 'inbox' ? ICON.inbox : ICON.note;
+  const canCover = !!pl || playlistMode === 'my' || playlistMode === 'inbox';
+  const own = pl ? pl.cover : canCover ? libCovers()[playlistMode === 'inbox' ? 'inbox' : 'tracks'] : '';
+  const art = pl ? plArtHtml(pl) : own ? _coverImg(own) : playlistMode === 'inbox' ? ICON.inbox : ICON.note;
   if (_changed('lib', [title, sub, art, playlistMode])) {
     $('lib-title').textContent = title; $('lib-sub').textContent = sub;
-    $('lib-cover').innerHTML = art + (pl ? `<span class="cov-edit">${ICON.camera}${pl.cover ? 'Change' : 'Add picture'}</span>` : '');
-    $('lib-cover').disabled = !pl; $('lib-cover').setAttribute('aria-label', pl ? 'Change playlist picture' : 'Cover');
+    $('lib-cover').innerHTML = art + (canCover ? `<span class="cov-edit">${ICON.camera}${own ? 'Change' : 'Add picture'}</span>` : '');
+    $('lib-cover').disabled = !canCover; $('lib-cover').setAttribute('aria-label', canCover ? (own ? 'Change' : 'Add') + ' picture for ' + title : 'Cover');
     $('lib-edit').hidden = $('lib-more').hidden = !pl; document.querySelector('.lib-head').classList.toggle('is-pl', !!pl); $('lib-clear').hidden = playlistMode !== 'inbox';
     document.querySelector('.pl-cols-head').style.display = playlistMode === 'my' || playlistMode === 'inbox' ? '' : 'none';
   }
