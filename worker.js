@@ -223,6 +223,14 @@ async function deleteUserAndFiles(env, username) {
   await env.PROMOCAT_KV.delete('notif:'   + u);
   await env.PROMOCAT_KV.delete('procode:' + u);
 
+  // Shared links, their listeners and feedback
+  for (const k of await listReviews(env, 'sharelink:' + u + ':')) {
+    const slug = k.name.split(':')[2], s = await kvJson(env, 'share:' + slug, null);
+    for (const x of [slug, ...(s?.links || [])]) await env.PROMOCAT_KV.delete('share:' + x);
+    await env.PROMOCAT_KV.delete(k.name);
+  }
+  await dropShareKeys(env, ['shareplay:' + u + ':', 'sharefb:' + u + ':']);
+
   // 3. Remove this user from everyone else's following/contacts lists
   const allUsers = await env.PROMOCAT_KV.list({ prefix: 'user:' });
   for (const k of allUsers.keys) {
@@ -286,6 +294,8 @@ export default {
 
       if (!username || !password)
         return json({ error: 'Missing fields' }, 400, CORS);
+      if (!await passedTurnstile(request, env, body.turnstileToken))
+        return json({ error: 'The security check didn\'t go through. Please try it again.' }, 403, CORS);
 
       // ── Promo code system (optional) ──
       // If a code is provided, validate it and track usage.
@@ -1427,46 +1437,8 @@ export default {
     }
 
 
-    // ════════════════════════════════════════════════════════════════════════
-    // POST /share  — create a shareable public playlist link
-    // Body: { name, tracks: [...] }
-    // Returns: { ok, slug }
-    // ════════════════════════════════════════════════════════════════════════
-    if (path === '/share' && request.method === 'POST') {
-      const user = await getUser(request, env);
-      if (!user) return json({ error: 'Unauthorised' }, 401, CORS);
-      const { name, tracks } = await request.json();
-      if (!Array.isArray(tracks) || !tracks.length) return json({ error: 'tracks required' }, 400, CORS);
-      const slug = randomId() + randomId(); // 32-char unguessable slug
-      const payload = {
-        slug,
-        name:      name || 'Shared Playlist',
-        owner:     user.username,
-        createdAt: Date.now(),
-        tracks:    tracks.map(toShareTrack),
-      };
-      await env.PROMOCAT_KV.put('share:' + slug, JSON.stringify(payload), { expirationTtl: 60 * 60 * 24 * 365 }); // 1 year
-      return json({ ok: true, slug }, 200, CORS);
-    }
-
-    // PUT /share/:slug — update an existing share's name/tracks (owner only).
-    // Lets edited playlists keep the same public link instead of a frozen snapshot.
-    if (path.startsWith('/share/') && !path.endsWith('/skin') && request.method === 'PUT') {
-      const user = await getUser(request, env);
-      if (!user) return json({ error: 'Unauthorised' }, 401, CORS);
-      const slug = path.replace('/share/', '');
-      const raw  = await env.PROMOCAT_KV.get('share:' + slug);
-      if (!raw) return json({ error: 'Share not found' }, 404, CORS);
-      const data = JSON.parse(raw);
-      if (data.owner?.toLowerCase() !== user.username.toLowerCase()) return json({ error: 'Forbidden' }, 403, CORS);
-      const { name, tracks } = await request.json();
-      if (!Array.isArray(tracks) || !tracks.length) return json({ error: 'tracks required' }, 400, CORS);
-      data.name      = name || data.name || 'Shared Playlist';
-      data.tracks    = tracks.map(toShareTrack);
-      data.updatedAt = Date.now();
-      await env.PROMOCAT_KV.put('share:' + slug, JSON.stringify(data), { expirationTtl: 60 * 60 * 24 * 365 });
-      return json({ ok: true, slug }, 200, CORS);
-    }
+    // Shared playlist links (see handleShare)
+    if (path === '/share' || path === '/my-shares' || path.startsWith('/share/')) return handleShare(path, request, env, url, CORS);
 
     // ════════════════════════════════════════════════════════════════════════
     // GET /waveform-proxy?url=<encoded>  — proxy external audio for waveform analysis
@@ -1501,41 +1473,19 @@ export default {
     }
 
     // ════════════════════════════════════════════════════════════════════════
-    // PUT /share/:slug/skin  — update the skin on an existing share (owner only)
-    if (path.startsWith('/share/') && path.endsWith('/skin') && request.method === 'PUT') {
-      const user = await getUser(request, env);
-      if (!user) return json({ error: 'Unauthorised' }, 401, CORS);
-      const slug = path.replace('/share/', '').replace('/skin', '');
-      const raw  = await env.PROMOCAT_KV.get('share:' + slug);
-      if (!raw) return json({ error: 'Share not found' }, 404, CORS);
-      const data = JSON.parse(raw);
-      if (data.owner?.toLowerCase() !== user.username.toLowerCase()) return json({ error: 'Forbidden' }, 403, CORS);
-      const { skin } = await request.json();
-      data.skin = skin || null;
-      await env.PROMOCAT_KV.put('share:' + slug, JSON.stringify(data), { expirationTtl: 60 * 60 * 24 * 365 });
-      return json({ ok: true }, 200, CORS);
-    }
-
-    // GET /share/:slug  — fetch a shared playlist by slug (no auth required)
-    // ════════════════════════════════════════════════════════════════════════
-    if (path.startsWith('/share/') && request.method === 'GET') {
-      const slug = path.replace('/share/', '');
-      if (!slug) return json({ error: 'Missing slug' }, 400, CORS);
-      const raw = await env.PROMOCAT_KV.get('share:' + slug);
-      if (!raw) return json({ error: 'Playlist not found' }, 404, CORS);
-      const data = JSON.parse(raw);
-      return json({ ok: true, name: data.name, tracks: data.tracks, skin: data.skin || null }, 200, CORS);
-    }
-
-    // ════════════════════════════════════════════════════════════════════════
     // GET /embed/:slug — standalone embeddable player HTML page
     // ════════════════════════════════════════════════════════════════════════
     if (path.startsWith('/embed/') && request.method === 'GET') {
       const slug = path.replace('/embed/', '');
       if (!slug) return new Response('Not found', { status: 404 });
-      const raw = await env.PROMOCAT_KV.get('share:' + slug);
-      if (!raw) return new Response('Playlist not found', { status: 404 });
-      const data = JSON.parse(raw);
+      const visit = await visitShare(env, slug);
+      if (visit.state !== 'ok') {
+        const [status, text] = { off: [410, 'This playlist is no longer shared.'], expired: [410, 'This link has expired.'],
+          password: [401, `This playlist needs a password. <a href="https://thepromocat.com/player#p=${escHtml(slug)}" target="_blank">Open it on PromoCat</a>`] }[visit.state] || [404, 'Playlist not found.'];
+        return new Response('<!DOCTYPE html><meta charset="utf-8"><title>PromoCat</title><body style="margin:0;min-height:100vh;display:grid;place-items:center;background:#0a110d;color:#f1f4f2;font:16px/1.5 system-ui,sans-serif;text-align:center"><p style="padding:20px">' + text.replace('<a ', '<a style="color:#44dd88" ') + '</p>',
+          { status, headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' } });
+      }
+      const data = visit.main;
       const tracks = (data.tracks || []).slice(0, 50);
       const skin   = data.skin || {};
       const bg     = skin.bodyBg  || '#030e06';
@@ -1549,7 +1499,7 @@ export default {
       const trackListHtml = tracks.map((t, i) => `
         <div class="track" data-idx="${i}" onclick="loadTrack(${i})" style="display:flex;align-items:center;gap:10px;padding:8px 12px;cursor:pointer;border-bottom:1px solid rgba(255,255,255,.06);transition:background .15s;">
           <div class="tnum" style="font-size:11px;color:${accent};width:18px;text-align:right;flex-shrink:0;">${i+1}</div>
-          ${t.artUrl ? `<img src="${t.artUrl}" style="width:32px;height:32px;object-fit:cover;border-radius:3px;flex-shrink:0;">` : `<div style="width:32px;height:32px;background:rgba(255,255,255,.05);border-radius:3px;flex-shrink:0;display:flex;align-items:center;justify-content:center;color:${accent};font-size:14px;">♪</div>`}
+          ${t.artUrl ? `<img src="${escHtml(t.artUrl)}" style="width:32px;height:32px;object-fit:cover;border-radius:3px;flex-shrink:0;">` : `<div style="width:32px;height:32px;background:rgba(255,255,255,.05);border-radius:3px;flex-shrink:0;display:flex;align-items:center;justify-content:center;color:${accent};font-size:14px;">♪</div>`}
           <div style="flex:1;min-width:0;">
             <div class="ttitle" style="font-size:13px;font-weight:600;color:${green};overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escHtml(t.title||'Untitled')}</div>
             <div style="font-size:11px;color:${accent};opacity:.8;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escHtml(t.artist||'')}${t.bpm ? ' · ' + t.bpm + ' BPM' : ''}</div>
@@ -1617,7 +1567,7 @@ audio{display:none;}
 </head>
 <body>
 <div id="cat-deco">
-  ${logo ? `<img src="${logo}" style="max-height:44px;max-width:160px;object-fit:contain;">` : catSvg}
+  ${logo ? `<img src="${escHtml(logo)}" style="max-height:44px;max-width:160px;object-fit:contain;">` : catSvg}
   <div id="cat-title-wrap">
     <span id="cat-the">THE</span>
     <span id="cat-name">${escHtml(title)}</span>
@@ -1641,7 +1591,8 @@ audio{display:none;}
 <div id="tracklist">${trackListHtml}</div>
 <audio id="audio"></audio>
 <script>
-const tracks=${JSON.stringify(tracks.map(t=>({url:t.url,title:t.title||'Untitled',artist:t.artist||'',bpm:t.bpm||0,key:t.key||''})))};
+const tracks=${JSON.stringify(tracks.map(t=>({url:t.url,title:t.title||'Untitled',artist:t.artist||'',bpm:t.bpm||0,key:t.key||'',k:shareTrackKey(t)}))).replace(/</g, '\\u003c')};
+const slug=${JSON.stringify(slug)};
 const audio=document.getElementById('audio');
 let cur=-1,playing=false,bobTimer=null;
 function fmt(s){s=Math.floor(s||0);return Math.floor(s/60)+':'+(s%60<10?'0':'')+s%60;}
@@ -1676,6 +1627,18 @@ audio.addEventListener('timeupdate',()=>{
   document.getElementById('t-dur').textContent=fmt(audio.duration);
 });
 audio.addEventListener('ended',()=>nextTrack());
+// Count a play once 5 seconds have been heard
+let me={sid:'',plays:{}},heard=0,last=0,counted=-1;
+try{me=JSON.parse(localStorage.getItem('pc_listen_'+slug))||me}catch(e){}
+if(!me.sid)me.sid=Array.from(crypto.getRandomValues(new Uint8Array(12)),b=>b.toString(16).padStart(2,'0')).join('');
+audio.addEventListener('loadstart',()=>{heard=0;last=0;counted=-1});
+audio.addEventListener('timeupdate',()=>{
+  const d=audio.currentTime-last;last=audio.currentTime;if(d>0&&d<2)heard+=d;
+  if(heard<5||counted===cur||!tracks[cur])return;
+  counted=cur;const k=tracks[cur].k;me.plays[k]=(me.plays[k]||0)+1;
+  try{localStorage.setItem('pc_listen_'+slug,JSON.stringify(me))}catch(e){}
+  fetch('/share/'+slug+'/play',{method:'POST',keepalive:true,body:JSON.stringify(me)}).catch(()=>{});
+});
 </script>
 </body>
 </html>`;
@@ -2472,6 +2435,269 @@ function toShareTrack(t) {
     buyLink:      t.buyLink    || '',
     waveform:     Array.isArray(t.waveform) ? t.waveform : [],
   };
+}
+
+// ════════════════════════════════════════════════════════════════════════════
+// SHARED LINKS
+//   share:<slug>                     a link. The main one holds the tracks; extra links
+//                                    (one per DJ) hold { parent } and play the main one's tracks.
+//   sharelink:<owner>:<slug>         index of an owner's main links (details in metadata)
+//   shareplay:<owner>:<main>:<link>:<sid>       one listener's plays (metadata)
+//   sharefb:<owner>:<main>:<link>:<sid>:<track> one listener's feedback on one track (metadata)
+// Listeners each get their own key, so people listening at once can't overwrite each other.
+//
+// Public:  GET  /share/:slug            { tracks… } or { state: off|expired|password }
+//          POST /share/:slug/open       { password } → same as GET, plus an access token
+//          POST /share/:slug/play       { sid, plays: { trackKey: count } }
+//          POST /share/:slug/feedback   { sid, track, name, rating, support, comment }
+// Owner:   POST /share · PUT /share/:slug · PUT /share/:slug/skin · GET /my-shares
+//          GET /share/:slug/manage · POST /share/:slug/links { label }
+//          PUT /share/:slug/settings { label, expiresAt, off, password, feedback }
+//          DELETE /share/:slug (extra links) · DELETE /share/:slug/feedback { id }
+// ════════════════════════════════════════════════════════════════════════════
+const SHARE_TTL = { expirationTtl: 60 * 60 * 24 * 365 }; // a year after the last change
+const putShare = (env, s) => env.PROMOCAT_KV.put('share:' + s.slug, JSON.stringify(s), SHARE_TTL);
+const indexShare = (env, s) => env.PROMOCAT_KV.put('sharelink:' + s.owner.toLowerCase() + ':' + s.slug, '1',
+  { ...SHARE_TTL, metadata: { name: clipText(s.name, 120), at: s.createdAt || Date.now(), n: s.tracks.length } });
+
+// Cut to a length that also fits KV metadata (1024 bytes) whatever the alphabet
+function clipText(v, bytes) {
+  let s = String(v ?? '').replace(/[\u0000-\u001f\u007f]+/g, ' ').trim().slice(0, bytes);
+  while (new TextEncoder().encode(JSON.stringify(s)).length > bytes + 2) s = [...s].slice(0, -1).join('');
+  return s;
+}
+// Stable short id for a track within a link (survives reordering)
+function shareTrackKey(t) {
+  const s = (t.title + '|' + t.artist).toLowerCase();
+  let h = 5381;
+  for (let i = 0; i < s.length; i++) h = (Math.imul(h, 33) ^ s.charCodeAt(i)) >>> 0;
+  return h.toString(36);
+}
+// Light brake on hammering (per server instance)
+const _hits = new Map();
+function tooMany(request, what, max, ms = 60000) {
+  const k = what + ':' + (request.headers.get('CF-Connecting-IP') || ''), now = Date.now();
+  if (_hits.size > 5000) _hits.clear();
+  const h = _hits.get(k);
+  if (!h || now > h.until) { _hits.set(k, { n: 1, until: now + ms }); return false; }
+  return ++h.n > max;
+}
+function shareState(link) {
+  if (link.off) return 'off';
+  if (link.expiresAt && Date.now() > link.expiresAt) return 'expired';
+  return 'ok';
+}
+const sharePassKey = env => env.JWT_SECRET + ':share'; // never valid as a login token
+async function shareUnlocked(env, link, token) {
+  if (!link.pass) return true;
+  const p = token ? await verifyToken(token, sharePassKey(env)) : null;
+  return !!p && p.share === link.slug && p.v === link.pass.salt;
+}
+// Everything a visitor's request needs: the link, the tracks behind it, and whether they may hear it
+async function visitShare(env, slug, token) {
+  if (!/^[a-z0-9]{16,80}$/i.test(slug)) return { state: 'missing' };
+  const link = await kvJson(env, 'share:' + slug, null);
+  const main = link?.parent ? await kvJson(env, 'share:' + link.parent, null) : link;
+  if (!main) return { state: 'missing' };
+  const state = shareState(link);
+  if (state !== 'ok') return { state, link, main };
+  return { state: await shareUnlocked(env, link, token) ? 'ok' : 'password', link, main };
+}
+// How a signed-in listener appears to the sender. Usernames are often email addresses, so those are never shown.
+async function memberName(env, username) {
+  const u = await loadUser(env, username);
+  return clipText(u?.preferences?.displayName, 90) || (username.includes('@') ? 'PromoCat member' : username);
+}
+const shareBase = (main, link) => main.owner.toLowerCase() + ':' + main.slug + ':' + link.slug + ':';
+function shareSettings(s) {
+  return { slug: s.slug, label: s.label || '', main: !s.parent, createdAt: s.createdAt, expiresAt: s.expiresAt || null,
+    off: !!s.off, password: !!s.pass, feedback: s.feedback !== false };
+}
+async function dropShareKeys(env, prefixes) {
+  for (const p of prefixes) for (const k of await listReviews(env, p)) await env.PROMOCAT_KV.delete(k.name);
+}
+
+async function handleShare(path, request, env, url, CORS) {
+  const fail = (error, status = 400, more) => json({ error, ...more }, status, CORS);
+  const done = data => json({ ok: true, ...data }, 200, CORS);
+  const method = request.method;
+  const body = method === 'GET' ? {} : await request.json().catch(() => null) || {};
+  const user = await getUser(request, env).catch(() => null);
+  const me = user?.username?.toLowerCase();
+
+  // ── the owner's links ──
+  if (path === '/my-shares' && method === 'GET') {
+    if (!me) return fail('Unauthorised', 401);
+    const out = {}, of = k => k.name.split(':');
+    for (const k of await listReviews(env, 'sharelink:' + me + ':'))
+      out[of(k)[2]] = { slug: of(k)[2], name: k.metadata?.name || 'Shared playlist', tracks: k.metadata?.n || 0, at: k.metadata?.at || 0, listeners: 0, plays: 0, feedback: 0 };
+    for (const k of await listReviews(env, 'shareplay:' + me + ':')) {
+      const s = out[of(k)[2]]; if (!s) continue;
+      s.listeners++; s.plays += Object.values(k.metadata?.p || {}).reduce((a, b) => a + b, 0);
+    }
+    for (const k of await listReviews(env, 'sharefb:' + me + ':')) { const s = out[of(k)[2]]; if (s) s.feedback++; }
+    return done({ shares: Object.values(out).sort((a, b) => b.at - a.at) });
+  }
+
+  if (path === '/share') {
+    if (method !== 'POST') return fail('Not found', 404);
+    if (!me) return fail('Unauthorised', 401);
+    if (!Array.isArray(body.tracks) || !body.tracks.length) return fail('tracks required');
+    const s = { slug: randomId() + randomId(), name: body.name || 'Shared Playlist', owner: user.username, createdAt: Date.now(), tracks: body.tracks.map(toShareTrack) };
+    await putShare(env, s);
+    await indexShare(env, s);
+    return done({ slug: s.slug });
+  }
+
+  const [slug, act = ''] = path.slice('/share/'.length).split('/');
+
+  // ── visitors ──
+  if ((act === '' && method === 'GET') || (act === 'open' && method === 'POST')) {
+    const v = await visitShare(env, slug, url.searchParams.get('t'));
+    let token;
+    if (act === 'open' && v.state === 'password') {
+      if (tooMany(request, 'open', 10)) return fail('Too many tries. Wait a minute and try again.', 429, { state: 'password' });
+      if (await hashPassword(String(body.password || ''), v.link.pass.salt) !== v.link.pass.hash) return fail('That password isn\'t right.', 403, { state: 'password' });
+      token = await signToken({ share: slug, v: v.link.pass.salt, exp: Date.now() + 30 * 864e5 }, sharePassKey(env));
+      v.state = 'ok';
+    }
+    if (v.state === 'missing') return fail('Playlist not found', 404, { state: 'missing' });
+    if (v.state !== 'ok') return fail({ off: 'This link has been turned off', expired: 'This link has expired', password: 'This link needs a password' }[v.state], v.state === 'password' ? 401 : 410, { state: v.state });
+    if (me === v.main.owner.toLowerCase()) await indexShare(env, v.main); // links from before there was an index
+    return done({ name: v.main.name, tracks: v.main.tracks.map(t => ({ ...t, k: shareTrackKey(t) })), skin: v.main.skin || null,
+      feedback: v.link.feedback !== false, mine: me === v.main.owner.toLowerCase(), you: me ? await memberName(env, me) : '', ...(token ? { token } : {}) });
+  }
+
+  if ((act === 'play' || act === 'feedback') && method === 'POST') {
+    if (tooMany(request, act, act === 'play' ? 60 : 15)) return fail('Slow down a little and try again.', 429);
+    const v = await visitShare(env, slug, body.token);
+    if (v.state !== 'ok') return fail('Link not available', 410);
+    if (me === v.main.owner.toLowerCase()) return done({ own: true }); // your own listens don't count
+    const sid = String(body.sid || '');
+    if (!/^[a-z0-9]{12,40}$/i.test(sid)) return fail('Bad request');
+    const keys = new Set(v.main.tracks.map(shareTrackKey));
+
+    if (act === 'play') {
+      const p = {};
+      for (const [k, n] of Object.entries(body.plays || {}).slice(0, 60)) if (keys.has(k) && n > 0) p[k] = Math.min(99, Math.floor(n)) || 1;
+      await env.PROMOCAT_KV.put('shareplay:' + shareBase(v.main, v.link) + sid, '1', { ...SHARE_TTL, metadata: { at: Date.now(), p, ...(me ? { u: await memberName(env, me) } : {}) } });
+      return done({});
+    }
+
+    if (v.link.feedback === false) return fail('Feedback is off for this link', 403);
+    if (!keys.has(body.track)) return fail('Track not found', 404);
+    const rating = Math.max(0, Math.min(5, Math.floor(Number(body.rating) || 0))), comment = clipText(body.comment, 600);
+    if (!rating && !body.support && !comment) return fail('Add a rating or a comment first');
+    const t = v.main.tracks.find(t => shareTrackKey(t) === body.track);
+    const name = me ? await memberName(env, me) : clipText(body.name, 90);
+    if (!name) return fail('Add your name first');
+    const key = 'sharefb:' + shareBase(v.main, v.link) + sid + ':' + body.track;
+    const before = await env.PROMOCAT_KV.get(key);
+    await env.PROMOCAT_KV.put(key, '1', { ...SHARE_TTL, metadata: { at: Date.now(), n: name, m: me ? 1 : 0, r: rating, s: body.support ? 1 : 0, c: comment, t: clipText(t.title, 90) } });
+    if (!before) await addNotification(env, v.main.owner, { type: 'share_feedback', from: name, shareSlug: v.main.slug,
+      message: `${name} ${rating ? `rated "${t.title}" ${rating}/5` : `left feedback on "${t.title}"`}${body.support ? ' and will play it' : ''}` }).catch(() => {});
+    return done({});
+  }
+
+  // ── owner only from here ──
+  if (!me) return fail('Unauthorised', 401);
+  const link = await kvJson(env, 'share:' + slug, null);
+  if (!link) return fail('Share not found', 404);
+  if (link.owner?.toLowerCase() !== me) return fail('Forbidden', 403);
+
+  // Edited playlists keep the same link
+  if (act === '' && method === 'PUT') {
+    if (link.parent) return fail('Edit the main link instead');
+    if (!Array.isArray(body.tracks) || !body.tracks.length) return fail('tracks required');
+    link.name = body.name || link.name || 'Shared Playlist';
+    link.tracks = body.tracks.map(toShareTrack);
+    link.updatedAt = Date.now();
+    await putShare(env, link);
+    await indexShare(env, link);
+    return done({ slug, state: shareState(link) });
+  }
+  if (act === 'skin' && method === 'PUT') {
+    link.skin = body.skin || null;
+    await putShare(env, link);
+    return done({});
+  }
+  if (act === 'settings' && method === 'PUT') {
+    if ('label' in body) link.label = clipText(body.label, 90);
+    if ('expiresAt' in body) {
+      const at = body.expiresAt ? Number(body.expiresAt) : null;
+      if (at !== null && !(at > 0)) return fail('Pick a valid date');
+      link.expiresAt = at;
+    }
+    if ('off' in body) link.off = !!body.off;
+    if ('feedback' in body) link.feedback = !!body.feedback;
+    if ('password' in body) {
+      const pw = String(body.password || '');
+      if (pw && pw.length < 4) return fail('Use at least 4 characters for the password');
+      const salt = randomSalt();
+      link.pass = pw ? { salt, hash: await hashPassword(pw, salt) } : null;
+    }
+    await putShare(env, link);
+    return done({ link: shareSettings(link) });
+  }
+  if (act === 'links' && method === 'POST') {
+    if (link.parent) return fail('Add links to the main link');
+    const links = link.links || [];
+    if (links.length >= 50) return fail('That\'s 50 links for this playlist. Delete one you no longer need.');
+    const label = clipText(body.label, 90);
+    if (!label) return fail('Who is the link for?');
+    const child = { slug: randomId() + randomId(), parent: link.slug, owner: link.owner, label, createdAt: Date.now(),
+      expiresAt: link.expiresAt || null, pass: link.pass || null, feedback: link.feedback !== false }; // starts with the main link's rules
+    await putShare(env, child);
+    link.links = [...links, child.slug];
+    await putShare(env, link);
+    return done({ link: shareSettings(child) });
+  }
+  if (act === 'feedback' && method === 'DELETE') {
+    const id = String(body.id || '');
+    if (!/^[\w:]+$/.test(id)) return fail('Bad request');
+    await env.PROMOCAT_KV.delete('sharefb:' + me + ':' + (link.parent || slug) + ':' + id);
+    return done({});
+  }
+  if (act === '' && method === 'DELETE') {
+    if (!link.parent) return fail('Turn the main link off instead');
+    const main = await kvJson(env, 'share:' + link.parent, null);
+    if (main) { main.links = (main.links || []).filter(x => x !== slug); await putShare(env, main); }
+    await env.PROMOCAT_KV.delete('share:' + slug);
+    await dropShareKeys(env, ['shareplay:', 'sharefb:'].map(p => p + me + ':' + link.parent + ':' + slug + ':'));
+    return done({});
+  }
+  if (act === 'manage' && method === 'GET') {
+    const main = link.parent ? await kvJson(env, 'share:' + link.parent, null) : link;
+    if (!main) return fail('Share not found', 404);
+    const kids = (await Promise.all((main.links || []).map(s => kvJson(env, 'share:' + s, null)))).filter(Boolean);
+    await indexShare(env, main); // links made before there was an index
+    const base = me + ':' + main.slug + ':', rest = (k, p) => k.name.slice(p.length + base.length).split(':');
+    const [plays, notes] = await Promise.all([listReviews(env, 'shareplay:' + base), listReviews(env, 'sharefb:' + base)]);
+    return done({ name: main.name, links: [main, ...kids].map(shareSettings),
+      tracks: main.tracks.map(t => ({ k: shareTrackKey(t), title: t.title, artist: t.artist })),
+      listeners: plays.map(k => { const [link, sid] = rest(k, 'shareplay:'), d = k.metadata || {}; return { link, sid, at: d.at || 0, user: d.u || '', plays: d.p || {} }; }).sort((a, b) => b.at - a.at),
+      feedback: notes.map(k => { const r = rest(k, 'sharefb:'), d = k.metadata || {}; return { id: r.join(':'), link: r[0], sid: r[1], track: r[2], title: d.t || '', name: d.n || 'Someone', member: !!d.m, rating: d.r || 0, support: !!d.s, comment: d.c || '', at: d.at || 0 }; }).sort((a, b) => b.at - a.at) });
+  }
+  return fail('Not found', 404);
+}
+
+// ── "Are you human" check on sign-up ──
+// If the check itself is misconfigured we let people in and log it, rather than lock everyone out.
+async function passedTurnstile(request, env, token) {
+  if (!env.TURNSTILE_SECRET) return true;
+  if (!token) return false;
+  try {
+    const form = new FormData();
+    form.append('secret', env.TURNSTILE_SECRET);
+    form.append('response', String(token).slice(0, 2048));
+    const ip = request.headers.get('CF-Connecting-IP');
+    if (ip) form.append('remoteip', ip);
+    const r = await (await fetch('https://challenges.cloudflare.com/turnstile/v0/siteverify', { method: 'POST', body: form })).json();
+    if (r.success) return true;
+    const codes = r['error-codes'] || [];
+    if (codes.some(c => /secret|internal-error/.test(c))) { console.error('Turnstile check not working:', codes.join()); return true; }
+    return false;
+  } catch (e) { console.error('Turnstile unreachable:', e.message); return true; }
 }
 
 function connectionKey(a, b) {

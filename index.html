@@ -4603,6 +4603,33 @@ body { background: var(--s-base) !important; overflow: hidden !important; height
   .pg-row { flex-wrap: wrap; } .pg-row > span { flex-basis: calc(100% - 50px); } .pg-row > .pg-btn.main:not(:only-of-type) { margin-left: 50px; } .pg-who ~ .pg-btn.main { margin-left: 0 !important; } .pg-row:has(> .pg-who) { flex-wrap: nowrap; } .pg-promo > .pg-share { margin-left: 0; }
 }
 
+/* ── shared links: plays, feedback, settings ── */
+#share-mgr { display: none; position: fixed; inset: 0; z-index: 99990; color-scheme: dark; background: rgba(0,0,0,.65); font-family: var(--s-font); color: var(--s-text); }
+#share-mgr.open { display: grid; place-items: center; }
+#share-mgr *, #share-mgr { box-sizing: border-box; } #share-mgr :is(h2, h3, p) { margin: 0; color: inherit; font-family: inherit; text-shadow: none; }
+.sm-box { display: flex; flex-direction: column; width: min(720px, calc(100vw - 48px)); height: min(760px, calc(100dvh - 48px)); overflow: hidden; border-radius: 14px; background: #16191a; box-shadow: 0 20px 70px rgba(0,0,0,.6); }
+.sm-top { display: flex; align-items: center; gap: 4px; padding: 14px 10px 8px 20px; }
+.sm-top h2 { flex: 1; min-width: 0; font-size: 20px; font-weight: 700; line-height: 1.25; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sm-top button { flex: none; width: 44px; height: 44px; border: 0; border-radius: 50%; background: none; color: var(--s-dim); font: 400 22px/1 var(--s-font); cursor: pointer; } .sm-top button:hover { background: var(--s-2); color: var(--s-text); }
+.sm-body { flex: 1; min-height: 0; overflow-y: auto; padding: 16px 20px 32px; }
+#share-mgr .sm-body h3 { margin: 26px 0 8px; font-size: 16px; } #share-mgr .sm-body h3:first-child { margin-top: 0; }
+.sm-nums { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-bottom: 18px; }
+.sm-nums div { padding: 12px 14px; border-radius: 10px; background: var(--s-2); } .sm-nums b { display: block; font-size: 26px; line-height: 1.15; } .sm-nums small { font-size: 13px; color: var(--s-dim); }
+.sm-link { margin-bottom: 10px; border-radius: 12px; background: var(--s-2); } .sm-link.is-off .sm-head > span { opacity: .6; }
+.sm-head { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; padding: 12px 12px 12px 16px; } .sm-head > span { flex: 1 1 120px; min-width: 0; } .sm-head b, .sm-head small { display: block; overflow-wrap: anywhere; } .sm-head b { font-size: 15px; } .sm-head small { margin-top: 2px; font-size: 13px; line-height: 1.45; color: var(--s-dim); }
+#share-mgr .pg-btn { min-height: 40px; }
+.sm-set { display: grid; gap: 14px; padding: 4px 16px 16px; border-top: 1px solid var(--s-line); }
+.sm-set > label:not(.sm-tog), .sm-f { display: grid; gap: 6px; font-size: 14px; font-weight: 600; } .sm-set label:first-child { margin-top: 12px; } .sm-set small { font-weight: 400; font-size: 13px; line-height: 1.4; color: var(--s-dim); }
+#share-mgr input:not([type=checkbox]) { width: 100%; min-height: 44px; padding: 9px 12px; border: 1px solid #5b6560; border-radius: 8px; background: #0e1111; color: var(--s-text); font: 400 16px/1.3 var(--s-font); color-scheme: dark; } #share-mgr input:focus { outline: 2px solid var(--s-acc); outline-offset: 0; border-color: transparent; }
+.sm-inline { display: flex; flex-wrap: wrap; gap: 8px; } .sm-inline input { flex: 1 1 150px; width: auto !important; min-width: 0; }
+.sm-tog { display: flex; align-items: center; gap: 14px; min-height: 44px; font-size: 14px; font-weight: 600; cursor: pointer; } .sm-tog span { flex: 1; min-width: 0; } .sm-tog small { display: block; } .sm-tog input { flex: none; width: 22px; height: 22px; margin: 0; accent-color: var(--s-acc); }
+.sm-trk { padding: 10px 0; border-bottom: 1px solid var(--s-line); font-size: 14px; } .sm-trk > div:first-child { display: flex; gap: 12px; } .sm-trk b { flex: 1; min-width: 0; overflow-wrap: anywhere; } .sm-trk span { flex: none; color: var(--s-dim); }
+.sm-bar { height: 6px; margin-top: 8px; border-radius: 3px; background: var(--s-3); } .sm-bar i { display: block; height: 100%; border-radius: 3px; background: var(--s-acc); }
+.sm-fb { padding: 14px 0; border-bottom: 1px solid var(--s-line); font-size: 15px; line-height: 1.5; } .sm-fb p { margin: 4px 0 !important; overflow-wrap: anywhere; } .sm-fb > div { display: flex; align-items: center; gap: 8px; } .sm-fb > div > span { flex: 1; min-width: 0; overflow-wrap: anywhere; } .sm-fb small { font-size: 13px; color: var(--s-dim); } #share-mgr .sm-fb .yes { color: var(--s-acc); font-weight: 600; }
+.sm-stars { color: #ffd166; letter-spacing: 1px; white-space: nowrap; } .sm-stars i { font-style: normal; color: #5b6560; }
+#share-mgr .pg-row { flex-wrap: nowrap; } #share-mgr .pg-empty { color: var(--s-dim); } #share-mgr .pg-hint { margin-top: 16px; color: var(--s-dim); }
+@media (max-width: 599px) { .sm-head .pg-btn { padding: 8px 13px; } #share-mgr.open { place-items: stretch; } .sm-box { width: 100%; height: 100dvh; border-radius: 0; padding-top: env(safe-area-inset-top, 0px); } .sm-top { padding-left: 16px; } .sm-body { padding: 14px 16px calc(32px + env(safe-area-inset-bottom, 0px)); } .sm-nums b { font-size: 22px; } .sm-nums div { padding: 10px 12px; } }
+
 /* ── options menu ── */
 #act-sheet { display: none; position: fixed; inset: 0; z-index: 100001; background: rgba(0,0,0,.6); font-family: var(--s-font); }
 #act-sheet.open { display: block; }
@@ -5071,6 +5098,9 @@ html.guest body > :not(#landing):not(#login-modal):not(#notif) { visibility: hid
         </button>
         <button class="user-menu-item" id="user-menu-sent" onclick="setPlaylistMode('sent');switchTab('player');closeUserMenu();" style="display:none;">
           📤 Sent Tracks
+        </button>
+        <button class="user-menu-item" id="user-menu-shares" onclick="openShares();closeUserMenu();" style="display:none;">
+          🔗 Shared Links
         </button>
         <button class="user-menu-item" id="user-menu-stats" onclick="setPlaylistMode('stats');switchTab('player');closeUserMenu();" style="display:none;">
           📊 Stats
@@ -6365,7 +6395,7 @@ html.guest body > :not(#landing):not(#login-modal):not(#notif) { visibility: hid
     <!-- ════════ PEOPLE PANEL ════════ -->
     <div class="tab-panel" id="panel-playlists">
       <div class="plt">
-        <div class="pg-sec" id="pl-tab-head"><span id="pl-tab-count"></span><button type="button" class="pg-btn main" onclick="plTabNewPlaylist()">New playlist</button></div>
+        <div class="pg-sec" id="pl-tab-head"><span id="pl-tab-count" style="flex:1"></span><button type="button" class="pg-btn" onclick="openShares()">Shared links</button><button type="button" class="pg-btn main" onclick="plTabNewPlaylist()">New playlist</button></div>
         <div id="pl-tab-empty" class="plt-empty" style="display:none">
           <h3>No playlists yet</h3>
           <p>Group your tracks to play them together, share them with a link or send them as a promo.</p>
@@ -7051,6 +7081,7 @@ html.guest body > :not(#landing):not(#login-modal):not(#notif) { visibility: hid
                 <li><strong>ADD</strong> — Upload new tracks or add via URL. Auto-detects BPM and key.</li>
                 <li><strong>CONNECT</strong> — Find and connect with other users. Chat, drop tracks, manage connections.</li>
                 <li><strong>PLAYLISTS</strong> — Build and manage multiple playlists. Share them via link.</li>
+                <li><strong>SHARED LINKS</strong> — In your account menu. See who played your links, read feedback, and set an expiry date or password.</li>
               </ul>
 
               <div class="help-tip">Anyone can sign up. A promo code from another member is optional.</div>
@@ -7461,6 +7492,7 @@ html.guest body > :not(#landing):not(#login-modal):not(#notif) { visibility: hid
 <div class="theme-toast" id="theme-toast"></div>
 
 <!-- Notification -->
+<div id="share-mgr" onclick="if(event.target===this)closeShares()"><div class="sm-box" role="dialog" aria-modal="true" aria-labelledby="sm-title"></div></div>
 <div id="act-sheet"><div class="as-box" role="dialog" aria-label="Options"></div></div>
 <div class="notif" id="notif">
   <span class="notif-icon" id="notif-icon">♪</span><span id="notif-text"></span>
@@ -7547,7 +7579,7 @@ const ICON = (() => {
   // library header, search box and column titles
   const sec = document.querySelector('#panel-player .pl-section');
   const head = el('div', 'lib-head', `<button type="button" class="lib-cover" id="lib-cover" onclick="openHeaderCoverMenu(event)" disabled></button><div class="lib-meta"><h1 id="lib-title">My Tracks</h1><p id="lib-sub"></p></div>
-    <div class="lib-btns"><button type="button" class="lib-ic opt" id="lib-edit" onclick="openActivePlaylistEdit()" title="Edit playlist" aria-label="Edit playlist">${ICON.edit}</button><button type="button" class="lib-ic" id="lib-share" onclick="playlistMode==='inbox'?copyInboxUrl():copyFullPlaylistUrl()" title="Copy share link" aria-label="Copy share link">${ICON.share}</button><button type="button" class="lib-ic" id="lib-more" onclick="openPlaylistMenu(event,_activePlPlaylistIdx)" title="More" aria-label="Playlist options" hidden>${ICON.more}</button><button type="button" class="lib-ic" id="lib-clear" onclick="clearAllInbox()" title="Clear all promos" aria-label="Clear all promos" hidden>${ICON.trash}</button><button type="button" class="lib-ic" onclick="refreshFromCloud()" title="Refresh" aria-label="Refresh">${ICON.refresh}</button><button type="button" class="lib-play" onclick="playCurrentView()" title="Play" aria-label="Play">${ICON.play}</button></div>`);
+    <div class="lib-btns"><button type="button" class="lib-ic opt" id="lib-edit" onclick="openActivePlaylistEdit()" title="Edit playlist" aria-label="Edit playlist">${ICON.edit}</button><button type="button" class="lib-ic" id="lib-share" onclick="playlistMode==='inbox'?copyInboxUrl():_activePlPlaylistIdx>=0?plTabGetLink(_activePlPlaylistIdx):copyFullPlaylistUrl()" title="Copy share link" aria-label="Copy share link">${ICON.share}</button><button type="button" class="lib-ic" id="lib-more" onclick="openPlaylistMenu(event,_activePlPlaylistIdx)" title="More" aria-label="Playlist options" hidden>${ICON.more}</button><button type="button" class="lib-ic" id="lib-clear" onclick="clearAllInbox()" title="Clear all promos" aria-label="Clear all promos" hidden>${ICON.trash}</button><button type="button" class="lib-ic" onclick="refreshFromCloud()" title="Refresh" aria-label="Refresh">${ICON.refresh}</button><button type="button" class="lib-play" onclick="playCurrentView()" title="Play" aria-label="Play">${ICON.play}</button></div>`);
   head.className = 'lib-head';
   sec.insertBefore(head, sec.firstChild);
   const search = el('input', 'lib-search'); search.type = 'search'; search.placeholder = 'Search tracks'; search.setAttribute('aria-label', 'Search tracks');
@@ -7593,6 +7625,8 @@ function updateTitlebar() {
   if (myProfileItem) myProfileItem.style.display = currentUser ? '' : 'none';
   const sentItem = document.getElementById('user-menu-sent');
   if (sentItem) sentItem.style.display = currentUser ? '' : 'none';
+  const sharesItem = document.getElementById('user-menu-shares');
+  if (sharesItem) sharesItem.style.display = currentUser ? '' : 'none';
   const statsItem = document.getElementById('user-menu-stats');
   if (statsItem) statsItem.style.display = currentUser ? '' : 'none';
 
@@ -11713,14 +11747,11 @@ async function copyFullPlaylistUrl() {
   notify('⏳', 'Generating link...');
   try {
     const name = (artistProfiles[activeProfileIdx]?.name || 'full-playlist');
-    const { ok, data } = await api('POST', '/share', { name, tracks: playlist });
-    if (ok && data.slug) {
-      const link = window.location.origin + '/player#p=' + data.slug;
-      navigator.clipboard.writeText(link)
-        .then(() => notify('🔗', 'Link copied! (' + playlist.length + ' tracks)'))
-        .catch(() => prompt('Copy this link:', link));
-      return;
-    }
+    const mine = 'pc_libshare:' + (currentUser?.username || '');
+    const slug = await publishShare(localStorage.getItem(mine), name, playlist);
+    localStorage.setItem(mine, slug);
+    copyShareUrl(slug, 'Link to all ' + _plural(playlist.length, 'track') + ' copied');
+    return;
   } catch(e) {}
   // Fallback to long URL
   const encoded = encodePlaylistToUrl(playlist);
@@ -14218,20 +14249,185 @@ function loadPromoPlaylists() {
 
 
 
+// ═══════════════════════════════════════════════════════════════
+// SHARED LINKS — who played them, feedback, and each link's settings
+// ═══════════════════════════════════════════════════════════════
+let _deadLink = null; // the last link published, if nobody can open it right now
+// Publish tracks under a link, reusing the old link when there is one
+async function publishShare(slug, name, tracks) {
+  if (slug) {
+    const { ok, status, data } = await api('PUT', '/share/' + slug, { name, tracks });
+    if (ok) { _deadLink = { off: 'turned off', expired: 'expired' }[data.state] ? { slug, why: data.state === 'off' ? 'turned off' : 'expired' } : null; return slug; }
+    if (status !== 404 && status !== 403) throw new Error('Could not update link');
+  }
+  const { ok, data } = await api('POST', '/share', { name, tracks });
+  if (!ok || !data?.slug) throw new Error(data?.error || 'Could not generate link');
+  return data.slug;
+}
+function copyShareUrl(slug, msg) {
+  if (_deadLink?.slug === slug) { notify('⚠️', 'This link is ' + _deadLink.why + '. Switch it back on first.'); openShare(slug); _sm.edit = slug; return; }
+  const link = playlistShareUrl(slug);
+  return navigator.clipboard.writeText(link).then(() => notify('🔗', msg || 'Link copied')).catch(() => { prompt('Copy this link:', link); });
+}
+const _plural = (n, w) => n + ' ' + w + (n === 1 ? '' : 's');
+
+const _sm = { view: 'list', list: null, slug: '', d: null, tab: 'links', edit: '', err: '' };
+function _smOpen() { document.getElementById('share-mgr').classList.add('open'); }
+function closeShares() { document.getElementById('share-mgr').classList.remove('open'); _sm.view = 'list'; _sm.fromList = false; _sm.slug = ''; _sm.d = null; }
+async function openShares() {
+  if (!currentUser) { showLoginModal(); return; }
+  Object.assign(_sm, { view: 'list', list: null, slug: '', d: null, err: '', fromList: false });
+  _smOpen(); renderShares();
+  const { ok, data } = await api('GET', '/my-shares').catch(() => ({}));
+  if (_sm.view !== 'list') return;
+  if (ok) _sm.list = data.shares; else _sm.err = 'Could not load your links. Check your connection and try again.';
+  renderShares();
+}
+async function openShare(slug, tab = 'links', fromList = false) {
+  if (!currentUser || !slug) return;
+  Object.assign(_sm, { view: 'one', slug, d: null, tab, edit: '', err: '', fromList });
+  _smOpen(); renderShares();
+  const { ok, data } = await api('GET', '/share/' + slug + '/manage').catch(() => ({}));
+  if (_sm.slug !== slug) return;
+  if (ok) _sm.d = data; else _sm.err = data?.error === 'Share not found' ? 'This link no longer exists. Copy a new share link to make another.' : 'Could not load this link. Check your connection and try again.';
+  renderShares();
+}
+function shareBack() { if (_sm.fromList) openShares(); else closeShares(); }
+function shareTab(t) { _sm.tab = t; _sm.edit = ''; renderShares(); document.querySelector('.sm-body').scrollTop = 0; }
+
+function renderShares() {
+  const box = document.querySelector('#share-mgr .sm-box'), d = _sm.d, top = document.querySelector('.sm-body')?.scrollTop || 0;
+  const wait = `<p class="pg-empty">${_sm.err ? esc(_sm.err) : 'Loading…'}</p>`;
+  let title = 'Shared links', body = wait, tabs = '';
+  if (_sm.view === 'list') {
+    if (_sm.list) body = _sm.list.length ? _sm.list.map(s => `<div class="pg-row"><button type="button" class="pg-who" onclick="openShare('${jsq(s.slug)}','plays',true)"><span><b>${esc(s.name)}</b><small>${
+      s.listeners ? _plural(s.listeners, 'listener') + ', ' + _plural(s.plays, 'play') + (s.feedback ? ', ' + s.feedback + ' feedback' : '') : 'No listeners yet'}</small></span></button>
+      <button type="button" class="pg-btn" onclick="copyShareUrl('${jsq(s.slug)}')">Copy link</button></div>`).join('') + '<p class="pg-hint">Links you made before this screen existed show up here once you copy or open them again from the playlist.</p>'
+      : '<p class="pg-empty">No links yet. Open the ⋯ menu on a playlist or track and choose Copy share link.</p>';
+  } else {
+    title = d?.name || 'Shared link';
+    if (d) {
+      tabs = `<div class="pg-tabs" role="tablist">${[['links', 'Links', 0], ['plays', 'Plays', 0], ['feedback', 'Feedback', d.feedback.length]].map(([k, t, n]) =>
+        `<button type="button" role="tab" aria-selected="${_sm.tab === k}" onclick="shareTab('${k}')">${t}${n ? ` <span class="side-badge">${n}</span>` : ''}</button>`).join('')}</div>`;
+      body = ({ links: shareLinksHtml, plays: sharePlaysHtml, feedback: shareFeedbackHtml })[_sm.tab](d);
+    }
+  }
+  box.innerHTML = `<div class="sm-top">${_sm.fromList ? '<button type="button" onclick="shareBack()" aria-label="Back to all links">‹</button>' : ''}<h2 id="sm-title">${esc(title)}</h2><button type="button" onclick="closeShares()" aria-label="Close">✕</button></div>${tabs}<div class="sm-body">${body}</div>`;
+  box.querySelector('.sm-body').scrollTop = top;
+}
+
+const _smLinkName = l => l.main ? (l.label || 'Main link') : l.label;
+const _smPlays = list => list.reduce((a, l) => a + Object.values(l.plays).reduce((x, y) => x + y, 0), 0);
+const _smDay = ts => new Date(ts).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
+const _smAgo = ts => Date.now() - ts < 60000 ? 'just now' : timeAgo(ts) + ' ago';
+
+function shareLinksHtml(d) {
+  return `<h3>Make a link for one person</h3>
+    <p class="pg-empty" style="padding:0 0 10px">Give each DJ their own link and you'll know who played what.</p>
+    <form class="pg-add" onsubmit="event.preventDefault();addShareLink(this)"><input id="sm-new" maxlength="60" placeholder="Who is it for?" aria-label="Who is the link for?" autocomplete="off"><button class="pg-btn main">Create link</button></form>
+    <h3>Links</h3>${d.links.map(l => {
+      const heard = d.listeners.filter(x => x.link === l.slug), gone = l.expiresAt && l.expiresAt < Date.now();
+      const bits = [l.off ? 'Turned off' : gone ? 'Expired ' + _smDay(l.expiresAt) : l.expiresAt ? 'Until ' + _smDay(l.expiresAt) : '', l.password ? 'Password' : '', heard.length ? _plural(heard.length, 'listener') + ', ' + _plural(_smPlays(heard), 'play') : 'Not played yet'].filter(Boolean);
+      return `<div class="sm-link${l.off || gone ? ' is-off' : ''}"><div class="sm-head"><span><b>${esc(_smLinkName(l))}</b><small>${bits.join(' · ')}</small></span>
+        <button type="button" class="pg-btn" ${l.off || gone ? 'disabled' : ''} onclick="copyShareUrl('${jsq(l.slug)}')">Copy</button>
+        <button type="button" class="pg-btn" aria-expanded="${_sm.edit === l.slug}" onclick="editShareLink('${jsq(l.slug)}')">Settings</button></div>
+        ${_sm.edit === l.slug ? shareSettingsHtml(l) : ''}</div>`;
+    }).join('')}`;
+}
+function shareSettingsHtml(l) {
+  const date = l.expiresAt ? new Date(l.expiresAt - new Date(l.expiresAt).getTimezoneOffset() * 60000).toISOString().slice(0, 10) : '';
+  const set = (k, v) => `setShareLink('${jsq(l.slug)}',{${k}:${v}})`;
+  return `<div class="sm-set">
+    <label class="sm-tog"><span>Link is on<small>Turn it off and nobody can open it. You can turn it back on later.</small></span><input type="checkbox" ${l.off ? '' : 'checked'} onchange="${set('off', '!this.checked')}"></label>
+    <label class="sm-tog"><span>Ask for feedback<small>Listeners can rate tracks and leave you a comment.</small></span><input type="checkbox" ${l.feedback ? 'checked' : ''} onchange="${set('feedback', 'this.checked')}"></label>
+    <div class="sm-f"><label for="sm-exp">Stops working after</label><div class="sm-inline"><input type="date" id="sm-exp" value="${date}" onchange="${set('expiresAt', "this.value?new Date(this.value+'T23:59:59').getTime():null")}">
+      <button type="button" class="pg-btn" onclick="${set('expiresAt', 'shareDaysAhead(7)')}">1 week</button><button type="button" class="pg-btn" onclick="${set('expiresAt', 'shareDaysAhead(30)')}">30 days</button>${l.expiresAt ? `<button type="button" class="pg-btn" onclick="${set('expiresAt', 'null')}">Never</button>` : ''}</div></div>
+    <form class="sm-f" onsubmit="event.preventDefault();${set('password', 'this.pw.value')}"><label for="sm-pw">Password</label><div class="sm-inline"><input id="sm-pw" name="pw" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="60" placeholder="${l.password ? 'Password is on. Type a new one' : 'None'}"><button class="pg-btn">Save</button>${l.password ? `<button type="button" class="pg-btn" onclick="${set('password', "''")}">Remove</button>` : ''}</div></form>
+    <form class="sm-f" onsubmit="event.preventDefault();${set('label', 'this.nm.value')}"><label for="sm-nm">Name<br><small>Only you see this.</small></label><div class="sm-inline"><input id="sm-nm" name="nm" maxlength="60" value="${esc(l.label)}" placeholder="${l.main ? 'Main link' : ''}"><button class="pg-btn">Save</button></div></form>
+    ${l.main ? '' : `<div><button type="button" class="pg-btn danger" style="padding-left:0" onclick="deleteShareLink('${jsq(l.slug)}')">Delete this link</button></div>`}
+  </div>`;
+}
+const shareDaysAhead = n => { const d = new Date(); d.setDate(d.getDate() + n); d.setHours(23, 59, 59, 0); return d.getTime(); };
+function editShareLink(slug) { _sm.edit = _sm.edit === slug ? '' : slug; renderShares(); }
+
+function shareListenerName(d, l) {
+  const link = d.links.find(x => x.slug === l.link), said = d.feedback.find(f => f.link === l.link && f.sid === l.sid)?.name;
+  return l.user || said || (link && !link.main ? link.label : 'Someone');
+}
+function sharePlaysHtml(d) {
+  if (!d.listeners.length) return '<p class="pg-empty">Nobody has played this yet. A play counts after 5 seconds, and your own listens are left out.</p>';
+  const rows = d.tracks.map(t => {
+    const fb = d.feedback.filter(f => f.track === t.k), rated = fb.filter(f => f.rating);
+    return { t, plays: d.listeners.reduce((a, l) => a + (l.plays[t.k] || 0), 0), avg: rated.length ? rated.reduce((a, f) => a + f.rating, 0) / rated.length : 0, yes: fb.filter(f => f.support).length };
+  }).sort((a, b) => b.plays - a.plays), max = Math.max(1, ...rows.map(r => r.plays));
+  const name = k => d.tracks.find(t => t.k === k)?.title || 'A removed track';
+  return `<div class="sm-nums"><div><b>${d.listeners.length}</b><small>Listeners</small></div><div><b>${_smPlays(d.listeners)}</b><small>Plays</small></div><div><b>${d.feedback.filter(f => f.support).length}</b><small>Will play it</small></div></div>
+    <h3>Tracks</h3>${rows.map(r => `<div class="sm-trk"><div><b>${esc(r.t.title)}</b><span>${r.avg ? r.avg.toFixed(1) + '★ · ' : ''}${_plural(r.plays, 'play')}</span></div><div class="sm-bar"><i style="width:${r.plays / max * 100}%"></i></div></div>`).join('')}
+    <h3>Who listened</h3>${d.listeners.map(l => {
+      const link = d.links.find(x => x.slug === l.link), who = shareListenerName(d, l), t = Object.entries(l.plays).sort((a, b) => b[1] - a[1]);
+      return `<div class="pg-row"><span><b>${esc(who)}</b><small>${t.length ? t.slice(0, 3).map(([k, n]) => esc(name(k)) + (n > 1 ? ' ×' + n : '')).join(', ') + (t.length > 3 ? ` and ${t.length - 3} more` : '') : 'Opened it'}${link && !link.main && who !== link.label ? ' · via ' + esc(link.label) : ''}</small></span><small style="flex:none">${_smAgo(l.at)}</small></div>`;
+    }).join('')}`;
+}
+function shareFeedbackHtml(d) {
+  if (!d.feedback.length) return '<p class="pg-empty">No feedback yet. Listeners can rate a track, say they\'ll play it and leave a comment, all without an account.</p>';
+  return `<button type="button" class="pg-btn" onclick="copyShareFeedback()">Copy all as text</button>${d.feedback.map(f => {
+    const link = d.links.find(x => x.slug === f.link);
+    return `<div class="sm-fb"><div><span><b>${esc(f.name)}</b> <small>${f.member ? 'PromoCat member · ' : ''}${link && !link.main && link.label !== f.name ? 'via ' + esc(link.label) + ' · ' : ''}${_smAgo(f.at)}</small></span><button type="button" class="row-btn" onclick="deleteShareFeedback('${jsq(f.id)}')" title="Delete" aria-label="Delete feedback from ${esc(f.name)}">${ICON.trash}</button></div>
+      <small>${esc(f.title)}</small> ${f.rating ? `<span class="sm-stars" role="img" aria-label="${f.rating} out of 5">${'★'.repeat(f.rating)}<i>${'★'.repeat(5 - f.rating)}</i></span>` : ''}
+      ${f.support ? '<p class="yes">Will play it</p>' : ''}${f.comment ? `<p>${esc(f.comment)}</p>` : ''}</div>`;
+  }).join('')}`;
+}
+function copyShareFeedback() {
+  const text = _sm.d.feedback.map(f => `${f.name} on "${f.title}"${f.rating ? ` (${f.rating}/5)` : ''}${f.support ? ', will play it' : ''}${f.comment ? `: "${f.comment}"` : ''}`).join('\n');
+  navigator.clipboard.writeText(text).then(() => notify('📋', 'Feedback copied')).catch(() => prompt('Copy this:', text));
+}
+
+async function shareCall(method, path, body) {
+  const r = await api(method, '/share/' + path, body).catch(() => ({}));
+  if (!r.ok) notify('😾', r.data?.error || 'That didn\'t save. Check your connection and try again.');
+  return r.ok ? r.data : null;
+}
+async function addShareLink(form) {
+  const label = form.querySelector('input').value.trim(), d = _sm.d;
+  if (!label) { notify('😾', 'Who is the link for?'); return; }
+  const btn = form.querySelector('button'); btn.disabled = true;
+  const r = await shareCall('POST', d.links[0].slug + '/links', { label });
+  btn.disabled = false;
+  if (!r || _sm.d !== d) return;
+  d.links.splice(1, 0, r.link);
+  renderShares();
+  copyShareUrl(r.link.slug, 'Link for ' + label + ' copied');
+}
+async function setShareLink(slug, change) {
+  const d = _sm.d, r = await shareCall('PUT', slug + '/settings', change);
+  if (_sm.d !== d) return;
+  if (r) { if (_deadLink?.slug === slug) _deadLink = null; d.links[d.links.findIndex(l => l.slug === slug)] = r.link; notify('✓', 'off' in change ? (change.off ? 'Link turned off. It can take a minute to reach everyone.' : 'Link is back on') : 'Saved'); }
+  renderShares();
+}
+async function deleteShareLink(slug) {
+  const d = _sm.d, l = d.links.find(x => x.slug === slug);
+  if (!confirm(`Delete the link for ${l.label}? It stops working, and its plays and feedback are deleted too.`)) return;
+  if (!await shareCall('DELETE', slug, {}) || _sm.d !== d) return;
+  for (const k of ['listeners', 'feedback']) d[k] = d[k].filter(x => x.link !== slug);
+  d.links = d.links.filter(x => x.slug !== slug);
+  renderShares(); notify('✓', 'Link deleted');
+}
+async function deleteShareFeedback(id) {
+  const d = _sm.d;
+  if (!confirm('Delete this feedback?')) return;
+  if (!await shareCall('DELETE', d.links[0].slug + '/feedback', { id }) || _sm.d !== d) return;
+  d.feedback = d.feedback.filter(f => f.id !== id);
+  renderShares();
+}
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && document.getElementById('share-mgr').classList.contains('open') && !document.getElementById('act-sheet').classList.contains('open')) shareBack(); });
+
 // Create or update the public share for a playlist. Share links used to be a
 // frozen snapshot — editing the playlist never changed what listeners saw.
 async function sharePlaylist(pl) {
   const tracks = plGetTracks(pl);
   if (!tracks.length) throw new Error('No tracks in this playlist');
-  if (pl.slug) {
-    const { ok, status } = await api('PUT', '/share/' + pl.slug, { name: pl.name, tracks });
-    if (ok) return pl.slug;
-    if (status !== 404 && status !== 403) throw new Error('Could not update link');
-  }
-  const { ok, data } = await api('POST', '/share', { name: pl.name, tracks });
-  if (!ok || !data?.slug) throw new Error(data?.error || 'Could not generate link');
-  const isNew = pl.slug !== data.slug;
-  pl.slug = data.slug;
+  const slug = await publishShare(pl.slug, pl.name, tracks), isNew = pl.slug !== slug;
+  pl.slug = slug;
   if (isNew) savePromoPlaylists();
   return pl.slug;
 }
@@ -14825,7 +15021,7 @@ async function checkPromoHash() {
           }, 2000);
         }
       } else {
-        notify('😾', 'Playlist not found');
+        location.replace('/player' + hash);
         return;
       }
     } catch(e) {
@@ -15726,6 +15922,7 @@ function openTrackMenu(e, i) {
     mine && pl && { icon: 'minus', label: 'Remove from “' + pl.name + '”', act: () => removeTrackFromPlaylist(_activePlPlaylistIdx, i) },
     mine && currentUser && { icon: 'send', label: 'Send to someone', act: () => openDropPicker(ev, i) },
     mine && { icon: 'link', label: 'Copy share link', act: () => shareTrackLink(ev, i) },
+    mine && t.shareSlug && { icon: 'people', label: 'Plays, feedback and link settings', act: () => openShare(t.shareSlug) },
     { icon: 'info', label: 'Track details', act: () => { toggleTrackInfo(ev, i); document.getElementById('track-info-' + i)?.scrollIntoView({ block: 'nearest' }); } },
     mine && { icon: 'edit', label: 'Edit track', act: () => editTrack(ev, i) },
     mine && { icon: 'trash', label: 'Delete track', danger: true, act: () => deleteTrackInEditMode(i) },
@@ -15919,6 +16116,7 @@ function openPlaylistMenu(e, i) {
     { icon: 'camera', label: pl.cover ? 'Change picture' : 'Add a picture', act: () => openCoverMenu(ev, i) },
     n && { icon: 'send', label: 'Send as a promo', act: () => { _activePeopleTab = 'promo'; switchTab('connections'); loadPromoPlaylist(i); } },
     n && { icon: 'link', label: 'Copy share link', act: () => plTabGetLink(i) },
+    pl.slug && { icon: 'people', label: 'Plays, feedback and link settings', act: () => openShare(pl.slug) },
     pl.slug && { icon: 'code', label: 'Get embed code', act: () => showEmbedCode(pl.slug, pl.name) },
     pl.slug && { icon: 'palette', label: pl.skinName ? 'Share page skin: ' + pl.skinName : 'Choose share page skin', act: () => plTabPickSkin(i, ev.currentTarget) },
     { icon: 'trash', label: 'Delete playlist', danger: true, act: () => plTabDelete(i) },
@@ -16057,11 +16255,9 @@ async function shareTrackLink(e, trackIdx) {
   if (!t) return;
   try {
     notify('🔗', 'Generating link...');
-    const { ok, data } = await api('POST', '/share', { name: t.title, tracks: [t] });
-    if (!ok || !data.slug) { notify('😾', data?.error || 'Could not generate link'); return; }
-    const link = window.location.origin + '/player#p=' + data.slug;
-    await navigator.clipboard.writeText(link);
-    notify('📋', 'Link copied!');
+    const slug = await publishShare(t.shareSlug, t.title, [t]);
+    if (t.shareSlug !== slug) { t.shareSlug = slug; scheduleSyncToCloud(); }
+    copyShareUrl(slug, 'Link copied. Plays and feedback are under Shared links.');
   } catch(e) { notify('😾', 'Failed: ' + e.message); }
 }
 
@@ -16071,11 +16267,8 @@ async function plTabGetLink(i) {
   let slug;
   try { slug = await sharePlaylist(pl); }
   catch(e) { notify('😾', e.message || 'Server unreachable'); return; }
-  const link = playlistShareUrl(slug);
   renderPlTab();
-  navigator.clipboard.writeText(link)
-    .then(() => notify('📋', 'Link copied! Anyone can listen without an account.'))
-    .catch(() => prompt('Copy this link:', link));
+  copyShareUrl(slug, 'Link copied. Anyone can listen without an account.');
 }
 
 let _trackStats = {}; // { [trackTitle]: playCount }
@@ -18750,6 +18943,7 @@ function renderUserNotifList() {
     const isChat          = n.type === 'chat';
     const isAnnounce      = n.type === 'announcement';
     const pageTab         = { page_team: 'team', page_promo: 'promos', page_roster_invite: 'labels', page_roster: 'roster', page_connect: 'senders', page_connected: 'about' }[n.type];
+    const isShareFb       = n.type === 'share_feedback';
     const isPageReply     = n.type === 'page_promo_approved' || n.type === 'page_promo_declined' || n.type === 'page_promo_reply';
 
     let border = '';
@@ -18769,11 +18963,12 @@ function renderUserNotifList() {
     if (isChat)          notifAction = 'messages';
     if (isCodeUsed)      notifAction = 'admin';
     if (isPageReply)     notifAction = 'sent';
+    if (isShareFb && n.shareSlug) notifAction = 'share';
     if (pageTab && n.pageId) notifAction = 'page';
     const isClickable = isTrack || isFeedback || isGranted || isChat || isCodeUsed || notifAction;
     const _nid = esc(n.id||'');
     const rowClick = notifAction
-      ? `onclick="markNotifRead('${_nid}');toggleNotifPanel();notifNavigate('${notifAction}'${notifAction === 'page' ? `,'${jsq(n.pageId)}','${pageTab}'` : ''});"`
+      ? `onclick="markNotifRead('${_nid}');toggleNotifPanel();notifNavigate('${notifAction}'${notifAction === 'page' ? `,'${jsq(n.pageId)}','${pageTab}'` : notifAction === 'share' ? `,'${jsq(n.shareSlug)}'` : ''});"`
       : '';
 
     // Action buttons for connection requests
@@ -18800,7 +18995,7 @@ function renderUserNotifList() {
     const typeIcon = {
       connection_request: '🤝', connection_accepted: '✅',
       track_drop: '📬', track_submitted: '📬',
-      feedback: '⭐', new_user: '🆕',
+      feedback: '⭐', share_feedback: '⭐', new_user: '🆕',
       access_request: '🤝', access_granted: '✅',
       chat: '💬', announcement: '📢',
     }[n.type] || n.icon || '🔔';
@@ -18810,6 +19005,7 @@ function renderUserNotifList() {
       track_drop: 'New Track in Inbox',
       track_submitted: 'New Track in Inbox',
       feedback: 'Track Feedback',
+      share_feedback: 'Feedback on a shared link',
       new_user: 'New User Joined',
       access_request: 'Connection Request',
       access_granted: 'Connection Accepted',
@@ -18842,6 +19038,7 @@ function handleNotifItemClick(el) {
 
 function notifNavigate(action, pageId, pageTab) {
   if (action === 'page') { openPage(pageId, pageTab); return; }
+  if (action === 'share') { openShare(pageId, 'feedback'); return; }
   if (action === 'sent') { setPlaylistMode('sent'); switchTab('player'); return; }
   if      (action === 'inbox')       { setPlaylistMode('inbox'); switchTab('player'); }
   else if (action === 'connections') { switchTab('connections'); }
@@ -21656,6 +21853,8 @@ const NAV_LAYERS = [
   ['lightbox',     () => _has('gallery-lightbox', 'open'), () => closeGalleryLightbox()],
   ['quickstart',   () => _has('quickstart-overlay', 'open'), () => closeQuickStart()],
   ['login',        () => _has('login-modal', 'show'), () => hideLoginModal()],
+  ['shares',       () => _has('share-mgr', 'open'), () => closeShares()],
+  ['share-one',    () => _has('share-mgr', 'open') && _sm.fromList, () => openShares()],
   ['act-sheet',    () => _has('act-sheet', 'open'), () => closeActionSheet()],
   ['skin-picker',  () => !!document.querySelector('.pl-skin-picker'), () => document.querySelector('.pl-skin-picker')?.remove()],
 ];
