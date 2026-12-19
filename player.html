@@ -78,11 +78,23 @@ body {
   z-index: 1;
 }
 .cat-svg {
-  width: 68px; height: 52px;
-  filter: drop-shadow(0 0 7px rgba(255,140,66,.55));
+  width: 104px; height: 106px;
+  overflow: visible;
+  filter: drop-shadow(0 0 7px color-mix(in srgb, var(--cat-orange) 40%, transparent));
 }
 .cat-svg.bobbing {
-  filter: drop-shadow(0 0 12px rgba(255,180,80,.85)) drop-shadow(0 0 4px rgba(255,255,100,.3));
+  filter: drop-shadow(0 0 10px color-mix(in srgb, var(--cat-orange) 55%, transparent));
+}
+/* Cat face — every shape is drawn by catRig; these are just the inks */
+.cat-lid { stroke: #24262b; stroke-width: 3.4; }
+.cat-lash { fill: none; stroke: #24262b; stroke-width: 5; stroke-linecap: round; }
+.cat-brow { stroke: #24262b; stroke-width: 8; stroke-linecap: round; fill: none; }
+.cat-whisker { stroke: #d5d8de; stroke-width: 2.4; stroke-linecap: round; fill: none; opacity: .85; }
+.cat-svg .cat-accent-fill   { fill: var(--cat-orange); }
+.cat-svg .cat-accent-stroke { stroke: var(--cat-orange); }
+@media (max-width: 560px) {
+  .cat-deco { padding-top: 44px; }            /* clear of the Join button */
+  .cat-svg  { width: 92px; height: 94px; }
 }
 .promocat-text-wrap {
   position: relative;
@@ -138,6 +150,7 @@ body.ska-mode .promocat-text {
 }
 body.ska-mode #cat-headphones { display: none !important; }
 body.ska-mode #cat-fedora     { display: block !important; }
+body.ska-mode #cat-ear-l, body.ska-mode #cat-ear-r { display: none; } /* tucked under the hat */
 .join-btn {
   background: var(--cat-orange);
   color: #000;
@@ -506,159 +519,102 @@ body.ska-mode .brand { color: #fff; -webkit-text-stroke: 2px #000; font-family: 
     <span class="promocat-text" id="brand-text">PromoCat</span>
     <span id="skin-artist-subtitle" style="display:none;font-family:Righteous,cursive;font-size:11px;color:var(--cat-orange);letter-spacing:2px;opacity:.85;text-align:center;width:100%;margin-top:-2px;"></span>
   </span>
-  <span class="cat-svg-wrap"><svg class="cat-svg" viewBox="0 0 60 45" xmlns="http://www.w3.org/2000/svg">
-            <polygon points="6,18 1,2 18,12" fill="#3a3a3a" stroke="#555555" stroke-width=".5"/>
-            <polygon points="54,18 59,2 42,12" fill="#3a3a3a" stroke="#555555" stroke-width=".5"/>
-            <!-- Ears inner (pink stays for contrast) -->
-            <polygon points="8,17 4,6 16,13" fill="#cc7799"/>
-            <polygon points="52,17 56,6 44,13" fill="#cc7799"/>
-            <!-- Head -->
-            <ellipse cx="30" cy="26" rx="22" ry="19" fill="#4a4a4a" stroke="#2e2e2e" stroke-width="1"/>
-            <!-- Stripes — slightly darker gray -->
-            <path d="M20,14 Q30,10 40,14" stroke="#2e2e2e" stroke-width="1.5" fill="none" opacity=".6"/>
-            <path d="M22,11 Q30,7 38,11" stroke="#2e2e2e" stroke-width="1" fill="none" opacity=".4"/>
-            <!-- Eyes outer -->
-            <ellipse id="eye-l-outer" cx="21" cy="22" rx="5" ry="6" fill="#1a1a1a"/>
-            <ellipse id="eye-r-outer" cx="39" cy="22" rx="5" ry="6" fill="#1a1a1a"/>
-            <!-- Pupils -->
-            <ellipse id="eye-l-pupil" cx="21" cy="22" rx="3" ry="5.5" fill="#111111"/>
-            <ellipse id="eye-r-pupil" cx="39" cy="22" rx="3" ry="5.5" fill="#111111"/>
-            <!-- Eye shine -->
-            <circle id="shine-l" cx="23" cy="20" r="1.5" fill="#dddddd" opacity=".9"/>
-            <circle id="shine-r" cx="41" cy="20" r="1.5" fill="#dddddd" opacity=".9"/>
-            <circle cx="22" cy="21" r=".7" fill="white" opacity=".7"/>
-            <circle cx="40" cy="21" r=".7" fill="white" opacity=".7"/>
-            <!-- Eyelids (squint overlays — animated by JS class + CSS) -->
-            <rect id="eyelid-l"     x="16" y="16" width="10" height="7" rx="1" fill="#4a4a4a" style="transform-box:fill-box;transform-origin:top center;transform:scaleY(0);"/>
-            <rect id="eyelid-r"     x="34" y="16" width="10" height="7" rx="1" fill="#4a4a4a" style="transform-box:fill-box;transform-origin:top center;transform:scaleY(0);"/>
-            <!-- Bottom eyelids — rise up from bottom (angry/intense squint) -->
-            <rect id="eyelid-bl"    x="16" y="22" width="10" height="7" rx="1" fill="#4a4a4a" style="transform-box:fill-box;transform-origin:bottom center;transform:scaleY(0);"/>
-            <rect id="eyelid-br"    x="34" y="22" width="10" height="7" rx="1" fill="#4a4a4a" style="transform-box:fill-box;transform-origin:bottom center;transform:scaleY(0);"/>
-            <!-- Nose -->
-            <polygon points="30,28 27.5,31 32.5,31" fill="#cc7799"/>
-            <!-- Mouth — dynamic via JS -->
-            <path id="mouth-main"  d="M27.5,33.5 Q30,37 32.5,33.5" stroke="#aaaaaa" stroke-width="1.4" fill="none" stroke-linecap="round"/>
-            <path id="mouth-left"  d="M24,32.5 Q26,32 27.5,33.5"   stroke="#aaaaaa" stroke-width="1.1" fill="none" stroke-linecap="round"/>
-            <path id="mouth-right" d="M36,32.5 Q34,32 32.5,33.5"   stroke="#aaaaaa" stroke-width="1.1" fill="none" stroke-linecap="round"/>
-            <!-- Teeth / rave grin group -->
-            <g id="rave-grin" opacity="0">
-              <!-- Big wide grin outline — goes low and wide -->
-              <path id="grin-main"  d="M23,33 Q30,40.5 37,33" stroke="#cccccc" stroke-width="1.6" fill="none" stroke-linecap="round"/>
-              <path id="grin-left"  d="M20,31 Q22,31 23,33"   stroke="#cccccc" stroke-width="1.3" fill="none" stroke-linecap="round"/>
-              <path id="grin-right" d="M40,31 Q38,31 37,33"   stroke="#cccccc" stroke-width="1.3" fill="none" stroke-linecap="round"/>
-              <!-- Teeth row — white filled blocks inside the grin -->
-              <path d="M23,33 L24.5,31 L26,33 L27.5,31 L29,33 L30.5,31 L32,33 L33.5,31 L35,33 L36.5,31 L37,33"
-                    fill="#eeeeee" stroke="none" opacity=".95"/>
-              <!-- Tooth dividers -->
-              <line x1="24.5" y1="31.2" x2="24.5" y2="33" stroke="#555555" stroke-width=".4"/>
-              <line x1="26"   y1="31.2" x2="26"   y2="33" stroke="#555555" stroke-width=".4"/>
-              <line x1="27.5" y1="31.2" x2="27.5" y2="33" stroke="#555555" stroke-width=".4"/>
-              <line x1="29"   y1="31.2" x2="29"   y2="33" stroke="#555555" stroke-width=".4"/>
-              <line x1="30.5" y1="31.2" x2="30.5" y2="33" stroke="#555555" stroke-width=".4"/>
-              <line x1="32"   y1="31.2" x2="32"   y2="33" stroke="#555555" stroke-width=".4"/>
-              <line x1="33.5" y1="31.2" x2="33.5" y2="33" stroke="#555555" stroke-width=".4"/>
-              <line x1="35"   y1="31.2" x2="35"   y2="33" stroke="#555555" stroke-width=".4"/>
-              <line x1="36.5" y1="31.2" x2="36.5" y2="33" stroke="#555555" stroke-width=".4"/>
-            </g>
-            <!-- Normal teeth for high BPM non-rave -->
-            <path id="mouth-teeth" d="M28.5,34 L29.5,32.5 L30.5,34 L31.5,32.5 L32.5,34" stroke="#dddddd" stroke-width=".8" fill="none" stroke-linecap="round" opacity="0"/>
-            <!-- SUNGLASSES — shown in rave mode via CSS -->
-            <g id="cat-shades" opacity="0">
-              <!-- Dark lens fill left -->
-              <ellipse cx="21" cy="22" rx="6.5" ry="7" fill="#111111" opacity=".95"/>
-              <!-- Dark lens fill right -->
-              <ellipse cx="39" cy="22" rx="6.5" ry="7" fill="#111111" opacity=".95"/>
-              <!-- Lens sheen left -->
-              <ellipse cx="21" cy="20" rx="3.5" ry="2.5" fill="rgba(255,255,255,.07)"/>
-              <!-- Lens sheen right -->
-              <ellipse cx="39" cy="20" rx="3.5" ry="2.5" fill="rgba(255,255,255,.07)"/>
-              <!-- Neon frame left lens -->
-              <ellipse id="shade-frame-l" cx="21" cy="22" rx="6.5" ry="7" fill="none" stroke="#ff00ff" stroke-width="1.4"/>
-              <!-- Neon frame right lens -->
-              <ellipse id="shade-frame-r" cx="39" cy="22" rx="6.5" ry="7" fill="none" stroke="#ff00ff" stroke-width="1.4"/>
-              <!-- Bridge connecting the two lenses -->
-              <path id="shade-bridge" d="M27.5,21 Q30,19.5 32.5,21" fill="none" stroke="#ff00ff" stroke-width="1.4" stroke-linecap="round"/>
-              <!-- Left temple arm -->
-              <line id="shade-arm-l" x1="14.5" y1="20" x2="7" y2="19" stroke="#ff00ff" stroke-width="1.2" stroke-linecap="round"/>
-              <!-- Right temple arm -->
-              <line id="shade-arm-r" x1="45.5" y1="20" x2="53" y2="19" stroke="#ff00ff" stroke-width="1.2" stroke-linecap="round"/>
-              <!-- Star reflections on lenses -->
-              <text x="17.5" y="24.5" font-size="4" fill="#ffffff" opacity=".5" text-anchor="middle">✦</text>
-              <text x="35.5" y="24.5" font-size="4" fill="#ffffff" opacity=".5" text-anchor="middle">✦</text>
-            </g>
-            <!-- Whiskers -->
-            <line x1="7" y1="30" x2="24" y2="31" stroke="#888888" stroke-width=".7" opacity=".75"/>
-            <line x1="7" y1="33" x2="24" y2="32" stroke="#888888" stroke-width=".7" opacity=".65"/>
-            <line x1="7" y1="27" x2="24" y2="30" stroke="#888888" stroke-width=".7" opacity=".55"/>
-            <line x1="53" y1="30" x2="36" y2="31" stroke="#888888" stroke-width=".7" opacity=".75"/>
-            <line x1="53" y1="33" x2="36" y2="32" stroke="#888888" stroke-width=".7" opacity=".65"/>
-            <line x1="53" y1="27" x2="36" y2="30" stroke="#888888" stroke-width=".7" opacity=".55"/>
-
-            <!-- ── HEADPHONES ── -->
-            <g id="cat-headphones">
-            <!-- Headband arc over the top of head -->
-            <path d="M9,22 Q10,4 30,3 Q50,4 51,22"
-                  fill="none" stroke="#222222" stroke-width="3.5" stroke-linecap="round"/>
-            <!-- Headband highlight -->
-            <path d="M9,22 Q10,4 30,3 Q50,4 51,22"
-                  fill="none" stroke="#555555" stroke-width="1.2" stroke-linecap="round" opacity=".6"/>
-
-            <!-- Left ear cup body -->
-            <rect x="2" y="12" width="11" height="14" rx="3.5" fill="#222222" stroke="#111111" stroke-width=".8"/>
-            <!-- Left ear cup padding (inner) -->
-            <rect x="3.5" y="13.5" width="8" height="11" rx="2.5" fill="#1a1a2e" stroke="none"/>
-            <!-- Left ear cup speaker dot -->
-            <circle cx="7.5" cy="19" r="2.5" fill="none" stroke="var(--cat-orange)" stroke-width=".8" opacity=".8"/>
-            <circle cx="7.5" cy="19" r="1" fill="var(--cat-orange)" opacity=".6"/>
-            <!-- Left cup accent line -->
-            <line x1="3.5" y1="17" x2="11.5" y2="17" stroke="#333" stroke-width=".5"/>
-
-            <!-- Right ear cup body -->
-            <rect x="47" y="12" width="11" height="14" rx="3.5" fill="#222222" stroke="#111111" stroke-width=".8"/>
-            <!-- Right ear cup padding (inner) -->
-            <rect x="48.5" y="13.5" width="8" height="11" rx="2.5" fill="#1a1a2e" stroke="none"/>
-            <!-- Right ear cup speaker dot -->
-            <circle cx="52.5" cy="19" r="2.5" fill="none" stroke="var(--cat-orange)" stroke-width=".8" opacity=".8"/>
-            <circle cx="52.5" cy="19" r="1" fill="var(--cat-orange)" opacity=".6"/>
-            <!-- Right cup accent line -->
-            <line x1="48.5" y1="17" x2="56.5" y2="17" stroke="#333" stroke-width=".5"/>
-
-            <!-- Cable drop from left cup -->\n            <path d=\"M7.5,26 Q7,37 10,40\" fill=\"none\" stroke=\"#333333\" stroke-width=\"1\" stroke-linecap=\"round\" opacity=\".7\"/>
-
-            </g><!-- /cat-headphones -->
-
-            <!-- ── MOHAWK (punk mode only) ── -->
-            <g id="cat-mohawk" display="none">
-              <!-- Mohawk spike base — wide at skull, narrow at tip -->
-              <!-- Centre spike — tallest -->
-              <polygon points="27,10 30,10 30.5,-2 29.5,-2" fill="#ff2244"/>
-              <polygon points="28,10 32,10 31.5,0 28.5,0" fill="#ff2244"/>
-              <!-- Left spikes — progressively shorter -->
-              <polygon points="22,11 26,10 25.5,2 22.5,3" fill="#cc0033"/>
-              <polygon points="17,13 22,11 21,5 17.5,6" fill="#aa0022"/>
-              <!-- Right spikes -->
-              <polygon points="34,10 38,11 38.5,5 34.5,2" fill="#cc0033"/>
-              <polygon points="38,11 43,13 42.5,6 38.5,5" fill="#aa0022"/>
-              <!-- Mohawk highlights — lighter edge on each spike -->
-              <line x1="29.5" y1="10" x2="30" y2="-2"  stroke="#ff8899" stroke-width=".6" opacity=".7"/>
-              <line x1="25"   y1="10" x2="25" y2="2"   stroke="#ff6677" stroke-width=".5" opacity=".6"/>
-              <line x1="35"   y1="10" x2="35.5" y2="2" stroke="#ff6677" stroke-width=".5" opacity=".6"/>
-              <!-- Safety pin on left ear -->
-              <line x1="6" y1="20" x2="10" y2="28" stroke="#cccccc" stroke-width="1.2" stroke-linecap="round"/>
-              <circle cx="6" cy="20" r="1.5" fill="none" stroke="#cccccc" stroke-width=".8"/>
-              <!-- Safety pin on right ear -->
-              <line x1="54" y1="20" x2="50" y2="28" stroke="#cccccc" stroke-width="1.2" stroke-linecap="round"/>
-              <circle cx="54" cy="20" r="1.5" fill="none" stroke="#cccccc" stroke-width=".8"/>
-              <!-- Nose ring -->
-              <ellipse cx="30" cy="29.5" rx="2" ry="1.2" fill="none" stroke="#cccccc" stroke-width=".9"/>
-            </g><!-- /cat-mohawk -->
-            <!-- ── FEDORA HAT (ska mode) ── -->
-            <g id="cat-fedora" display="none">
-              <!-- Hat image positioned to cover ears and sit on head -->
-              <image href="data:image/webp;base64,UklGRuIQAABXRUJQVlA4WAoAAAAQAAAArgIArQEAQUxQSJAOAAABV6CgbRs2VQ7t/omIQHz1zo/IQdC2bdq0/Em/kw4hIiYAMJDp95dH56MDeijyJRmdsZmS2uaBZ0tqkwRNTrrb/7ltm8+hkKInpKpM7oUT0hNOnFwwuRdOfJzJmNILJj0eMbkXTCokQf7+TUvE4e6IWyP6PwGSatuO60gQBMEQtILAqxC4CoHD4Cch0GfcZ+5W0mVaek9nZRjR/wmgrO2flMb6lZ0LKCTDVsQelsqTYTtBhuUAmtO77hgwZ9kngnoBEdmfhKcuoAP/2wTNRBUuI/o/AXSrbW8bVggERbmOUuvMARy0gTmAAyewUbk1RsAGRuXse781FRqS799G9D8k19bettFfwl8CS8B0ALkCORQQC6An7J3X2d4OLZLAj04nCO9bRvR/AiD5eOV6vh/N4zgnEnEcR75nmxrWvPHPa9UbJ9GpydY3/4r+rxh02Ifp3fWd3ba2Jkg/alAM9A/RGtPSxSTwPdts1rq/VY2OOu/WGub0hnHQ323Uszs1PO28S2uY09tP+7usdj2p7fvNN+uOc3pnMdBtfVLzI/1Njh/pQ356bOijLE477BW9YUof9utdK69lNBmYzRJuueOMPvZ7b+JYrRRFHMcpfcYSDYxFXW737PtSr+9Zd61+37NtKB1TMm1Xz2s0bFbfizcr5s7pjVmP6v59o4bavxps+hTAyaQkhMminUHx9oyC+NCenUL11ozC+NyanUMLtowC+dyWlUT1lsRKQg8teRDK4g3JLNTbMQtmtmOnoc6KJJwvrPjg0bwNsfLQzoaLgM42HEQULUhCerDgnUmxIDNRxz8K6si/Uqn8hYoS/SSsR/qNS4GPlYs69ovAHth3Mhk9VjIK5LPQDuQbmwk8FjbNc0+C23OvdEbuQqdgj8Ibqd/5DNSZzwSdxLdBvwNSx3wQ2iNHEZ6RZ0TNE6+IlIgzowNwEuMZ+B5S87w7JCXcWCntcSdRnnAXTA33xKQOdhDnAfYCaoJdQVXYDEoRdRDpHeoF1Yi6osqoGZU86CDWCfQC6wC6wppAM6zKGUU7Ys64dpgLriPmiWumjMLdKCde6iDfgA2QO7ARsgDLjEnAm0e8EFOHuCIbEDOykTAKeSacmMkDLtA6wAPaAFihjXyjoGe+C7Xm8VZq6vBObANdFPaRbuQ2091za3QbN0W4E1zPFgX+yDaRm9jeyBW2jZw8WkaXyAahH8gmdiPZG7tMtrFrZJmdIlcU/B3XSO/AdU9v4lrpFa6TnjxWdF+iSq37B6qx/0aqqf9mqrn/KlXtPwWmoQHsmU4J7JmeCJyYdgQy00qgMQUBRaLUEPZEpwz2RBODE9GOQSYqDBqQN4iRJ1PoeUYKe56JwolnppB5KoWG4w1jpNly6GmuOexpJg4nmoVDpikcGow3kIElk0gsI4k9y0RiZJlJzCyFREXxhjKQZBaJZGQxkEwsjiQzi4mksCgkDabnSDQ6jlMaO44nGgeOLxonjoVG5qg0GoY3nIEi80gUI4+B4jePkWLHY6ZYeRSK4CHPkBrQhOBB5IiQG9GTc3Hjv8Y2Ipmd+/Zyy+k7CWxCUpz7q89hs09XUmEzEjn3W2pPtnn2rYjkWGES3E9J+hg2eHcpIjLCG9Pkvp9V78km+UtOHJCh7NyXC+lMLmcXcnKPEcoZbp+iz2FDd5ZyasQEZUh6murdzfwpaypmKBOSNaRX2zj7VtYsoEApYLmOPoYNpLWsm0FAEVispRJXf2claw8526gGzNZTvbvyp9JwwBhLyFED6emq/5SmfX7DEnHYSK/Wm7yVxjEvsPR40Uwf/UrPLqR5yBGWPvsalP0qz9aiUTHDMmCqQyWs8GwtGitYYNnjthaVsLq0Fp05LLEMGetRiStLl6J1QiJYM85qUo2rGi9F75Cz/jIh0aXarWi8FM17jP2lgJUu1W416VJ0D7jtLyUstanGlaS1aN9i6i8VLPSphFWcrUV/n31/EZi3oBJWkCykxR4vPEa1o+wX94W0GXPobcp+6UVajTjymIBZO3q78F1rN+TY4/R60bP2hwPmHhNy3JbuL7iNP4XXRBy11tJiqbY/XPlNzHFrqnEhX9ufLn3nsD0Vv8xb+xsWHtMzQtMiV00herZADn4HRqgzzkujF5tSlGlvTQCHZuiWYTf6PZFto8b6CxBxZEoVGRRP/aZIrsx5UKMVzD0m5NgY2TEm1VZEcew1M3Oq0JRDzQZeE5gkE0Nu1G7IodfMDZJtI1JtKOLAY5RZVWDCoYZjXvhLBQuTJDNgVss99v2lgNooiVuLuak+v/lLDiuz8tYe1PSA2/6SkYjh2y0Npa0zpP4yIjWtDNr5UNtDEn8ZMjZNrrWS1PgEaixnmBpXhW3srRUwx7LFvnEyamFU83CMpccL8yTUt7UXcogl5siCkbak9mP2sQQcWyChrs1AnymVEuY2jDQlGdzjLJUcljZUgZ4PCyOoUEYkYuVQy1At5LBAGXDbjirQ8S6TiglKj9/skB0dxUbECCXi0JJCwyybWyQoipkl0mu2GxligaSA2pasUZLRHFuQZCDWhk3erYiyCcmA1J7dBrGYiWyLJOY3e8oGk8xumQcRxZE9Eq+32snMZiA5LCwarlfsCMW+hwxJxOJ6c5LhmNRD+ty2SenWamkPav8IeWHVeKtYyuHIO0qYWVVvTDIdMPWOESytUrpebG2RLH2jRyp2H69PWxkceUal2LcsX0XZrhRjz8hgbpn85WxMtqD2iz6J2N5frtYm8NIvAn6z7niZrUnIWa+YwMy6fDHI/C7MfWKHZGWd/Plir4DbPhEyFfv782JPYlj4QwZHDjicDwdGMPWHHsnSAdO5OFAFsPCFAqbiwOJcGOThNfjdF3Zh5gJ5FyYXqoCk9oSAVJyYXHhzQXbgdz/I4KUbBhc2H0pFUntBRLJ0w+jC6YNsw20fyGAqbpxdKE4UCmYeEMHcEcVFebkN6arzZTAWV7rkRhnA884XwcwZYXJDrkFSd7wMxuLM7uKHRDDteBHM3NG/OTIBXne6azAWd+5XR6QHyaLDlQpmDrmzeVIoSFfd7WuYikt2T+Rn4PfONoGkdsrhivSANx2tCuG5OOX0pQwgqbvZNqSrDkM/AXQzFbsFzMQt2RnaAXCYq1ehYCrdRmwAuFSvCM7Wrine0IwB+KVaV4CZdB36yQD8UatbwO/SfegCAP5TqYmC8aoL0Q8A+KNOhYKkFvdkj2gbAH6rUhkAb6Qj0RYA/FIjEQHPxUWnT2ILAC5zBRIbwFNx0uETiS0AuMyUJ9kA3JEuRbQNAK2/ijP7AjBeOWpzi74BAH9QmlkDQLoURy1+0XcUr3J1uWcAurW46s0xOiig+1dVzhmAw0xcPbh4RvcNAOAPSiK+AcBhRs7uza7RbBPFoxf1mH0BgMucqjsefSPxrQDc5orxDwOAq5wqPBycIzpnBXSfVEJ8RfGBKl2F6h39u1kArl6U4aYBAK0nqvSScLhH4owVwK8zJUi+oniUUbVPCJt/RLPNAsBvM/mdMRR/U9UPCW89IDpjBYAPc7nd6Ci2/qfK3yLMfaBZpwRoDTN5jXSU3uZU/TEhdYLofrME4MePcrrfRGn3iWQYEELtBdFILwHQG+fSGego5bc5ybCCEI5+EN3oZQC/nsskOW2g/PqF5Jh9svSEaKCXATDcZ0lM9xjKj19IlrufzH0hmu6yMgCG+1x509Mmlh49kTzjT4beECWnjSUADDfMq2t6qmMpP34imapPQu4OEQ06y4qW+5hXjwicJpa3hhlJNefErUdESd9cAQC3hmFaHWLkmFi1N85JssOTxv0kqb57dKOUW244/3QT3zEZVjWGzyTf/knD3pJU35lslVLetj1/nn6GRdR32gyrt9xnknJwkq17TCIxcUy20lJuHLt3YTSP3y+Jo8CzzSbDq3vuI0k659RpvxVF4OivWpVrhnli27ZX9Eu9Unu33dTwxsZ1mJG8d0/b7r+imPSdNnuTD8/b7jgluUenWe2C8kngmM3Pww37bk7yL1lz1xHli8j3dtvaB+LtE9ePYlLE0TpjdyxfxFHg9z17t22aulYs0TRNMyzLOrG9Oz+M4ozUsreOR6+oeanWsZ2Shqx9qqR4Pas6Kmj4paPdJllHURNbVTSh8aiiXjOvGipUM3vW0A4ah1BQFeiwnYJGaM0KCvXYrJ8RmrN+Ql02qydDe1ZPpM9m7WS0mLUTtWGvyvmFVofQTRW0Y7e62aFlL6opVFt2ppoe7S+amWBgCsVUoQl2o5gdjPRVLzmGZr1EptiLWq5hrBet5Mocy6GUKsLkK6VsY/aikwzDh6qSMjDNtiqJMf9WI1ewcVbILaz0oo9C2WE51FGF2Hqmjq+w91YbV7D5TRk3sXvRxRMs91UVubLNhqKJIsD+VBVRhrgwVz2UEW7MVQ1lhCtzaKGMcGcOJZQRLs2hgzLCrbmqoIxwbaoaKELcOxQFFAEuHlZ+eYCbfaH3ROFqv2d3U+HwH+R+wu1HQa36CtdvKrMywv1DIZYHbEK/53VTsSHPg1V1ic2ZCqkiZJP6A6ebig17FIyqS2ze9EHoWcBG/oGn+pFNvSls8i/Z3P6TzA3FRt8UKv9/yab3yyBS/UgXTB88Hgd0xKPKorxEd/TL4FBdV3TK9EDhUUDn3HwQePYlnfSo9F5xia7qx6Xnikt0WT+uvVb8oOi4flF7rPxB0YH9uPRW8YOiKx999tT/F+nUB4+9NPqSzv3tV/SPGOjo5H7y2TfTPQZ1P3jkCjpQ/NYwU5HFaQN10BpnapEMTNRGfhzmqiCCDkO95CdhLj8R7DLUUX48zmSWDDoMNda6S+U07Zuov8Z1mMslCfaaqM3WcC4JMXFM1G3edv15tU36TpOhrnPLDdMqmgSOyVD/ueWGaXUsAsdkWCdyy/b8efqZFpHv2SbD2tKwbM+P0o+0iHzPNptYmxqWbXue5/t+GEXzOE7LFnE8iaLA9/ue59m2qUFZAVZQOCAsAgAA0D8AnQEqrwKuAQAAACWlu4XdhG0dwZPGm0TGm0TGm0TGm0TGm0TGm0TGm0TGm0TGm0TGm0TGm0TGm0TGm0TGm0TGm0TGm0TGm0TGm0TGm0TGm0TGm0TGm0TGm0TGm0TGm0TGm0TGm0TGm0TGm0TGm0TGm0TGm0TGm0TGm0TGm0TGm0TGm0TGm0TGm0TGm0TGm0TGm0TGm0TGm0TGm0TGm0TGm0TGm0TGm0TGm0TGm0TGm0TGm0TGm0TGm0TGm0TGm0TGm0TGm0TGm0TGm0TGm0TGm0TGm0TGm0TGm0TGm0TGm0TGm0TGm0TGm0TGm0TGm0TGm0TGm0TGm0TGm0TGm0TGm0TGm0TGm0TGm0TGm0TGm0TGm0TGm0TGm0TGm0TGm0TGm0TGm0TGm0TGm0TGm0TGm0TGm0TGm0TGm0TGm0TGm0TGm0TGm0TGm0TGm0TGm0TGm0TGm0TGm0TGm0TGm0TGm0TGm0TGm0TGm0TGm0TGm0TGm0TGm0TGm0TGm0TGm0TGm0TGm0TGm0TGm0TGm0TGm0TGm0TGm0TGm0TGm0TGm0TGm0TGm0TGm0TGm0TGm0TGm0TGm0TGm0TGm0TGm0TGm0TGm0TGm0TGm0TGm0TGm0TGm0TGm0TGm0TGm0TGm0TGm0TGm0TGm0TGm0TGm0TGm0TGm0TGm0TGm0TGm0TGm0TGm0OAAP7//vt2oAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==" x="-6" y="-4" width="72" height="28" preserveAspectRatio="xMidYMid meet"/>
-            </g><!-- /cat-fedora -->
-
-          </svg></span>
+  <span class="cat-svg-wrap"><svg class="cat-svg" viewBox="12 2 216 220" xmlns="http://www.w3.org/2000/svg" aria-label="PromoCat">
+  <defs>
+    <linearGradient id="g-head" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#767c87"/><stop offset="1" stop-color="#4c515a"/></linearGradient>
+    <linearGradient id="g-iris" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe66b"/><stop offset="1" stop-color="#b4d84a"/></linearGradient>
+    <linearGradient id="g-cup" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#34373e"/><stop offset="1" stop-color="#15161a"/></linearGradient>
+    <linearGradient id="g-mohawk" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#7a1066"/><stop offset="1" stop-color="#ff3fd0"/></linearGradient>
+    <linearGradient id="g-hat" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3b3d44"/><stop offset="1" stop-color="#15161a"/></linearGradient>
+    <pattern id="g-hatband" width="6" height="10" patternUnits="userSpaceOnUse"><rect width="3" height="10" fill="#000"/></pattern>
+    <clipPath id="clip-head"><path d="M120,50 C168,50 204,80 206,122 C207,164 172,194 120,194 C68,194 33,164 34,122 C36,80 72,50 120,50Z"/></clipPath>
+    <clipPath id="clip-eye-l"><ellipse cx="82" cy="114" rx="23" ry="25"/></clipPath>
+    <clipPath id="clip-eye-r"><ellipse cx="158" cy="114" rx="23" ry="25"/></clipPath>
+    <clipPath id="clip-mouth"><path id="mouth-clip" d="M0,0"/></clipPath>
+  </defs>
+  <g id="cat-head">
+    <g id="cat-ear-l">
+      <path d="M42,108 L36,32 Q37,20 48,25 L106,62 Z" fill="#5d626c" stroke="#24262b" stroke-width="4" stroke-linejoin="round"/>
+      <path d="M53,82 L49,43 L82,63 Z" fill="#e08fa6" stroke="#e08fa6" stroke-width="4" stroke-linejoin="round"/>
+    </g>
+    <g id="cat-ear-r">
+      <path d="M198,108 L204,32 Q203,20 192,25 L134,62 Z" fill="#5d626c" stroke="#24262b" stroke-width="4" stroke-linejoin="round"/>
+      <path d="M187,82 L191,43 L158,63 Z" fill="#e08fa6" stroke="#e08fa6" stroke-width="4" stroke-linejoin="round"/>
+    </g>
+    <path d="M120,50 C168,50 204,80 206,122 C207,164 172,194 120,194 C68,194 33,164 34,122 C36,80 72,50 120,50Z" fill="url(#g-head)" stroke="#24262b" stroke-width="4"/>
+    <g clip-path="url(#clip-head)">
+      <rect id="cat-heat" x="30" y="46" width="180" height="150" fill="#ff2a1a" opacity="0"/>
+      <g id="cat-face">
+        <path d="M120,60 V80 M103,61 Q105,70 109,76 M137,61 Q135,70 131,76" stroke="#33363d" stroke-width="5.5" stroke-linecap="round" fill="none"/>
+        <ellipse cx="120" cy="158" rx="38" ry="25" fill="#989ea9" opacity=".6"/>
+        <g id="cat-blush" opacity="0"><ellipse cx="56" cy="148" rx="14" ry="8" fill="#ff7f9d"/><ellipse cx="184" cy="148" rx="14" ry="8" fill="#ff7f9d"/></g>
+        <g id="eye-l">
+          <g id="eye-l-ball"><ellipse cx="82" cy="114" rx="23" ry="25" fill="url(#g-iris)"/>
+          <g clip-path="url(#clip-eye-l)">
+            <g id="eye-l-look"><ellipse id="eye-l-pupil" cx="82" cy="115" rx="16" ry="20" fill="#0d0e10"/></g>
+            <g id="shine-l"><circle cx="75" cy="106" r="6" fill="#fff"/><circle cx="89" cy="123" r="3" fill="#fff" opacity=".85"/></g>
+            <path id="eyelid-bl" class="cat-lid"/><path id="eyelid-l" class="cat-lid"/>
+          </g>
+          <ellipse cx="82" cy="114" rx="23" ry="25" fill="none" stroke="#24262b" stroke-width="3.4"/></g>
+          <path id="shut-l" class="cat-lash" opacity="0"/>
+        </g>
+        <g id="eye-r">
+          <g id="eye-r-ball"><ellipse cx="158" cy="114" rx="23" ry="25" fill="url(#g-iris)"/>
+          <g clip-path="url(#clip-eye-r)">
+            <g id="eye-r-look"><ellipse id="eye-r-pupil" cx="158" cy="115" rx="16" ry="20" fill="#0d0e10"/></g>
+            <g id="shine-r"><circle cx="151" cy="106" r="6" fill="#fff"/><circle cx="165" cy="123" r="3" fill="#fff" opacity=".85"/></g>
+            <path id="eyelid-br" class="cat-lid"/><path id="eyelid-r" class="cat-lid"/>
+          </g>
+          <ellipse cx="158" cy="114" rx="23" ry="25" fill="none" stroke="#24262b" stroke-width="3.4"/></g>
+          <path id="shut-r" class="cat-lash" opacity="0"/>
+        </g>
+        <path id="brow-l" d="M62,0 L102,0" class="cat-brow" opacity="0"/>
+        <path id="brow-r" d="M138,0 L178,0" class="cat-brow" opacity="0"/>
+        <g id="cat-mouth">
+          <path id="mouth-open" fill="#4a1220" stroke="#24262b" stroke-width="3.4" stroke-linejoin="round"/>
+          <g clip-path="url(#clip-mouth)"><ellipse id="mouth-tongue" cx="120" cy="180" rx="14" ry="10" fill="#ee7f95"/></g>
+          <path id="mouth-teeth" fill="#fff"/>
+          <path id="mouth-line" fill="none" stroke="#24262b" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+        </g>
+        <g id="rave-grin" opacity="0" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M88,149 Q120,190 152,149 Q120,160 88,149Z" fill="#f4f4f0"/>
+          <path d="M100,153 V161 M110,155 V167 M120,155.5 V169 M130,155 V167 M140,153 V161" stroke="#555" stroke-width="1.4" fill="none"/>
+          <path id="grin-main" d="M88,149 Q120,190 152,149 Q120,160 88,149Z" fill="none" stroke="#ff00ff" stroke-width="3.4"/>
+        </g>
+        <path d="M111,137 Q120,133 129,137 Q130,141 120,147 Q110,141 111,137Z" fill="#f0899f" stroke="#24262b" stroke-width="2.4" stroke-linejoin="round"/>
+      </g>
+    </g>
+    <g id="cat-whiskers-l"><path d="M78,146 L30,138 M77,154 L27,155 M79,162 L32,172" class="cat-whisker"/></g>
+    <g id="cat-whiskers-r"><path d="M162,146 L210,138 M163,154 L213,155 M161,162 L208,172" class="cat-whisker"/></g>
+    <g id="cat-headphones">
+      <path d="M31,116 C29,68 68,46 120,46 C172,46 211,68 209,116" fill="none" stroke="#17181c" stroke-width="11" stroke-linecap="round"/>
+      <path d="M31,110 C30,69 70,46 120,46 C170,46 210,69 209,110" fill="none" stroke="#4b4f58" stroke-width="3" stroke-linecap="round"/>
+      <path d="M98,47.5 Q120,44.5 142,47.5" fill="none" class="cat-accent-stroke" stroke-width="5" stroke-linecap="round"/>
+      <rect x="16" y="94" width="28" height="50" rx="13" fill="url(#g-cup)" stroke="#0c0d0f" stroke-width="2"/>
+      <ellipse cx="29" cy="119" rx="6.5" ry="13" class="cat-accent-fill"/>
+      <rect x="196" y="94" width="28" height="50" rx="13" fill="url(#g-cup)" stroke="#0c0d0f" stroke-width="2"/>
+      <ellipse cx="211" cy="119" rx="6.5" ry="13" class="cat-accent-fill"/>
+    </g>
+    <g id="cat-shades" opacity="0">
+      <path id="shade-frame-l" d="M52,98 Q82,88 111,98 L107,124 Q82,142 57,124 Z" fill="#0b0b10" stroke="#ff00ff" stroke-width="3.4" stroke-linejoin="round"/>
+      <path id="shade-frame-r" d="M129,98 Q158,88 188,98 L183,124 Q158,142 133,124 Z" fill="#0b0b10" stroke="#ff00ff" stroke-width="3.4" stroke-linejoin="round"/>
+      <path id="shade-bridge" d="M111,101 Q120,96 129,101" fill="none" stroke="#ff00ff" stroke-width="3.4"/>
+      <path id="shade-arm-l" d="M52,100 L40,104" fill="none" stroke="#ff00ff" stroke-width="3.4"/>
+      <path id="shade-arm-r" d="M188,100 L200,104" fill="none" stroke="#ff00ff" stroke-width="3.4"/>
+      <path d="M63,104 q10,-5 20,-4 M140,104 q10,-5 20,-4" stroke="#fff" stroke-width="3" opacity=".45" fill="none" stroke-linecap="round"/>
+    </g>
+    <g id="cat-mohawk" display="none">
+      <path d="M90,58 L92,30 L102,52 L104,17 L113,50 L120,9 L127,50 L136,17 L138,52 L148,30 L150,58 Q120,46 90,58Z" fill="url(#g-mohawk)" stroke="#5a0a4a" stroke-width="2.5" stroke-linejoin="round"/>
+      <circle cx="40" cy="52" r="5" fill="none" stroke="#e4e4e4" stroke-width="2.4"/><circle cx="200" cy="52" r="5" fill="none" stroke="#e4e4e4" stroke-width="2.4"/>
+    </g>
+    <g id="cat-fedora" display="none"><g transform="translate(120 68) scale(1.12) translate(-120 -52)">
+      <ellipse cx="120" cy="50" rx="84" ry="12" fill="#1b1c20" stroke="#000" stroke-width="1.5"/>
+      <path d="M70,50 C70,20 88,6 120,6 C152,6 170,20 170,50 Z" fill="url(#g-hat)" stroke="#000" stroke-width="1.5"/>
+      <path d="M104,10 Q120,20 136,10" fill="none" stroke="#000" stroke-width="1.5" opacity=".6"/>
+      <rect x="70" y="36" width="100" height="10" fill="#e8e6df"/><rect x="70" y="36" width="100" height="10" fill="url(#g-hatband)" opacity=".25"/>
+    </g></g>
+  </g>
+</svg></span>
   <a href="https://thepromocat.com/#register" target="_blank" class="join-btn" style="position:absolute;top:10px;right:14px;z-index:10;">Join PromoCat</a>
 </div>
 <div class="playlist-name-bar">
@@ -752,124 +708,298 @@ let waveformPeaks = [];
 let modalShown  = false;
 let modalTimer  = null;
 
-// ── CAT ANIMATION ──────────────────────────────────────────────────────
-let _bobInterval = null;
+// ── CAT ────────────────────────────────────────────────────────────────
+// Everything down to updateCatForTrack (and the cat's SVG and inks above) is a
+// straight copy from index.html. Change it there first, then copy it here.
+function nowTrack() { return playlist[curIdx] || null; }
 
-function startBobbing(bpm) {
-  const cat = document.querySelector('.cat-svg');
-  if (!cat) return;
-  cat.classList.add('bobbing');
-  const dur = (60 / bpm).toFixed(3);
-  cat.style.setProperty('--bob-dur', dur + 's');
-  document.documentElement.style.setProperty('--bob-dur', dur + 's');
-  clearInterval(_bobInterval);
-  const half = (60000 / bpm) / 2;
-  let up = true;
-  cat.style.transition = `transform ${(half/1000).toFixed(3)}s ease-in-out`;
-  _bobInterval = setInterval(() => {
-    cat.style.transform = up ? 'translateY(-6px)' : 'translateY(0)';
-    up = !up;
-  }, half);
+// ─────────────── PROMOCAT RIG ───────────────
+// One animation loop owns every moving part of the cat's head. Motion is locked
+// to the music itself: the clock is audio.currentTime (smoothed), and the beat
+// grid is the track's analysed beatOffset / downbeatOffset / beatBpm — so the
+// headbangs land on the actual kick, not on a free-running timer.
+//
+// The face is a set of numbers (lids, brows, mouth, ears…). Genre picks the
+// expression, tempo makes it angrier, and the rig eases from one to the next.
+const CAT_FACES = {
+  // top: lid closed 0..1 · tilt: + angry / - sad lid slant · bot: cheek squint · brow: + angry / - worried
+  // smile: -1..1 · open: mouth open · fang: teeth · heat: red tint · ear: + flattened / - perked · bang, sway: motion size
+  content: { top: 0.06, tilt: 0,    bot: 0.06, brow: 0,    browO: 0, smile: 0.6,  open: 0,   fang: 0, blush: 0.15, heat: 0,   pupil: 16,   ear: 0,  bang: 0.55, sway: 1 },
+  serene:  { top: 1,    tilt: 0,    bot: 0,    brow: 0,    browO: 0, smile: 0.75, open: 0,   fang: 0, blush: 0.4,  heat: 0,   pupil: 16,   ear: 3,  bang: 0.14, sway: 2 },
+  happy:   { top: 0,    tilt: 0,    bot: 0.46, brow: 0,    browO: 0, smile: 1,    open: 0.5, fang: 0, blush: 0.6,  heat: 0,   pupil: 17,   ear: -4, bang: 0.75, sway: 1.8 },
+  cool:    { top: 0.42, tilt: 0,    bot: 0.08, brow: 0,    browO: 0, smile: 0.4,  open: 0,   fang: 0, blush: 0,    heat: 0,   pupil: 15,   ear: 2,  bang: 0.8,  sway: 1.5 },
+  focused: { top: 0.2,  tilt: 0.35, bot: 0.16, brow: 0.45, browO: 1, smile: 0.05, open: 0,   fang: 0, blush: 0,    heat: 0,   pupil: 13.5, ear: 4,  bang: 0.95, sway: 0.7 },
+  sad:     { top: 0.22, tilt: -0.5, bot: 0,    brow: -0.7, browO: 1, smile: -0.5, open: 0,   fang: 0, blush: 0,    heat: 0,   pupil: 17.5, ear: 14, bang: 0.4,  sway: 1.3 },
+  cross:   { top: 0.2,  tilt: 0.55, bot: 0.18, brow: 0.6,  browO: 1, smile: -0.4, open: 0,   fang: 0, blush: 0,    heat: 0,   pupil: 12.5, ear: 8,  bang: 1.1,  sway: 0.5 },
+  furious: { top: 0.3,  tilt: 0.9,  bot: 0.36, brow: 1,    browO: 1, smile: -1,   open: 0.6, fang: 1, blush: 0,    heat: 0.3, pupil: 9,    ear: 20, bang: 1.65, sway: 0.3 },
+};
+function catFaceMix(a, b, k) { const o = {}; for (const i in a) o[i] = a[i] + (b[i] - a[i]) * k; return o; }
+// First match wins, so "dubstep" is read before "dub" and "trap" before "rap"
+const CAT_GENRES = [
+  ['heavy',   /metal|dubstep|riddim|hardcore|hardstyle|gabber|speedcore|grindcore|brostep|industrial/],
+  ['mellow',  /ambient|chill|classical|lo.?fi|downtempo|new.?age|meditat|drone|acoustic|spoken/],
+  ['fierce',  /drum.?(and|&|n).?bass|dnb|d&b|jungle|neuro|punk|rock|drill|grime/],
+  ['sad',     /\bemo\b|blues/],
+  ['happy',   /house|disco|\bpop\b|\bska\b|garage|ukg|edm|trance|dancehall|reggaeton|latin|afro|amapiano|country|bluegrass|comedy/],
+  ['chilled', /hop|\brap\b|boom.?bap|beats|trap|jazz|soul|r&b|rnb|reggae|\bdub\b|funk|outlaw|folk|indie/],
+  ['driving', /techno|electro|breaks|idm|psy|minimal|synthwave/],
+];
+function catGenreGroup(genre) {
+  const g = String(genre || '').toLowerCase();
+  const m = g && CAT_GENRES.find(([, re]) => re.test(g));
+  return m ? m[0] : '';
+}
+function catFaceFor(genre, bpm) {
+  const F = CAT_FACES, ok = bpm >= 40 && bpm <= 300;
+  const ramp = (lo, hi) => ok ? Math.max(0, Math.min(1, (bpm - lo) / (hi - lo))) : 0;
+  const a = ramp(100, 185);                         // how much the tempo alone winds the cat up
+  const angry = k => catFaceMix(F.cross, F.furious, Math.min(1, k));
+  switch (catGenreGroup(genre)) {
+    case 'heavy':   return angry(0.6 + 0.4 * a);
+    case 'fierce':  return angry(0.1 + 0.7 * a);
+    case 'mellow':  return F.serene;                // stays blissed out at any speed
+    case 'sad':     return F.sad;
+    case 'happy':   return catFaceMix(F.happy, angry(a), 0.5 * ramp(150, 210));
+    case 'chilled': return catFaceMix(F.cool, angry(a), 0.8 * ramp(125, 190));
+    case 'driving': return catFaceMix(F.focused, angry(a), ramp(125, 165));
+  }
+  // No genre on the track: go by speed alone, relaxed → smiling → determined → furious
+  if (!ok) return F.content;
+  if (bpm < 100) return catFaceMix(F.cool, F.content, ramp(75, 100));
+  if (bpm < 125) return catFaceMix(F.content, { ...F.happy, open: 0 }, 0.7 * Math.sin(ramp(100, 125) * Math.PI));
+  if (bpm < 145) return catFaceMix(F.content, F.focused, ramp(125, 145));
+  return catFaceMix(F.focused, angry(ramp(140, 190)), ramp(145, 160));
 }
 
-function stopBobbing() {
-  clearInterval(_bobInterval);
-  const cat = document.querySelector('.cat-svg');
-  if (!cat) return;
-  cat.classList.remove('bobbing');
-  cat.style.transform = '';
-  cat.style.transition = '';
-}
+const catRig = (() => {
+  const S = {
+    el: null,
+    playing: false, energy: 0,          // energy fades motion in/out on play/pause
+    sleeping: false,
+    track: null, key: '', mood: CAT_FACES.content,  // expression for the current track
+    f: { ...CAT_FACES.content },        // expression on screen right now (eased toward the mood)
+    lid: 0.06,
+    blinkAt: 0, blinkN: 0, nextBlink: performance.now() + 2500,
+    look: { x: 2, y: 1, tx: 2, ty: 1, next: 0 },
+    ear: { side: null, at: 0 }, nextEar: performance.now() + 5000,
+    clock: { t: 0, at: 0, ok: false }, lastBar: -1,
+    level: null,                        // optional live loudness 0..1 (from the visualizer)
+    loud: 1,
+    last: 0, frame: null,
+    reduced: window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches,
+  };
 
-function setEyeSquint(bpm) {
-  const tl = document.getElementById('eyelid-l');
-  const tr = document.getElementById('eyelid-r');
-  const bl = document.getElementById('eyelid-bl');
-  const br = document.getElementById('eyelid-br');
-  if (!tl || !tr) return;
-  tl.style.transform = 'scaleY(0)';
-  tr.style.transform = 'scaleY(0)';
-  if (bl) bl.style.transform = 'scaleY(0)';
-  if (br) br.style.transform = 'scaleY(0)';
-  if (bpm === -1) {
-    tl.style.transition = 'transform 1.2s ease';
-    tr.style.transition = 'transform 1.2s ease';
-    tl.style.transform = 'scaleY(1)';
-    tr.style.transform = 'scaleY(1)';
-    const sl = document.getElementById('shine-l');
-    const sr = document.getElementById('shine-r');
-    if (sl) sl.style.opacity = '0';
-    if (sr) sr.style.opacity = '0';
-    return;
+  const ids = ['cat-head', 'cat-face', 'cat-ear-l', 'cat-ear-r', 'cat-whiskers-l', 'cat-whiskers-r', 'cat-heat', 'cat-blush',
+    'eye-l-look', 'eye-r-look', 'eyelid-l', 'eyelid-r', 'eyelid-bl', 'eyelid-br', 'shine-l', 'shine-r', 'shut-l', 'shut-r', 'eye-l-ball', 'eye-r-ball',
+    'eye-l-pupil', 'eye-r-pupil', 'brow-l', 'brow-r', 'mouth-open', 'mouth-clip', 'mouth-tongue', 'mouth-teeth', 'mouth-line'];
+  function els() {
+    if (S.el && S.el['cat-head'] && S.el['cat-head'].isConnected) return S.el;
+    const o = {};
+    for (const id of ids) o[id] = document.getElementById(id);
+    return (S.el = o['cat-head'] ? o : null);
   }
-  const sl = document.getElementById('shine-l');
-  const sr = document.getElementById('shine-r');
-  if (sl) { sl.style.transition = 'opacity .4s'; sl.style.opacity = '.9'; }
-  if (sr) { sr.style.transition = 'opacity .4s'; sr.style.opacity = '.9'; }
-  tl.style.transition = 'transform .3s';
-  tr.style.transition = 'transform .3s';
-  if (!bpm || bpm <= 0) return;
-  if (bpm < 90)       { tl.style.transform = 'scaleY(0.55)'; tr.style.transform = 'scaleY(0.55)'; }
-  else if (bpm < 136) { /* open */ }
-  else if (bpm < 166) { if (bl) bl.style.transform = 'scaleY(0.5)'; if (br) br.style.transform = 'scaleY(0.5)'; }
-  else if (bpm < 191) { tl.style.transform = 'scaleY(0.35)'; tr.style.transform = 'scaleY(0.35)'; if (bl) bl.style.transform = 'scaleY(0.65)'; if (br) br.style.transform = 'scaleY(0.65)'; }
-  else                { tl.style.transform = 'scaleY(1)'; tr.style.transform = 'scaleY(1)'; if (bl) bl.style.transform = 'scaleY(1)'; if (br) br.style.transform = 'scaleY(1)'; }
-}
 
-function setCatMouth(bpm) {
-  const main  = document.getElementById('mouth-main');
-  const left  = document.getElementById('mouth-left');
-  const right = document.getElementById('mouth-right');
-  const teeth = document.getElementById('mouth-teeth');
-  if (!main) return;
-  if (!bpm || bpm < 40) {
-    main.setAttribute('d', 'M27.5,33.5 Q30,37 32.5,33.5');
-    left.setAttribute('d', 'M24,32.5 Q26,32 27.5,33.5');
-    right.setAttribute('d','M36,32.5 Q34,32 32.5,33.5');
-    main.setAttribute('stroke','#888888');
-    if (teeth) teeth.setAttribute('opacity','0');
-    return;
-  }
-  const t = Math.min(1, Math.max(0, (bpm - 40) / 260));
-  if (t < 0.25) {
-    main.setAttribute('d', 'M27.5,33.5 Q30,37 32.5,33.5');
-    main.setAttribute('stroke','#aaaaaa');
-    if (teeth) teeth.setAttribute('opacity','0');
-  } else if (t < 0.5) {
-    main.setAttribute('d', 'M27.5,34 Q30,34.5 32.5,34');
-    main.setAttribute('stroke','#888888');
-    if (teeth) teeth.setAttribute('opacity','0');
-  } else if (t < 0.75) {
-    main.setAttribute('d', 'M27.5,35.5 Q30,33 32.5,35.5');
-    main.setAttribute('stroke','#666666');
-    if (teeth) teeth.setAttribute('opacity','0');
-  } else {
-    main.setAttribute('d', 'M26,36 Q30,31 34,36');
-    main.setAttribute('stroke','#555555');
-    if (teeth) teeth.setAttribute('opacity','1');
-  }
-}
+  // Beat-shaped envelope, peaking exactly ON the beat (ph = 0): the head starts
+  // dropping a fraction before the kick, bottoms out on it, and recovers slowly.
+  const hit = ph => {
+    const d = ph > 0.8 ? ph - 1 : ph;                 // -0.2..0.8 beats from the beat
+    if (d < 0) return Math.pow(Math.sin((d + 0.2) / 0.2 * Math.PI / 2), 2);
+    return Math.pow(Math.cos(Math.min(d / 0.8, 1) * Math.PI / 2), 1.6);
+  };
+  const frac = x => x - Math.floor(x);
+  const ease = (cur, target, dt, tau) => cur + (target - cur) * (1 - Math.exp(-dt / Math.max(tau, 1e-3)));
 
-function updateCatForTrack(t) {
-  if (!t) { stopBobbing(); setEyeSquint(0); setCatMouth(0); return; }
-  const bpm = t.bpm || 0;
-  const genre = (t.genre || '').toLowerCase();
-  const isPeaceful = genre.includes('ambient') || genre.includes('chill');
-  if (bpm >= 40 && bpm <= 300) {
-    startBobbing(bpm);
-    setEyeSquint(isPeaceful ? -1 : bpm);
-    setCatMouth(bpm);
-  } else {
-    stopBobbing();
-    setEyeSquint(isPeaceful ? -1 : 0);
-    setCatMouth(0);
+  // Smoothed music clock. Some browsers only update currentTime every ~20-50 ms;
+  // we advance it with the frame clock and gently pull toward the reported value.
+  function musicTime(now) {
+    const a = typeof audio !== 'undefined' ? audio : null;
+    if (!a) return 0;
+    if (a.paused) { S.clock.ok = false; return a.currentTime; }
+    const c = S.clock, rate = a.playbackRate || 1, raw = a.currentTime;
+    const pred = c.ok ? c.t + (now - c.at) / 1000 * rate : raw;
+    if (!c.ok || raw !== c.raw) {
+      // a fresh reading: it's most accurate right as it changes — correct toward it
+      const err = raw - pred;
+      c.t = !c.ok || Math.abs(err) > 0.12 ? raw : pred + err * 0.35;
+      c.raw = raw;
+    } else c.t = pred;                                 // between readings: run on the frame clock
+    c.at = now; c.ok = true;
+    // what we hear lags what the element reports by the output latency
+    const lat = (window._audioCtx && (window._audioCtx.outputLatency || window._audioCtx.baseLatency)) || 0.02;
+    return c.t - lat;
   }
+
+  function set(el, k, v) { if (el) el.setAttribute(k, v); }
+  function tr(el, v) { set(el, 'transform', v); }
+  const n = v => v.toFixed(1);
+
+  // ── eyelids: drawn each frame so they can slant (angry / sad) as well as close ──
+  function drawEye(E, s, lid, f) {
+    const h = f.heat, fur = `rgb(${95 + h * 130 | 0},${100 - h * 70 | 0},${110 - h * 90 | 0})`;   // lids flush with the rest of the face
+    const dir = s === 'l' ? 1 : -1, cx = s === 'l' ? 82 : 158;
+    const out = cx - 27 * dir, inn = cx + 27 * dir;          // outer / inner corner
+    const y = 86 + 56 * lid, t = f.tilt * 13 * (1 - lid);     // the slant flattens out as the eye shuts
+    const yo = y - t, yi = y + t;
+    set(E['eyelid-' + s], 'd', `M${out},60 L${out},${n(yo)} Q${cx},${n(y + 5 * (1 - Math.abs(f.tilt)))} ${inn},${n(yi)} L${inn},60Z`);
+    const b = 143 - 34 * f.bot;                                // lower lid pushes up in an arch, like a real smile
+    set(E['eyelid-b' + s], 'd', f.bot < 0.02 ? 'M0,0' : `M${out},150 L${out},${n(b + 5)} Q${cx},${n(b - 9)} ${inn},${n(b + 5)} L${inn},150Z`);
+    const shut = Math.max(0, Math.min(1, (lid - 0.8) / 0.15));
+    set(E['shut-' + s], 'd', `M${cx - 21},115 Q${cx},134 ${cx + 21},115`);
+    set(E['shut-' + s], 'opacity', shut.toFixed(2));
+    set(E['eye-' + s + '-ball'], 'opacity', (1 - shut).toFixed(2));
+    set(E['eyelid-' + s], 'fill', fur); set(E['eyelid-b' + s], 'fill', fur);
+    set(E['brow-' + s], 'opacity', f.browO.toFixed(2));
+    tr(E['brow-' + s], `translate(0 ${n(80 + 7 * Math.max(0, f.brow))}) rotate(${n(f.brow * 21 * dir)} ${cx} 0)`);
+  }
+
+  // ── mouth: one set of curves from grin to snarl ──
+  function drawMouth(E, f, open) {
+    const y0 = 153, w = 23 + 5 * Math.abs(f.smile) + 8 * open;
+    const cy = y0 - f.smile * 8, q = y0 + 4 + f.smile * 6;    // corners up = smile, down = scowl
+    const top = `M${n(120 - w)},${n(cy)} Q${n(120 - w / 2)},${n(q)} 120,${y0} Q${n(120 + w / 2)},${n(q)} ${n(120 + w)},${n(cy)}`;
+    set(E['mouth-line'], 'd', `M120,146 V${y0} ` + top);
+    const shown = open > 0.02;
+    const deep = n(y0 + 14 * Math.min(1, open * 5) + open * 46);
+    const jaw = `C${n(120 + w * 0.8)},${deep} ${n(120 - w * 0.8)},${deep} ${n(120 - w)},${n(cy)}Z`;
+    const d = shown ? `${top} ${jaw}` : 'M0,0';
+    set(E['mouth-open'], 'd', d); set(E['mouth-clip'], 'd', d);
+    set(E['mouth-tongue'], 'cy', n(y0 + 4 + open * 48));
+    set(E['mouth-tongue'], 'opacity', (Math.max(0, Math.min(1, open * 4 - 0.5)) * (1 - f.fang * 0.5)).toFixed(2));
+    const fl = f.fang * Math.min(1, open * 2) * 15;
+    set(E['mouth-teeth'], 'd', fl < 1 ? 'M0,0' : [-15, 15].map(x => `M${114 + x},${n(q)} L${120 + x},${n(q + fl)} L${126 + x},${n(q)}Z`).join(' '));
+  }
+
+  function frame(now) {
+    if (typeof _animPaused !== 'undefined' && _animPaused) { S.frame = null; S.last = 0; return; } // off the player tab — switchTab restarts us
+    S.frame = requestAnimationFrame(frame);
+    const E = els();
+    if (!E) return;
+    const dt = Math.min(0.1, S.last ? (now - S.last) / 1000 : 0.016);
+    S.last = now;
+    const motion = S.reduced ? 0.75 : 1;
+
+    S.energy = ease(S.energy, S.playing && !S.sleeping ? 1 : 0, dt, S.playing ? 0.35 : 0.6);
+    const en = S.energy * motion;
+
+    // ── expression: follows the track's genre and BPM, even if they change mid-song ──
+    const T = S.track, tb = T ? +(T.beatBpm || T.bpm) || 0 : 0, key = T ? (T.genre || '') + '|' + tb : '';
+    if (key !== S.key) { S.key = key; S.mood = T ? catFaceFor(T.genre, tb) : CAT_FACES.content; }
+    const want = S.playing ? S.mood : CAT_FACES.content, f = S.f;
+    for (const k in f) f[k] = ease(f[k], want[k], dt, 0.4);
+
+    // ── beat grid ──
+    const t = nowTrack();
+    const rawBpm = (t && (t.beatBpm || t.bpm)) || 0;
+    const bpm = rawBpm >= 40 && rawBpm <= 300 ? rawBpm : 120;
+    const mt = musicTime(now);
+    const off = (t && t.beatOffset != null) ? t.beatOffset : 0;
+    const dOff = (t && t.downbeatOffset != null) ? t.downbeatOffset : off;
+    const beat = (mt - off) * bpm / 60, ph = frac(beat);
+    const halfTime = bpm >= 150 || (bpm >= 130 && /dubstep|riddim|trap|drill/i.test((t && t.genre) || '')); // these bang on the half-time
+    const env = hit(halfTime ? frac((mt - dOff) * bpm / 120) : ph) * en;
+    const bar = (mt - dOff) * bpm / 240, barPh = frac(bar), barIdx = Math.floor(bar);
+    const accent = barPh < 0.25 ? 1.15 : 1;   // downbeat (beat 1 of the bar) a touch harder
+
+    // ── headbang: the head drops and tips forward, so the face slides down and the skull shortens ──
+    S.loud = ease(S.loud, S.level == null ? 1 : 0.65 + 0.45 * S.level, dt, 0.5);   // quiet breakdowns bang softer
+    const bang = env * f.bang * accent * S.loud;
+    const sway = Math.sin(bar * Math.PI) * 3.2 * f.sway * en;
+    const tilt = (barIdx % 2 ? 1 : -1) * 2 * bang;
+    const breathe = Math.sin(now / 1000 * Math.PI * 2 / 3.6) * (1 - S.energy);
+    const lift = -(en - env) * f.bang * 3;                                           // head comes up between hits
+    tr(E['cat-head'], `translate(0 ${(bang * 12 + lift + breathe * 0.8).toFixed(2)}) rotate(${(sway + tilt).toFixed(2)} 120 190) translate(0 196) scale(1 ${(1 - bang * 0.05).toFixed(4)}) translate(0 -196)`);
+    tr(E['cat-face'], `translate(0 ${(bang * 6 + lift * 0.6).toFixed(2)})`);
+
+    // ── whiskers whip with the bang ──
+    const wa = bang * 5 + f.ear * 0.35;
+    tr(E['cat-whiskers-l'], `translate(0 ${(bang * 4).toFixed(2)}) rotate(${wa.toFixed(2)} 82 154)`);
+    tr(E['cat-whiskers-r'], `translate(0 ${(bang * 4).toFixed(2)}) rotate(${(-wa).toFixed(2)} 158 154)`);
+
+    // ── ears: mood sets how flat they lie, plus the odd quick flick ──
+    if (S.playing && barIdx !== S.lastBar) {
+      S.lastBar = barIdx;
+      if (!S.ear.side && Math.random() < 0.22) S.ear = { side: Math.random() < 0.5 ? 'l' : 'r', at: now };
+    }
+    if (!S.playing && now > S.nextEar && !S.sleeping) {
+      S.ear = { side: Math.random() < 0.5 ? 'l' : 'r', at: now };
+      S.nextEar = now + 4000 + Math.random() * 7000;
+    }
+    let flickL = 0, flickR = 0;
+    if (S.ear.side) {
+      const p = (now - S.ear.at) / 300;
+      if (p >= 1) S.ear.side = null;
+      else { const v = Math.sin(p * Math.PI) * 12 * motion; S.ear.side === 'l' ? flickL = -v : flickR = v; }
+    }
+    const droop = f.ear + bang * 4 + (S.sleeping ? 9 : 0);
+    tr(E['cat-ear-l'], `rotate(${(flickL - droop).toFixed(2)} 74 88)`);
+    tr(E['cat-ear-r'], `rotate(${(flickR + droop).toFixed(2)} 166 88)`);
+
+    // ── eyes: blinks (on the beat while playing), glances, pupils ──
+    if (!S.sleeping && !S.blinkAt && now > S.nextBlink) {
+      // while playing, hold the blink until the next beat so it reads as on-time
+      if (!S.playing || ph < 0.08) {
+        S.blinkAt = now; S.blinkN = Math.random() < 0.25 ? 2 : 1;
+      }
+    }
+    let blink = 0;
+    if (S.blinkAt) {
+      const p = (now - S.blinkAt) / 170;
+      if (p >= 1) {
+        if (--S.blinkN > 0) S.blinkAt = now + 90; else { S.blinkAt = 0; S.nextBlink = now + 2500 + Math.random() * 4500; }
+      } else if (p > 0) blink = p < 0.4 ? p / 0.4 : 1 - (p - 0.4) / 0.6;
+    }
+    const squint = f.tilt > 0 ? bang * f.tilt * 0.14 : 0;      // angry faces screw up on each hit
+    const lidTo = S.sleeping ? 1 : Math.max(Math.min(1, f.top + squint), blink);
+    S.lid = ease(S.lid, lidTo, dt, S.sleeping ? 0.9 : blink > 0 ? 0.018 : 0.07);
+    drawEye(E, 'l', S.lid, f); drawEye(E, 'r', S.lid, f);
+
+    const L = S.look;
+    if (now > L.next) {
+      const playingLook = S.playing && Math.random() < 0.7;   // while playing, mostly look at you
+      L.tx = playingLook ? R(-0.6, 0.6) : R(-4, 4);
+      L.ty = playingLook ? R(-0.4, 0.5) : R(-2, 2);
+      L.next = now + 900 + Math.random() * 2800;
+    }
+    L.x = ease(L.x, L.tx, dt, 0.045); L.y = ease(L.y, L.ty, dt, 0.045);
+    const look = `translate(${L.x.toFixed(2)} ${L.y.toFixed(2)})`;
+    const pr = f.pupil + (S.level != null && S.playing ? S.level : 0) * 1.2, shine = S.lid > 0.8 ? 0 : 1;
+    for (const s of ['l', 'r']) {
+      tr(E[`eye-${s}-look`], look); tr(E['shine-' + s], look);
+      set(E[`eye-${s}-pupil`], 'rx', pr.toFixed(2));
+      set(E['shine-' + s], 'opacity', shine);
+    }
+
+    // ── mouth, blush, and the red mist ──
+    drawMouth(E, f, S.sleeping ? 0 : f.open * (0.75 + 0.35 * env));
+    set(E['cat-blush'], 'opacity', f.blush.toFixed(2));
+    set(E['cat-heat'], 'opacity', (f.heat * (0.7 + 0.5 * env)).toFixed(3));
+  }
+  function R(a, b) { return a + (b - a) * Math.random(); }
+
+  function start() { if (!S.frame) { S.last = 0; S.frame = requestAnimationFrame(frame); } }
+
+  return {
+    start,
+    setPlaying(on) { S.playing = !!on; if (on) S.clock.ok = false; },
+    setSleeping(on) { S.sleeping = !!on; },
+    setTrack(t) { S.track = t || null; },
+    blink(n = 1) { S.blinkAt = performance.now(); S.blinkN = n; },
+    setLevel(v) { S.level = v == null ? null : Math.max(0, Math.min(1, v)); },
+    _state: S,
+  };
+})();
+
+function updateCatForTrack(t) { catRig.setTrack(t); }
+function setCatPlaying(on) {
+  document.querySelector('.cat-svg')?.classList.toggle('bobbing', on);
+  catRig.setPlaying(on);
 }
 
 // Fade cat in
 document.addEventListener('DOMContentLoaded', () => {
   const cat = document.querySelector('.cat-svg');
   if (cat) { cat.style.opacity = '0'; setTimeout(() => { cat.style.transition = 'opacity 0.6s'; cat.style.opacity = '1'; }, 200); }
+  catRig.start();
 });
 
 // ── LOAD PLAYLIST FROM HASH ───────────────────────────────────────────
@@ -981,8 +1111,9 @@ function applySkin(skin) {
     overlay.style.opacity = opacity;
   }
 
-  // Cat hue rotation (not relevant for player.html but harmless)
-  if (skin.catHue) r.setProperty('--cat-hue', skin.catHue + 'deg');
+  // Cat colour
+  const catWrap = document.querySelector('.cat-svg-wrap');
+  if (catWrap && Number(skin.catHue)) catWrap.style.filter = `hue-rotate(${Number(skin.catHue)}deg)`;
 
   // Special modes
   if (skin.ska) document.body.classList.add('ska-mode');
@@ -1040,8 +1171,8 @@ function nextTrack() {
   loadTrack((curIdx + 1) % playlist.length);
 }
 
-audio.addEventListener('play',  () => { btnPlay.textContent = '⏸'; if (playlist[curIdx]) updateCatForTrack(playlist[curIdx]); });
-audio.addEventListener('pause', () => { btnPlay.textContent = '▶'; stopBobbing(); });
+audio.addEventListener('play',  () => { btnPlay.textContent = '⏸'; updateCatForTrack(nowTrack()); setCatPlaying(true); });
+audio.addEventListener('pause', () => { btnPlay.textContent = '▶'; setCatPlaying(false); });
 audio.addEventListener('ended', () => { nextTrack(); });
 
 audio.addEventListener('timeupdate', () => {

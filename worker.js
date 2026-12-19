@@ -2461,6 +2461,9 @@ function toShareTrack(t) {
     year:         t.year       || '',
     bpm:          t.bpm        || 0,
     genre:        t.genre      || '',
+    beatBpm:        Number(t.beatBpm)        || 0,   // beat grid, so the player's cat lands on the kick
+    beatOffset:     Number(t.beatOffset)     || 0,
+    downbeatOffset: Number(t.downbeatOffset) || 0,
     artUrl:       t.artUrl     || '',
     wavLink:      t.wavLink    || '',
     mp3Link:      t.mp3Link    || '',
