@@ -154,12 +154,22 @@ async function verifyToken(token, secret) {
   } catch { return null; }
 }
 
-// ── Password hashing (SHA-256 + salt) ────────────────────────────────────────
-
-async function hashPassword(password, salt) {
-  const data = new TextEncoder().encode(salt + password);
-  const hash = await crypto.subtle.digest('SHA-256', data);
-  return btoa(String.fromCharCode(...new Uint8Array(hash)));
+// ── Password hashing ─────────────────────────────────────────────────────────
+// PBKDF2 over the salted SHA-256 that was stored before. Keeping that inner step means an old
+// entry can be strengthened without knowing the password. Don't change either step: everyone
+// would be locked out. 100,000 rounds is the most Cloudflare allows.
+const STRONG = 'pbkdf2-100k:';
+const b64 = buf => btoa(String.fromCharCode(...new Uint8Array(buf)));
+const weakHash = async (password, salt) => b64(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(salt + password)));
+async function strengthen(weak, salt) {
+  const enc = t => new TextEncoder().encode(t);
+  const key = await crypto.subtle.importKey('raw', enc(weak), 'PBKDF2', false, ['deriveBits']);
+  return STRONG + b64(await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: enc(salt), iterations: 100000 }, key, 256));
+}
+const hashPassword = async (password, salt) => strengthen(await weakHash(password, salt), salt);
+async function passwordMatches(password, salt, stored) {
+  if (!stored) return false;
+  return (stored.startsWith(STRONG) ? await hashPassword(password, salt) : await weakHash(password, salt)) === stored;
 }
 
 function randomSalt() {
@@ -210,6 +220,7 @@ async function loadUser(env, username) {
 }
 
 async function saveUser(env, userData) {
+  if (userData.pwHash && !userData.pwHash.startsWith(STRONG)) userData.pwHash = await strengthen(userData.pwHash, userData.salt); // stored before the stronger hashing
   await env.PROMOCAT_KV.put('user:' + userData.username.toLowerCase(), JSON.stringify(userData));
 }
 
@@ -453,10 +464,16 @@ async function handleRequest(request, env) {
         return json({ error: 'Too many tries. Wait a few minutes and try again.' }, 429, CORS);
 
       const userData = await loadUser(env, username);
-      if (!userData)  return json({ error: 'Invalid username or password' }, 401, CORS);
+      if (!userData) {
+        await hashPassword(password, 'nobody'); // take as long as a real check, so timing doesn't reveal which names exist
+        return json({ error: 'Invalid username or password' }, 401, CORS);
+      }
 
-      const pwHash = await hashPassword(password, userData.salt);
-      if (pwHash !== userData.pwHash) return json({ error: 'Invalid username or password' }, 401, CORS);
+      if (!await passwordMatches(password, userData.salt, userData.pwHash)) return json({ error: 'Invalid username or password' }, 401, CORS);
+      if (!userData.pwHash.startsWith(STRONG)) {
+        const now = await loadUser(env, username);
+        if (now) await saveUser(env, now); // saving strengthens it
+      }
 
       const role  = roleOf(userData);
       const token = await newSession(env, userData);
@@ -1458,7 +1475,7 @@ async function handleRequest(request, env) {
       if (newPassword.length < 6) return json({ error: 'New password must be at least 6 characters' }, 400, CORS);
       const userData = await loadUser(env, user.username);
       if (!userData) return json({ error: 'User not found' }, 404, CORS);
-      if (await hashPassword(currentPassword, userData.salt) !== userData.pwHash)
+      if (!await passwordMatches(currentPassword, userData.salt, userData.pwHash))
         return json({ error: 'Current password is incorrect' }, 403, CORS);
       userData.salt   = randomSalt();
       userData.pwHash = await hashPassword(newPassword, userData.salt);
@@ -2677,7 +2694,7 @@ async function handleShare(path, request, env, url, CORS) {
     let token;
     if (act === 'open' && v.state === 'password') {
       if (tooMany(request, 'open', 10)) return fail('Too many tries. Wait a minute and try again.', 429, { state: 'password' });
-      if (await hashPassword(String(body.password || ''), v.link.pass.salt) !== v.link.pass.hash) return fail('That password isn\'t right.', 403, { state: 'password' });
+      if (!await passwordMatches(String(body.password || ''), v.link.pass.salt, v.link.pass.hash)) return fail('That password isn\'t right.', 403, { state: 'password' });
       token = await signToken({ share: slug, v: v.link.pass.salt, exp: Date.now() + 30 * 864e5 }, sharePassKey(env));
       v.state = 'ok';
     }
