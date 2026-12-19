@@ -1,4 +1,4 @@
-/* PromoCat audio analysis engine v2
+/* PromoCat audio analysis engine v3
  * ─────────────────────────────────────────────────────────────────────
  *  analyzeAudio({ channels: Float32Array[], sampleRate }) →
  *    { bpm, bpmConfidence, beatOffset, downbeatOffset, variableTempo,
@@ -6,7 +6,9 @@
  *      lufs, lra, truePeak, samplePeak, duration, analysisVersion }
  *
  *  BPM  — log-compressed spectral-flux onset curve over the WHOLE track,
- *         autocorrelation for the tempo family, then a phase-coherent fit
+ *         then every tempo is scored on beat + whole-bar repetition, how well
+ *         hits sit on its 16th-note grid, and where the kicks and snares fall
+ *         (so syncopated breaks aren't read at 2/3 speed), then a phase-coherent fit
  *         (DFT of the onset curve) at 0.005 BPM steps → reported to 0.1 BPM.
  *         The same fit yields the beat phase, so the UI can sync to beats.
  *  Key  — peak-picked, log-compressed chroma over the whole track,
@@ -19,7 +21,7 @@
 (function (root) {
   'use strict';
 
-  const VERSION = 2;
+  const VERSION = 3;
 
   // ── FFT (radix-2, in place) ─────────────────────────────────────────
   const _twiddles = {};
@@ -124,42 +126,65 @@
       const f = k * sr / N;
       w[k] = f < 30 ? 0 : f < 200 ? 1.6 : f < 2500 ? 1.0 : f < 5500 ? 0.7 : 0.4;
     }
-    const odf = new Float32Array(nFr);
+    const odf = new Float32Array(nFr), kick = new Float32Array(nFr), snare = new Float32Array(nFr);
+    const bin = f => Math.round(f * N / sr);
+    const kLo = bin(30), kHi = bin(140), mLo = bin(170), mHi = bin(1000), hLo = bin(1600), hHi = Math.min(bins - 1, bin(5200));
     for (let fr = 0; fr < nFr; fr++) {
       const off = fr * H;
       for (let i = 0; i < N; i++) { re[i] = x[off + i] * win[i]; im[i] = 0; }
       fft(re, im);
-      let flux = 0;
+      let flux = 0, lowF = 0, midF = 0, highF = 0;
       for (let k = 1; k < bins; k++) {
         const m = Math.log1p(1000 * Math.sqrt(re[k] * re[k] + im[k] * im[k]));
         cur[k] = m;
         const d = m - prev[k];
-        if (d > 0) flux += d * w[k];
+        if (d > 0) {
+          flux += d * w[k];
+          if (k >= kLo && k <= kHi) lowF += d;
+          else if (k >= mLo && k <= mHi) midF += d;
+          else if (k >= hLo && k <= hHi) highF += d;
+        }
       }
-      odf[fr] = fr === 0 ? 0 : flux;
+      if (fr > 0) {
+        odf[fr] = flux;
+        kick[fr] = lowF / (kHi - kLo + 1);
+        // a snare hits the mids AND the highs at once — kicks lack the highs, hats lack the mids
+        snare[fr] = Math.sqrt(midF / (mHi - mLo + 1) * highF / (hHi - hLo + 1));
+      }
       prev.set(cur);
     }
     // Remove slow trends (local mean over ~0.4 s) and half-wave rectify
     const L = Math.max(1, Math.round(0.4 * sr / H / 2));
-    const out = new Float32Array(nFr);
-    let acc = 0;
-    const pre = new Float64Array(nFr + 1);
-    for (let i = 0; i < nFr; i++) { acc += odf[i]; pre[i + 1] = acc; }
-    for (let i = 0; i < nFr; i++) {
-      const lo = Math.max(0, i - L), hi = Math.min(nFr, i + L + 1);
-      const mean = (pre[hi] - pre[lo]) / (hi - lo);
-      const v = odf[i] - mean;
-      out[i] = v > 0 ? v : 0;
-    }
-    return { odf: out, hopSec: H / sr, frameCenterSec: (N / 2) / sr };
+    const detrend = src => {
+      const out = new Float32Array(nFr), pre = new Float64Array(nFr + 1);
+      let acc = 0;
+      for (let i = 0; i < nFr; i++) { acc += src[i]; pre[i + 1] = acc; }
+      for (let i = 0; i < nFr; i++) {
+        const lo = Math.max(0, i - L), hi = Math.min(nFr, i + L + 1);
+        const v = src[i] - (pre[hi] - pre[lo]) / (hi - lo);
+        out[i] = v > 0 ? v : 0;
+      }
+      return out;
+    };
+    return { odf: detrend(odf), kick: detrend(kick), snare: detrend(snare), hopSec: H / sr, frameCenterSec: (N / 2) / sr };
   }
 
-  function autocorr(x) {
+  // Autocorrelation plus the magnitude spectrum of a curve (one FFT serves both).
+  // spec(bpm) = how strongly the curve pulses at that rate, 0..1.
+  function rhythm(x, hopSec) {
     let n = 1; while (n < 2 * x.length) n <<= 1;
     const re = new Float64Array(n), im = new Float64Array(n);
     let mean = 0; for (let i = 0; i < x.length; i++) mean += x[i]; mean /= x.length || 1;
     for (let i = 0; i < x.length; i++) re[i] = x[i] - mean;
     fft(re, im);
+    const total = (mean * x.length) || 1, mag = new Float32Array(n >> 1);
+    for (let i = 0; i < n >> 1; i++) mag[i] = Math.hypot(re[i], im[i]) / total;
+    const spec = bpm => {
+      const c = Math.round(bpm / 60 * hopSec * n);
+      let m = 0;
+      for (let i = Math.max(1, c - 2); i <= c + 2 && i < mag.length; i++) if (mag[i] > m) m = mag[i];
+      return m;
+    };
     for (let i = 0; i < n; i++) { re[i] = re[i] * re[i] + im[i] * im[i]; im[i] = 0; }
     // inverse via conj trick
     for (let i = 0; i < n; i++) im[i] = -im[i];
@@ -167,7 +192,7 @@
     const out = new Float64Array(x.length);
     const z = re[0] || 1;
     for (let i = 0; i < x.length; i++) out[i] = re[i] / z;
-    return out;
+    return { ac: out, spec };
   }
 
   function interp(arr, pos) {
@@ -198,35 +223,55 @@
     return { mag: Math.hypot(r1, i1) + 0.5 * Math.hypot(r2, i2), phase: Math.atan2(i1, r1) };
   }
 
+  // Distinct hits per frame: local peaks that stand well clear of the average
+  function hitRate(x) {
+    let mean = 0, hits = 0;
+    for (let i = 0; i < x.length; i++) mean += x[i];
+    mean /= x.length || 1;
+    for (let i = 2; i < x.length - 2; i++) {
+      if (x[i] > 3 * mean && x[i] >= x[i - 1] && x[i] > x[i + 1] && x[i] >= x[i - 2] && x[i] >= x[i + 2]) hits++;
+    }
+    return hits / (x.length || 1);
+  }
+
   function detectTempo(mono, sr, range) {
+    const genreRange = !!range && range !== DEFAULT_RANGE;
     const PREF_LO = (range && range.lo) || DEFAULT_RANGE.lo;
     const PREF_HI = (range && range.hi) || DEFAULT_RANGE.hi;
     const target = 11025;
     const dec = Math.max(1, Math.floor(sr / target));
     const x = decimate(mono, dec), dsr = sr / dec;
-    const { odf, hopSec, frameCenterSec } = onsetCurve(x, dsr);
+    const { odf, kick, snare, hopSec, frameCenterSec } = onsetCurve(x, dsr);
     if (odf.length < 200) return null;
 
-    // 1) Coarse: autocorrelation with harmonic reinforcement + preferred-range fold
-    const ac = autocorr(odf);
+    // 1) Coarse: score every tempo on several kinds of evidence at once.
+    //    Beat spacing alone isn't enough: jungle and broken beats put kicks and
+    //    snares three 8th-notes apart, which looks like a steady beat at 2/3 of
+    //    the real tempo (174 → 116, 162 → 108). But a wrong tempo doesn't repeat
+    //    every bar, and its 16th-note grid misses most of the hits.
+    const all = rhythm(odf, hopSec), kk = rhythm(kick, hopSec), sn = rhythm(snare, hopSec);
     const score = bpm => {
       const lag = 60 / bpm / hopSec;
-      return interp(ac, lag) + 0.5 * interp(ac, 2 * lag) + 0.25 * interp(ac, 4 * lag) + 0.15 * interp(ac, lag / 2);
+      const rep = r => 0.5 * interp(r.ac, lag) + 0.5 * interp(r.ac, 2 * lag) + 0.9 * interp(r.ac, 4 * lag) + 0.5 * interp(r.ac, 8 * lag);
+      const grid = 0.5 * all.spec(bpm * 4) + 0.5 * all.spec(bpm * 2) + 0.3 * all.spec(bpm);
+      return rep(all) + 0.5 * rep(kk) + 0.5 * rep(sn) + 1.5 * grid;
     };
-    let best = 0, bestS = -Infinity;
+    const inRange = b => b >= PREF_LO && b <= PREF_HI;
+    let coarse = 120, coarseS = -Infinity;
     for (let b = BPM_MIN; b <= BPM_MAX; b += 0.1) {
-      const s = score(b);
-      if (s > bestS) { bestS = s; best = b; }
-    }
-    // Choose between metrical levels; fold into the preferred range
-    const cands = [best, best * 2, best / 2, best * 1.5, best / 1.5].filter(b => b >= BPM_MIN && b <= BPM_MAX);
-    let coarse = best, coarseS = -Infinity;
-    for (const b of cands) {
-      const s = score(b) * (b >= PREF_LO && b <= PREF_HI ? 1.0 : 0.6);
+      const s = score(b) * (inRange(b) ? 1 : 0.75);
       if (s > coarseS) { coarseS = s; coarse = b; }
     }
     while (coarse < PREF_LO && coarse * 2 <= BPM_MAX) coarse *= 2;
     while (coarse > PREF_HI && coarse / 2 >= BPM_MIN) coarse /= 2;
+
+    //    87 or 174? Both are valid readings of the same pulse, so go by how busy
+    //    the drums are: drum & bass packs about twice as many hits into each slow
+    //    beat as hip-hop or rock does at the same count. A genre, if set, decides.
+    if (!genreRange && coarse >= 80 && coarse <= 190) {
+      const slow = coarse >= 160 ? coarse / 2 : coarse;
+      if (slow >= 85 && slow <= 95) coarse = hitRate(odf) / hopSec * 60 / slow >= 2.55 ? slow * 2 : slow;
+    }
 
     // 2) Fine: phase-coherent fit over the whole track
     const n = odf.length;
@@ -285,18 +330,42 @@
     let beatOffset = firstFrame * hopSec + frameCenterSec + ONSET_LAG_SEC;
     beatOffset = ((beatOffset % period) + period) % period;
 
-    // Downbeat: which of the 4 beat positions carries the most onset energy
-    const barScores = [0, 0, 0, 0];
+    // In heavily chopped breaks the average pulse can sit between two real beats.
+    // If the track has a clear 16th-note grid, snap the beat onto it…
+    const s16 = period / 4;
+    const gridded = !variableTempo && all.spec(bpm * 4) >= 0.2;
+    if (gridded) {
+      const g = (-beatFit(odf, hopSec, bpm * 4, 0, n).phase) / (4 * w) * hopSec + frameCenterSec + ONSET_LAG_SEC;
+      beatOffset += g - beatOffset - Math.round((g - beatOffset) / s16) * s16;
+    }
+    // …then find beat 1 from the drums: kick on 1, snares on 2 and 4 (or on 3
+    // alone, in half-time). Slots are 16ths of a bar, counted from beatOffset.
+    const K = new Float64Array(16), S = new Float64Array(16), O = new Float64Array(16);
     for (let k = 0; ; k++) {
-      const t = beatOffset + k * period;
-      const f = Math.round((t - frameCenterSec) / hopSec);
+      const f = Math.round((beatOffset + k * s16 - frameCenterSec - ONSET_LAG_SEC) / hopSec);
       if (f >= n) break;
       if (f < 0) continue;
-      let m = 0;
-      for (let d = -2; d <= 2; d++) if (f + d >= 0 && f + d < n) m = Math.max(m, odf[f + d]);
-      barScores[k % 4] += m;
+      let mk = 0, ms = 0, mo = 0;
+      for (let d = Math.max(0, f - 2); d <= f + 2 && d < n; d++) {
+        if (kick[d] > mk) mk = kick[d];
+        if (snare[d] > ms) ms = snare[d];
+        if (odf[d] > mo) mo = odf[d];
+      }
+      K[k % 16] += mk; S[k % 16] += ms; O[k % 16] += mo;
     }
-    const db = barScores.indexOf(Math.max(...barScores));
+    for (const a of [K, S, O]) { const t = a.reduce((x, y) => x + y, 0) || 1; for (let i = 0; i < 16; i++) a[i] /= t; }
+    let slot = 0, slotS = -Infinity;
+    for (let k = 0; k < 16; k += gridded ? 1 : 4) {
+      const at = (a, i) => a[(k + i) % 16];
+      const backbeat = at(S, 4) + at(S, 12) - at(S, 0) - at(S, 8);
+      const halfTime = 1.5 * at(S, 8) - at(S, 0) - 0.5 * (at(S, 4) + at(S, 12));
+      const pulse = at(O, 0) + at(O, 4) + at(O, 8) + at(O, 12);            // moving off the main pulse has to earn it
+      const v = 1.2 * at(K, 0) + 0.5 * at(K, 8) + Math.max(backbeat, halfTime) + 0.6 * pulse + 0.2 * at(O, 0);
+      if (v > slotS) { slotS = v; slot = k; }
+    }
+    const bar1 = beatOffset + slot * s16;
+    beatOffset = ((bar1 % period) + period) % period;
+    const db = ((Math.round((bar1 - beatOffset) / period) % 4) + 4) % 4;
     const downbeatOffset = beatOffset + db * period;
 
     return {
