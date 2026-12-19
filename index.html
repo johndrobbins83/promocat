@@ -7626,7 +7626,7 @@ function updateTopbarAvatar() {
 
   if (photo) {
     const src = photo.includes('/avatar/') ? photo.split('?')[0] + '?t=' + (Math.floor(Date.now() / 60000)) : photo;
-    avatarImg.innerHTML = `<img src="${src}" alt="avatar" style="width:100%;height:100%;object-fit:cover;border-radius:50%;" onerror="this.parentElement.innerHTML='<span style=\\'font-family:Inter,sans-serif;font-size:15px;font-weight:700;color:#fff;\\'>${currentUser ? currentUser.username.charAt(0).toUpperCase() : '?'}</span>'">`;
+    avatarImg.innerHTML = `<img src="${esc(src)}" alt="avatar" style="width:100%;height:100%;object-fit:cover;border-radius:50%;" onerror="this.parentElement.innerHTML='<span style=\\'font-family:Inter,sans-serif;font-size:15px;font-weight:700;color:#fff;\\'>${currentUser ? currentUser.username.charAt(0).toUpperCase() : '?'}</span>'">`;
   } else if (currentUser) {
     const initial = currentUser.username.charAt(0).toUpperCase();
     avatarImg.innerHTML = `<span style="font-family:'Inter',sans-serif;font-size:15px;font-weight:700;color:#fff;">${initial}</span>`;
@@ -8689,7 +8689,7 @@ async function loadUserPromoCode() {
       + '<div style="font-family:Inter,sans-serif;font-size:16px;font-weight:700;color:var(--lcd-green);letter-spacing:2px;">' + esc(mine.code) + '</div>'
       + '<div style="font-family:Inter,sans-serif;font-size:12px;color:var(--text-muted);margin-top:3px;">' + (mine.useCount || 0) + ' signups' + (mine.lastUsed ? ' · last used ' + timeAgo(mine.lastUsed) : '') + '</div>'
       + '</div>'
-      + '<button onclick="navigator.clipboard.writeText(\'' + esc(mine.code) + '\').then(()=>notify(\'📋\',\'Code copied!\'))" style="font-family:Inter,sans-serif;font-size:12px;color:var(--lcd-green);background:none;border:1px solid var(--border-lo);padding:6px 10px;cursor:pointer;">📋 COPY</button>'
+      + '<button onclick="navigator.clipboard.writeText(\'' + jsq(mine.code) + '\').then(()=>notify(\'📋\',\'Code copied!\'))" style="font-family:Inter,sans-serif;font-size:12px;color:var(--lcd-green);background:none;border:1px solid var(--border-lo);padding:6px 10px;cursor:pointer;">📋 COPY</button>'
       + '</div>';
   } catch(e) {}
 }
@@ -8716,8 +8716,8 @@ async function renderInviteCodes() {
         + '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:4px;">'
         +   '<span style="font-family:Inter,sans-serif;font-size:15px;font-weight:700;color:var(--lcd-green);letter-spacing:2px;">' + esc(c.code) + '</span>'
         +   '<span style="font-family:Inter,sans-serif;font-size:12px;color:var(--text-muted);">by @' + esc(c.owner) + '</span>'
-        +   '<span style="font-family:Inter,sans-serif;font-size:12px;color:var(--cat-orange);margin-left:auto;">' + (c.useCount || 0) + ' signups</span>'
-        +   (currentUser?.role === 'admin' ? '<button onclick="revokeProCode(\'' + esc(c.owner) + '\')" style="font-family:Inter,sans-serif;font-size:11px;color:#884422;background:none;border:1px solid #441100;padding:3px 8px;cursor:pointer;">✕ REMOVE</button>' : '')
+        +   '<span style="font-family:Inter,sans-serif;font-size:12px;color:var(--cat-orange);margin-left:auto;">' + esc(c.useCount || 0) + ' signups</span>'
+        +   (currentUser?.role === 'admin' ? '<button onclick="revokeProCode(\'' + jsq(c.owner) + '\')" style="font-family:Inter,sans-serif;font-size:11px;color:#884422;background:none;border:1px solid #441100;padding:3px 8px;cursor:pointer;">✕ REMOVE</button>' : '')
         + '</div>'
         + (usedBy.length ? '<div style="font-family:Inter,sans-serif;font-size:12px;color:var(--text-muted);margin-top:3px;">Used by: '
           + usedBy.slice(-5).map(u => '@' + esc(u.username)).join(', ')
@@ -8838,25 +8838,25 @@ async function renderUserList() {
         : '<span style="font-family:Inter,sans-serif;font-size:15px;font-weight:700;color:var(--lcd-green);">' + esc((u.username||'U').charAt(0).toUpperCase()) + '</span>';
       return '<div style="padding:12px 14px;border-bottom:1px solid var(--border-lo);">'
         + '<div style="display:flex;align-items:flex-start;gap:10px;margin-bottom:6px;">'
-        +   '<div style="width:38px;height:38px;border-radius:50%;background:rgba(68,221,136,.15);border:1px solid var(--border-lo);flex-shrink:0;overflow:visible;position:relative;display:flex;align-items:center;justify-content:center;cursor:pointer;" onclick="openUserProfile(\'' + esc(u.username) + '\')">' + avatarHtml + '</div>'
+        +   '<div style="width:38px;height:38px;border-radius:50%;background:rgba(68,221,136,.15);border:1px solid var(--border-lo);flex-shrink:0;overflow:visible;position:relative;display:flex;align-items:center;justify-content:center;cursor:pointer;" onclick="openUserProfile(\'' + jsq(u.username) + '\')">' + avatarHtml + '</div>'
         +   '<div style="flex:1;min-width:0;">'
         + '<div style="display:flex;align-items:center;gap:8px;margin-bottom:4px;flex-wrap:wrap;">'
-        +   '<span style="font-family:Inter,sans-serif;font-size:14px;font-weight:700;color:' + roleColor + ';cursor:pointer;" onclick="openUserProfile(\'' + esc(u.username) + '\')">' + esc(u.username||'') + '</span>'
-        +   '<span style="font-family:Inter,sans-serif;font-size:14px;font-weight:700;color:' + roleColor + ';cursor:pointer;" onclick="openUserProfile(\'' + esc(u.username) + '\')">@' + esc(u.username||'') + '</span>'
+        +   '<span style="font-family:Inter,sans-serif;font-size:14px;font-weight:700;color:' + roleColor + ';cursor:pointer;" onclick="openUserProfile(\'' + jsq(u.username) + '\')">' + esc(u.username||'') + '</span>'
+        +   '<span style="font-family:Inter,sans-serif;font-size:14px;font-weight:700;color:' + roleColor + ';cursor:pointer;" onclick="openUserProfile(\'' + jsq(u.username) + '\')">@' + esc(u.username||'') + '</span>'
         +   '<span style="font-family:Inter,sans-serif;font-size:11px;padding:2px 8px;border-radius:10px;background:rgba(68,221,136,.1);color:' + roleColor + ';">' + roleLabel + '</span>'
         +   (isNew ? '<span style="font-family:Inter,sans-serif;font-size:11px;padding:2px 7px;border-radius:10px;background:rgba(255,200,0,.15);color:#ffdd44;font-weight:700;">🆕 NEW</span>' : '')
         +   '<span style="font-family:Inter,sans-serif;font-size:12px;color:var(--text-muted);margin-left:auto;">joined ' + (u.createdAt ? new Date(u.createdAt).toLocaleDateString() : '?') + (u.invitedBy ? ' · via @' + esc(u.invitedBy) : '') + '</span>'
         + '</div>'
         + '<div style="font-family:Inter,sans-serif;font-size:12px;color:var(--text-muted);margin-bottom:8px;">' + stats + '</div>'
         + (u.role !== 'admin' ? '<div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">'
-        +   '<button class="promo-btn" onclick="resetUserPassword(\'' + esc(u.username) + '\')" style="font-size:12px;padding:6px 10px;flex-shrink:0;width:auto;" title="Reset password">🔑</button>'
+        +   '<button class="promo-btn" onclick="resetUserPassword(\'' + jsq(u.username) + '\')" style="font-size:12px;padding:6px 10px;flex-shrink:0;width:auto;" title="Reset password">🔑</button>'
         +   (isConn
               ? '<span style="font-family:Inter,sans-serif;font-size:12px;padding:6px 10px;color:var(--lcd-green);border:1px solid rgba(68,221,136,.3);border-radius:4px;background:rgba(68,221,136,.07);">✓ CONNECTED</span>'
-              : '<button class="promo-btn" onclick="adminForceConnect(\'' + esc(u.username) + '\')" style="font-size:12px;padding:6px 10px;flex-shrink:0;width:auto;color:var(--lcd-green);" title="Instantly connect (mutual, no request needed)">🤝 CONNECT</button>'
-                + '<button class="promo-btn" onclick="adminSendRequest(\'' + esc(u.username) + '\')" style="font-size:12px;padding:6px 10px;flex-shrink:0;width:auto;color:var(--cat-orange);" title="Send a normal connection request">📨 REQUEST</button>')
-        +   '<button class="promo-btn" onclick="adminDMUser(\'' + esc(u.username) + '\')" style="font-size:12px;padding:6px 10px;flex-shrink:0;width:auto;color:#44aaff;border-color:#44aaff;" title="Send this user a direct message">💬 DM</button>'
-        +   '<button class="promo-btn" onclick="deleteUser(\'' + esc(u.username) + '\')" style="font-size:12px;padding:6px 10px;flex-shrink:0;width:auto;color:#ff4444;border-color:#ff4444;" title="Permanently delete this account">🗑 DELETE</button>'
-        +   '<select onchange="adminUserAction(this,\'' + esc(u.username) + '\')" style="width:auto;max-width:160px;font-family:Inter,sans-serif;font-size:12px;padding:6px 10px;background:var(--btn-bg);color:var(--lcd-green);border:1px solid var(--border-lo);cursor:pointer;">'
+              : '<button class="promo-btn" onclick="adminForceConnect(\'' + jsq(u.username) + '\')" style="font-size:12px;padding:6px 10px;flex-shrink:0;width:auto;color:var(--lcd-green);" title="Instantly connect (mutual, no request needed)">🤝 CONNECT</button>'
+                + '<button class="promo-btn" onclick="adminSendRequest(\'' + jsq(u.username) + '\')" style="font-size:12px;padding:6px 10px;flex-shrink:0;width:auto;color:var(--cat-orange);" title="Send a normal connection request">📨 REQUEST</button>')
+        +   '<button class="promo-btn" onclick="adminDMUser(\'' + jsq(u.username) + '\')" style="font-size:12px;padding:6px 10px;flex-shrink:0;width:auto;color:#44aaff;border-color:#44aaff;" title="Send this user a direct message">💬 DM</button>'
+        +   '<button class="promo-btn" onclick="deleteUser(\'' + jsq(u.username) + '\')" style="font-size:12px;padding:6px 10px;flex-shrink:0;width:auto;color:#ff4444;border-color:#ff4444;" title="Permanently delete this account">🗑 DELETE</button>'
+        +   '<select onchange="adminUserAction(this,\'' + jsq(u.username) + '\')" style="width:auto;max-width:160px;font-family:Inter,sans-serif;font-size:12px;padding:6px 10px;background:var(--btn-bg);color:var(--lcd-green);border:1px solid var(--border-lo);cursor:pointer;">'
         +     '<option value="">— SET TIER —</option>'
         +     (u.role !== 'user'  ? '<option value="role:user">⬇ BASIC</option>' : '')
         +     (u.role !== 'plus'  ? '<option value="role:plus">⬆ PLUS</option>' : '')
@@ -9109,10 +9109,10 @@ function parseBpmInput(v) {
   return n > 0 ? Math.round(n * 10) / 10 : 0;
 }
 function formatLoudness(t) {
-  if (t?.lufs == null) return '';
+  if (!Number.isFinite(t?.lufs)) return '';
   const parts = [t.lufs.toFixed(1) + ' LUFS'];
-  if (t.truePeak != null && isFinite(t.truePeak)) parts.push('TP ' + (t.truePeak > 0 ? '+' : '') + t.truePeak.toFixed(1) + ' dBTP');
-  if (t.lra != null) parts.push('LRA ' + t.lra.toFixed(1) + ' LU');
+  if (Number.isFinite(t.truePeak)) parts.push('TP ' + (t.truePeak > 0 ? '+' : '') + t.truePeak.toFixed(1) + ' dBTP');
+  if (Number.isFinite(t.lra)) parts.push('LRA ' + t.lra.toFixed(1) + ' LU');
   return parts.join(' · ');
 }
 
@@ -9296,7 +9296,7 @@ function updateLcdAnalysis(t) {
   const bits = [];
   if (t?.bpm) bits.push(formatBpm(t.bpm) + ' BPM');
   if (t?.camelot || t?.key) bits.push(t.camelot ? t.camelot : t.key);
-  if (t?.lufs != null) bits.push(t.lufs.toFixed(1) + ' LUFS');
+  if (Number.isFinite(t?.lufs)) bits.push(t.lufs.toFixed(1) + ' LUFS');
   el.textContent = bits.join(' · ');
   document.getElementById('lcd-tags').textContent = [t?.genre, t?.year, t?.status, t?.avail !== 'undecided' && t?.avail].filter(Boolean).join(' · ').replace(/-/g, ' ').toUpperCase();
   el.title = [t?.key, formatLoudness(t)].filter(Boolean).join(' · ');
@@ -10645,7 +10645,7 @@ function renderNotifList() {
       : '';
     return `
     <div class="notif-item${n.read ? '' : ' unread'}" style="${border}">
-      <div class="notif-item-icon">${n.icon || '🔔'}</div>
+      <div class="notif-item-icon">${esc(n.icon || '🔔')}</div>
       <div class="notif-item-body">
         <div class="notif-item-title">${esc(n.title)}</div>
         <div class="notif-item-sub">${esc(n.body || '')}</div>
@@ -10692,15 +10692,14 @@ function fireTrackEvent(type, track, extra = {}) {
   try {
     fetch(API_BASE + '/track-event', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', ...(currentUser?.token ? { Authorization: 'Bearer ' + currentUser.token } : {}) },
       body: JSON.stringify({
         type,
-        ownerUsername:    track.artist || track.owner || '',
+        ownerUsername:    track.senderUsername || track.ownerUsername || (isSharedView ? track.artist : currentUser?.username) || '',
         trackTitle:       track.title  || 'Unknown',
-        listenerUsername: currentUser?.username || '',
         ...extra
       })
-    });
+    }).catch(() => {}); // offline: a missed count is fine
   } catch(e) {}
 }
 
@@ -10741,11 +10740,11 @@ function editTrack(e, i) {
   document.getElementById('f-label').value      = t.label    || '';
 
   // Set radio buttons
-  const statusRadio = document.querySelector(`input[name="status"][value="${t.status||'released'}"]`);
+  const statusRadio = document.querySelector(`input[name="status"][value="${CSS.escape(t.status||'released')}"]`);
   if (statusRadio) statusRadio.checked = true;
-  const catRadio = document.querySelector(`input[name="category"][value="${t.category||'dj'}"]`);
+  const catRadio = document.querySelector(`input[name="category"][value="${CSS.escape(t.category||'dj')}"]`);
   if (catRadio) catRadio.checked = true;
-  const availRadio = document.querySelector(`input[name="avail"][value="${t.avail||'undecided'}"]`);
+  const availRadio = document.querySelector(`input[name="avail"][value="${CSS.escape(t.avail||'undecided')}"]`);
   if (availRadio) availRadio.checked = true;
 
   // Open sections that have data
@@ -11387,7 +11386,7 @@ async function playPagePromo(id) {
   curIdx = -1; inboxCurIdx = -1;
   audio.src = url;
   vizOnTrack(url);
-  document.getElementById('lcd-title-text').textContent = t.title.toUpperCase();
+  document.getElementById('lcd-title-text').textContent = String(t.title || '').toUpperCase();
   document.getElementById('lcd-artist').textContent = (t.artist || '').toUpperCase();
   document.getElementById('lcd-album').textContent = '';
   updateLcdAnalysis(t);
@@ -11628,9 +11627,9 @@ function saveTrackEdit() {
 
   // Refresh LCD if editing currently playing track
   if (i === curIdx) {
-    document.getElementById('lcd-title-text').textContent = t.title.toUpperCase();
-    document.getElementById('lcd-artist').textContent     = t.artist.toUpperCase();
-    document.getElementById('lcd-album').textContent      = t.album.toUpperCase();
+    document.getElementById('lcd-title-text').textContent = String(t.title || '').toUpperCase();
+    document.getElementById('lcd-artist').textContent     = String(t.artist || '').toUpperCase();
+    document.getElementById('lcd-album').textContent      = String(t.album || '').toUpperCase();
   }
 
   savePlaylist();
@@ -11826,7 +11825,7 @@ function populateInboxArtistFilter() {
   const artists = [...new Set(inbox.map(t => t.artist).filter(Boolean))].sort((a,b) => a.localeCompare(b));
   const current = inboxArtist || 'all';
   dd.innerHTML = `<button class="cat-btn ${current==='all'?'on':''}" data-artist="all" onclick="setInboxArtist('all');closeFilters()">ALL ARTISTS</button>`
-    + artists.map(a => `<button class="cat-btn ${current===a?'on':''}" data-artist="${a.replace(/"/g,'&quot;')}" onclick="setInboxArtist(this.dataset.artist);closeFilters()">${a}</button>`).join('');
+    + artists.map(a => `<button class="cat-btn ${current===a?'on':''}" data-artist="${esc(a)}" onclick="setInboxArtist(this.dataset.artist);closeFilters()">${esc(a)}</button>`).join('');
 }
 
 function setInboxArtist(a) {
@@ -11859,7 +11858,7 @@ function populateArtistFilter() {
   const artists = [...new Set(playlist.map(t => t.artist).filter(Boolean))].sort((a,b) => a.localeCompare(b));
   const current = activeArtist || 'all';
   dd.innerHTML = `<button class="cat-btn ${current==='all'?'on':''}" data-artist="all" onclick="setArtist('all');closeFilters()">ALL ARTISTS</button>`
-    + artists.map(a => `<button class="cat-btn ${current===a?'on':''}" data-artist="${a.replace(/"/g,'&quot;')}" onclick="setArtist(this.dataset.artist);closeFilters()">${a}</button>`).join('');
+    + artists.map(a => `<button class="cat-btn ${current===a?'on':''}" data-artist="${esc(a)}" onclick="setArtist(this.dataset.artist);closeFilters()">${esc(a)}</button>`).join('');
 }
 
 
@@ -11948,7 +11947,7 @@ function renderPlaylistRows(list, filtered) {
     const availCol = { available:'#44dd88', freebie:'#44aaff', bootleg:'#ffaa22', signed:'#ff5544', undecided:'#445544' };
     const ac = availCol[t.avail||'undecided'] || '#445544';
     return `
-    <div class="pl-item${origIdx===curIdx?' cur':''}" data-genre="${t.genre||''}"
+    <div class="pl-item${origIdx===curIdx?' cur':''}" data-genre="${esc(t.genre)}"
 >
 
       <!-- LEFT: number + stars + info (clickable to play) -->
@@ -12019,10 +12018,10 @@ function openTrackDetails(e, t) {
   ]);
 }
 
-function esc(s) { return String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+function esc(s) { return String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;'); }
 // For values placed inside a single-quoted JS string in an inline handler, e.g. onclick="fn('${jsq(name)}')".
 // Plain esc() there breaks on apostrophes ("DJ's Picks") and the button silently does nothing.
-function jsq(s) { return esc(String(s ?? '').replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/\r?\n/g, ' ')); }
+function jsq(s) { return esc(String(s ?? '').replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/[\r\n\u2028\u2029]+/g, ' ')); }
 
 function delTrack(e, i) {
   e.stopPropagation();
@@ -12050,9 +12049,9 @@ async function loadTrack(i) {
   vizOnTrack(resolvedUrl);    // live visualizer samples
   maybeBackgroundAnalyze(t, savePlaylist);  // beat grid + loudness for tracks added before analysis v2
   audio.volume = volume;
-  document.getElementById('lcd-title-text').textContent = t.title.toUpperCase();
-  document.getElementById('lcd-artist').textContent = t.artist.toUpperCase();
-  document.getElementById('lcd-album').textContent = t.album.toUpperCase();
+  document.getElementById('lcd-title-text').textContent = String(t.title || '').toUpperCase();
+  document.getElementById('lcd-artist').textContent = String(t.artist || '').toUpperCase();
+  document.getElementById('lcd-album').textContent = String(t.album || '').toUpperCase();
   // Album art
   const artPanel = document.getElementById('lcd-art-panel');
   const artImg   = document.getElementById('lcd-art-img');
@@ -12290,6 +12289,7 @@ function startPlayTracking() {
   _playProgressTimer = setInterval(() => {
     if (!isPlaying || curIdx < 0 || !playlist[curIdx]) return;
     fireTrackEvent('progress', playlist[curIdx], { durationSeconds: 30 });
+    _playSegmentStart = Date.now(); // these 30s are counted; pausing only adds what's left
   }, 30000);
 }
 function stopPlayTracking() {
@@ -12375,7 +12375,8 @@ async function changePassword() {
     const { ok, data } = await api('POST', '/change-password', { currentPassword: cur.value, newPassword: nw.value });
     if (!ok) { notify('😾', data?.error || 'Could not change password'); return; }
     cur.value = nw.value = cf.value = '';
-    notify('🔑', 'Password changed!');
+    if (data.token) { currentUser.token = data.token; localStorage.setItem(SESSION_KEY, JSON.stringify(currentUser)); }
+    notify('🔑', 'Password changed. Your other devices have been signed out.');
   } catch(e) { notify('😾', 'Server unreachable'); }
 }
 
@@ -13870,7 +13871,7 @@ function renderSavedSkins() {
   el.innerHTML = _adminSkins.map((s,i) => `
     <div style="padding:8px 10px;border:1px solid var(--border-lo);border-radius:4px;margin-bottom:6px;background:rgba(68,221,136,.04);">
       <div style="display:flex;align-items:center;gap:8px;">
-        <div style="width:20px;height:20px;border-radius:50%;background:${s.orange};flex-shrink:0;border:2px solid ${s.lcdGreen};"></div>
+        <div style="width:20px;height:20px;border-radius:50%;background:${esc(s.orange)};flex-shrink:0;border:2px solid ${s.lcdGreen};"></div>
         <div style="flex:1;min-width:0;">
           <div style="font-family:Inter,sans-serif;font-size:13px;font-weight:700;color:var(--lcd-green);">${esc(s.name)}</div>
           ${s.assignedUser ? `<div style="font-family:Inter,sans-serif;font-size:11px;color:#44aaff;margin-top:1px;">🎯 @${esc(s.assignedUser)}</div>` : s.scope === 'personal' ? `<div style="font-family:Inter,sans-serif;font-size:11px;color:#aa88ff;margin-top:1px;">👤 Personal</div>` : `<div style="font-family:Inter,sans-serif;font-size:11px;color:#44dd88;margin-top:1px;">🌍 Global</div>`}
@@ -14785,9 +14786,9 @@ function buildHtmlEmail(name, tracklist, link, profileName, profileTagline) {
       <tr>
         <td style="padding:8px 12px;border-bottom:1px solid #0d2010;font-family:Courier New,monospace;font-size:13px;color:#44dd88;">
           <span style="color:#1a5522;margin-right:8px;">${String(n+1).padStart(2,'0')}</span>
-          <strong style="color:#88ffbb;">${t.title}</strong>
-          <span style="color:#3a8844;"> — ${t.artist}</span>
-          ${t.bpm ? `<span style="color:#225533;font-size:13px;"> · ${t.bpm}BPM</span>` : ''}
+          <strong style="color:#88ffbb;">${esc(t.title)}</strong>
+          <span style="color:#3a8844;"> — ${esc(t.artist)}</span>
+          ${t.bpm ? `<span style="color:#225533;font-size:13px;"> · ${esc(t.bpm)}BPM</span>` : ''}
         </td>
         <td style="padding:8px 12px;border-bottom:1px solid #0d2010;text-align:right;white-space:nowrap;">
           <span style="background:${availColor}22;color:${availColor};border:1px solid ${availColor}44;font-family:Courier New,monospace;font-size:13px;padding:8px 12px;">${avail}</span>
@@ -14902,7 +14903,7 @@ function showEmailPreview(toSend, subject, link, tracklist, profileName, profile
     <!-- To: line -->
     <div style="padding:6px 14px;background:#020e06;border-bottom:1px solid #004422;flex-shrink:0;">
       <span style="font-family:Inter,sans-serif;font-size:12px;color:#1a5522;">TO: </span>
-      <span style="font-family:Inter,sans-serif;font-size:16px;color:#44dd88;">${toSend.map(c=>c.email).join(', ')}</span>
+      <span style="font-family:Inter,sans-serif;font-size:16px;color:#44dd88;">${esc(toSend.map(c=>c.email).join(', '))}</span>
     </div>
     <!-- Email preview iframe -->
     <div style="flex:1;overflow:auto;min-height:0;">
@@ -15427,7 +15428,7 @@ function togglePlInfoBubble() {
   const coverEl = document.getElementById('pl-info-cover');
   if (coverEl) {
     if (cover) {
-      coverEl.innerHTML = `<img src="${cover}" style="width:100%;height:100%;object-fit:cover;">`;
+      coverEl.innerHTML = `<img src="${esc(cover)}" style="width:100%;height:100%;object-fit:cover;">`;
     } else {
       coverEl.innerHTML = '≡';
     }
@@ -15606,7 +15607,7 @@ async function plTabAssignSkin(plIdx, skinIdx) {
         promoPlaylists[plIdx].skinName = null;
         // Save directly — bypass the empty-playlist guard in savePromoPlaylists
         cacheSet(CACHE_PROMO_PL(), promoPlaylists);
-        api('PUT', '/playlist', { playlist: stripArtForSync(playlist), promoPlaylists, contacts, inbox }).catch(() => {});
+        api('PUT', '/playlist', { playlist: stripArtForSync(playlist), promoPlaylists, contacts, inbox, inboxRemoved: _inboxRemoved }).catch(() => {});
         renderPlaylists();
         notify('🎨', 'Skin removed from ' + pl.name);
       } else {
@@ -15627,7 +15628,7 @@ async function plTabAssignSkin(plIdx, skinIdx) {
       promoPlaylists[plIdx].skinName = skin.name;
       // Save directly — bypass the empty-playlist guard in savePromoPlaylists
       cacheSet(CACHE_PROMO_PL(), promoPlaylists);
-      api('PUT', '/playlist', { playlist: stripArtForSync(playlist), promoPlaylists, contacts, inbox }).catch(() => {});
+      api('PUT', '/playlist', { playlist: stripArtForSync(playlist), promoPlaylists, contacts, inbox, inboxRemoved: _inboxRemoved }).catch(() => {});
       renderPlaylists();
       notify('🎨', '✓ Skin "' + skin.name + '" saved to ' + pl.name + ' — share link will use this skin');
     } else {
@@ -16809,6 +16810,12 @@ function restoreLocalArt(cloudTracks) {
 // INBOX — tracks submitted by others
 // ═══════════════════════════════════════════════
 let inbox = [];
+let _inboxRemoved = []; // ids removed here, sent with every save
+function takeFromInbox(i) {
+  const [t] = inbox.splice(i, 1);
+  if (t?.id) _inboxRemoved = [..._inboxRemoved, t.id].slice(-500);
+  if (inboxCurIdx === i) inboxCurIdx = -1; else if (inboxCurIdx > i) inboxCurIdx--; // keep pointing at the playing one
+}
 let playlistMode = 'my'; // 'my' or 'inbox'
 
 function setPlaylistMode(mode) {
@@ -16904,7 +16911,7 @@ function renderInbox() {
   // Auto-remove broken tracks (no URL) silently
   const brokenIdxs = inbox.map((t, i) => (!t.url ? i : -1)).filter(i => i >= 0).reverse();
   if (brokenIdxs.length) {
-    brokenIdxs.forEach(i => inbox.splice(i, 1));
+    brokenIdxs.forEach(takeFromInbox);
     saveInbox();
   }
   let filteredInbox = inbox.map((t, i) => ({ t, i }));
@@ -17009,7 +17016,7 @@ function loadInboxTrack(i) {
   });
 
   // Update LCD display
-  document.getElementById('lcd-title-text').textContent = t.title.toUpperCase();
+  document.getElementById('lcd-title-text').textContent = String(t.title || '').toUpperCase();
   document.getElementById('lcd-artist').textContent = (t.artist || 'Unknown Artist').toUpperCase();
   document.getElementById('lcd-album').textContent  = (t.album  || '').toUpperCase();
   updateLcdAnalysis(t);
@@ -17156,7 +17163,7 @@ function acceptInboxTrack(i) {
     mgmt: '', mgmtEmail: '', booking: '', label: '',
     wavLink: '', mp3Link: '', buyLink: '', rating: 0
   });
-  inbox.splice(i, 1);
+  takeFromInbox(i);
   saveInbox();
   savePlaylist();
   renderInbox();
@@ -17164,7 +17171,7 @@ function acceptInboxTrack(i) {
 }
 
 function deleteInboxTrack(i) {
-  inbox.splice(i, 1);
+  takeFromInbox(i);
   saveInbox();
   renderInbox();
   notify('✕', 'Track removed from promos');
@@ -17174,7 +17181,7 @@ function clearAllInbox() {
   if (!inbox.length) { notify('i', 'Promo list is already empty'); return; }
   const count = inbox.length;
   if (!confirm('Remove all ' + count + ' track' + (count !== 1 ? 's' : '') + ' from your promo list? This cannot be undone.')) return;
-  inbox = [];
+  while (inbox.length) takeFromInbox(inbox.length - 1);
   saveInbox();
   renderInbox();
   notify('✓', 'Promo list cleared (' + count + ' tracks removed)');
@@ -17320,7 +17327,7 @@ async function syncPlaylistToCloud() {
       try {
         const { ok, data } = await api('PUT', '/playlist', {
           playlist: stripArtForSync(playlist), promoPlaylists, contacts, inbox,
-          inboxSince: _inboxSyncedAt,
+          inboxSince: _inboxSyncedAt, inboxRemoved: _inboxRemoved,
           allowEmpty: playlist.length === 0 && _libraryEmptiedByUser,
         });
         if (playlist.length) _libraryEmptiedByUser = false;
@@ -17468,7 +17475,8 @@ function handleArtistPhotoUpload(input) {
   const reader = new FileReader();
   reader.onload = (e) => {
     _artistPhotoData = e.target.result;
-    document.getElementById('s-artist-photo-filename').textContent = file.name;
+    const fname = document.getElementById('s-artist-photo-filename');
+    if (fname) fname.textContent = file.name;
     document.getElementById('s-artist-photo-url').value = '';
     showArtistPhotoPreview(_artistPhotoData);
   };
@@ -18044,7 +18052,7 @@ function renderUserProfile(container, data) {
       <div style="font-family:Inter,sans-serif;font-size:11px;color:var(--text-muted);letter-spacing:.5px;margin-bottom:8px;">📸 PROMO PHOTOS</div>
       <div style="display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;">
         ${(profiles[0].gallery).filter(Boolean).map((url, gi) => `
-          <img src="${esc(url)}" onclick="openGalleryLightbox(${JSON.stringify((profiles[0].gallery).filter(Boolean))},${gi})"
+          <img src="${esc(url)}" onclick="openGalleryLightbox(${esc(JSON.stringify((profiles[0].gallery).filter(Boolean)))},${gi})"
             style="width:80px;height:80px;object-fit:cover;border-radius:4px;flex-shrink:0;cursor:pointer;border:1px solid var(--border-lo);">`).join('')}
       </div>
     </div>` : ''}
@@ -18246,7 +18254,8 @@ function selectSearchUser(username, name) {
 const _origRequestAccess = requestAccess;
 requestAccess = async function() {
   await _origRequestAccess();
-  document.getElementById('user-search-results').innerHTML = '';
+  const found = document.getElementById('user-search-results');
+  if (found) found.innerHTML = '';
 };
 
 
@@ -18928,20 +18937,22 @@ function renderUserNotifList() {
     if (isShareFb && n.shareSlug) notifAction = 'share';
     if (pageTab && n.pageId) notifAction = 'page';
     const isClickable = isTrack || isFeedback || isGranted || isChat || isCodeUsed || notifAction;
-    const _nid = esc(n.id||'');
+    const _nid = jsq(n.id||'');
     const rowClick = notifAction
       ? `onclick="markNotifRead('${_nid}');toggleNotifPanel();notifNavigate('${notifAction}'${notifAction === 'page' ? `,'${jsq(n.pageId)}','${pageTab}'` : notifAction === 'share' ? `,'${jsq(n.shareSlug)}'` : ''});"`
       : '';
 
     // Action buttons for connection requests
-    const actions = isRequest && n.fromUser ? `
+    const asker = n.fromUser || n.from;
+    const pendingAsk = isRequest && asker && !n.read;
+    const actions = pendingAsk ? `
       <div style="display:flex;gap:6px;margin-top:8px;">
         <button class="soc-btn accept" style="font-size:12px;padding:5px 10px;"
-          onclick="event.stopPropagation();acceptConnectFromNotif('${jsq(n.fromUser)}','${jsq(n.id||'')}')">
+          onclick="event.stopPropagation();acceptConnectFromNotif('${jsq(asker)}','${jsq(n.id||'')}')">
           ✅ ACCEPT
         </button>
         <button class="soc-btn decline" style="font-size:12px;padding:5px 10px;"
-          onclick="event.stopPropagation();declineConnectFromNotif('${jsq(n.fromUser)}','${jsq(n.id||'')}')">
+          onclick="event.stopPropagation();declineConnectFromNotif('${jsq(asker)}','${jsq(n.id||'')}')">
           ✕ DECLINE
         </button>
       </div>` : '';
@@ -18960,7 +18971,7 @@ function renderUserNotifList() {
       feedback: '⭐', share_feedback: '⭐', new_user: '🆕',
       access_request: '🤝', access_granted: '✅',
       chat: '💬', announcement: '📢',
-    }[n.type] || n.icon || '🔔';
+    }[n.type] || esc(n.icon || '🔔');
     const typeTitle = {
       connection_request: 'Connection Request',
       connection_accepted: 'Connected!',
@@ -19878,12 +19889,12 @@ function renderStorageFiles(el, files) {
     <div class="storage-file-item">
       <span class="storage-file-ext">${ext}</span>
       <span style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc(name)}</span>
-      <button class="storage-file-use" onclick="applyStorageFile(${JSON.stringify(f).replace(/"/g,'&quot;')})">
+      <button class="storage-file-use" onclick="applyStorageFile(${esc(JSON.stringify(f))})">
         USE AS STREAM
       </button>
       ${(ext==='WAV'||ext==='MP3') ? `
       <button class="storage-file-use" style="color:#88ddff;border-color:#005588;"
-        onclick="applyStorageFileDownload(${JSON.stringify(f).replace(/"/g,'&quot;')},'${ext.toLowerCase()}')">
+        onclick="applyStorageFileDownload(${esc(JSON.stringify(f))},'${ext.toLowerCase()}')">
         + DL LINK
       </button>` : ''}
     </div>`;
@@ -20441,7 +20452,7 @@ function updateNowPlayingInfo() {
   if (t.status) tags.push({ text: t.status.toUpperCase(), cls: '' });
   if (t.avail && t.avail !== 'undecided') tags.push({ text: t.avail.toUpperCase(), cls: 'avail-' + t.avail });
   tagsEl.innerHTML = tags.map(tg =>
-    `<span class="npi-tag ${tg.cls}">${esc(tg.text)}</span>`
+    `<span class="npi-tag ${esc(tg.cls)}">${esc(tg.text)}</span>`
   ).join('');
 
   // Links
@@ -20451,7 +20462,7 @@ function updateNowPlayingInfo() {
   if (t.mp3Link) links.push({ text: '⬇ DOWNLOAD MP3', href: t.mp3Link });
   if (t.email)   links.push({ text: '✉ CONTACT ARTIST', href: 'mailto:' + t.email });
   linksEl.innerHTML = links.map(l =>
-    `<a class="npi-link" href="${esc(l.href)}" target="_blank" rel="noopener">${l.text}</a>`
+    `<a class="npi-link" href="${l.href.startsWith('mailto:') ? esc(l.href) : safeLink(l.href)}" target="_blank" rel="noopener">${l.text}</a>`
   ).join('');
 
   // Art
@@ -20745,9 +20756,10 @@ async function uploadToR2(input) {
     xhr.setRequestHeader('X-File-Name', file.name);
     xhr.setRequestHeader('X-File-Size', String(file.size));
     xhr.setRequestHeader('X-File-Type', file.type || 'audio/mpeg');
-    xhr.timeout = 120000;
-
-    const xhrTimeout = setTimeout(() => xhr.abort(), 125000);
+    let xhrTimeout;
+    const stillMoving = () => { clearTimeout(xhrTimeout); xhrTimeout = setTimeout(() => { xhr.abort(); xhr.ontimeout(); }, 60000); };
+    xhr.upload.addEventListener('progress', stillMoving);
+    stillMoving();
     xhr.send(file);
   });
 }

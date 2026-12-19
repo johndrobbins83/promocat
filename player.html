@@ -1376,7 +1376,7 @@ function loadTrack(idx, autoplay) {
   const dlBtn = document.getElementById('dl-btn');
   const canDl = t.permission === 'download' || t.permission === 'free' || t.downloadable;
   dlBtn.classList.toggle('visible', !!canDl);
-  if (canDl) { dlBtn.href = t.wavLink || t.mp3Link || t.url || '#'; dlBtn.download = (t.title || 'track').replace(/[^a-zA-Z0-9 _-]/g, '_'); }
+  if (canDl) { dlBtn.href = [t.wavLink, t.mp3Link, t.url].find(u => { try { return u && /^https?:$/.test(new URL(u, location.href).protocol); } catch { return false; } }) || '#'; dlBtn.download = (t.title || 'track').replace(/[^a-zA-Z0-9 _-]/g, '_'); }
   // Waveform
   if (t.waveform && Array.isArray(t.waveform)) {
     waveformPeaks = t.waveform;
@@ -1470,14 +1470,14 @@ function renderList() {
       <div class="track-num">${String(i+1).padStart(2,'0')}</div>
       <div class="track-info">
         <div class="track-title">${esc(t.title || 'Unknown')}</div>
-        <div class="track-sub">${esc([t.artist, t.genre ? t.genre.toUpperCase() : '', t.bpm ? t.bpm + ' BPM' : ''].filter(Boolean).join(' · '))}</div>
+        <div class="track-sub">${esc([t.artist, String(t.genre || '').toUpperCase(), t.bpm ? t.bpm + ' BPM' : ''].filter(Boolean).join(' · '))}</div>
       </div>
     </div>
   `).join('');
 }
 
 function esc(s) {
-  return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
 }
 
 // ── SIGNUP MODAL ───────────────────────────────────────────────────────

@@ -23,9 +23,9 @@
  *   ALLOWED_MIME_TYPES  — accepted audio types
  *
  * ADMIN ENDPOINTS:
- *   GET  /admin/users?secret=JWT_SECRET          — list all users
- *   GET  /admin/storage?secret=JWT_SECRET        — storage usage per user
- *   DELETE /admin/user/:username?secret=JWT_SECRET — remove a user + their files
+ *   GET  /admin/users          — list all users
+ *   GET  /admin/storage        — storage usage per user
+ *   DELETE /admin/user/:username — remove a user + their files
  */
 
 // ── Config ──────────────────────────────────────────────────────────────────
@@ -68,6 +68,8 @@ const ALLOWED_MIME_TYPES = new Set([
   'audio/ogg',        // .ogg
   'audio/mp4',        // .m4a / .mp4 audio
   'audio/x-m4a',
+  'audio/vnd.wave',
+  'audio/aac',
 ]);
 
 // ── CORS ─────────────────────────────────────────────────────────────────────
@@ -94,6 +96,11 @@ const CORS_HEADERS = {
   'Access-Control-Allow-Methods': 'GET, POST, PUT, DELETE, OPTIONS',
   'Access-Control-Allow-Headers': 'Content-Type, Authorization, X-File-Name, X-File-Size, X-File-Type',
 };
+
+// A normal website name, not a bare IP address or something on a private network
+function isPublicHost(u) {
+  try { const h = new URL(u).hostname; return h.includes('.') && !/^[\d.]+$|:|\.(local|internal|localhost)$/i.test(h); } catch { return false; }
+}
 
 // ── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -174,12 +181,26 @@ async function isAdminUser(user, env) {
 
 // ── Auth middleware ───────────────────────────────────────────────────────────
 
+const SESSION_MS = 30 * 24 * 60 * 60 * 1000;
+const newSession = (env, userData) => signToken({ username: userData.username, role: roleOf(userData), exp: Math.max(Date.now(), userData.sessionsFrom || 0) + SESSION_MS }, env.JWT_SECRET);
+const roleOf = u => u.username.toLowerCase() === 'johnadmin' ? 'admin' : (u.role || 'user');
+
+// Who is asking. The account is checked every time, so a session ends when the password changes or
+// the account is deleted, and a role change counts straight away.
 async function getUser(request, env) {
   const auth = request.headers.get('Authorization') || '';
   if (!auth.startsWith('Bearer ')) return null;
-  const payload = await verifyToken(auth.slice(7), env.JWT_SECRET);
-  return payload || null; // { username, exp }
+  const t = await verifyToken(auth.slice(7), env.JWT_SECRET);
+  if (!t || typeof t.username !== 'string') return null;
+  const u = await loadUser(env, t.username);
+  if (!u) return null;
+  const signedIn = (t.exp || 0) - SESSION_MS;
+  if (signedIn < Math.max(u.sessionsFrom || 0, u.createdAt || 0)) return null;
+  return { username: u.username, role: roleOf(u), exp: t.exp };
 }
+
+// The server's own key as a way in for maintenance. Header only: web addresses end up in logs.
+const hasAdminSecret = (request, env) => !!env.JWT_SECRET && request.headers.get('X-Admin-Secret') === env.JWT_SECRET;
 
 // ── User KV helpers ───────────────────────────────────────────────────────────
 
@@ -223,6 +244,22 @@ async function deleteUserAndFiles(env, username) {
   await env.PROMOCAT_KV.delete('notif:'   + u);
   await env.PROMOCAT_KV.delete('procode:' + u);
 
+  for (const k of ['push:', 'stats:', 'backup:', 'prefs:']) await env.PROMOCAT_KV.delete(k + u);
+  // Connections and chats, or whoever takes this name next would inherit them
+  for (const p of ['conn:', 'chat:']) for (const k of await listReviews(env, p)) if (k.name.split(':').slice(1).includes(u)) await env.PROMOCAT_KV.delete(k.name);
+  for (const k of await listReviews(env, 'procode:')) if (k.name.slice(8).toLowerCase() === u) await env.PROMOCAT_KV.delete(k.name);
+  // Profile, gallery and cover pictures
+  for (const prefix of ['avatars/' + u + '/', 'track-art/' + u + '/']) {
+    try {
+      let cur;
+      do {
+        const l = await env.PROMOCAT_R2.list({ prefix, cursor: cur });
+        if (l.objects.length) await env.PROMOCAT_R2.delete(l.objects.map(o => o.key));
+        cur = l.truncated ? l.cursor : undefined;
+      } while (cur);
+    } catch(e) { /* keep going even if one fails */ }
+  }
+
   // Shared links, their listeners and feedback
   for (const k of await listReviews(env, 'sharelink:' + u + ':')) {
     const slug = k.name.split(':')[2], s = await kvJson(env, 'share:' + slug, null);
@@ -232,7 +269,7 @@ async function deleteUserAndFiles(env, username) {
   await dropShareKeys(env, ['shareplay:' + u + ':', 'sharefb:' + u + ':']);
 
   // 3. Remove this user from everyone else's following/contacts lists
-  const allUsers = await env.PROMOCAT_KV.list({ prefix: 'user:' });
+  const allUsers = { keys: await listReviews(env, 'user:') };
   for (const k of allUsers.keys) {
     try {
       const raw = await env.PROMOCAT_KV.get(k.name);
@@ -241,17 +278,27 @@ async function deleteUserAndFiles(env, username) {
       let changed = false;
       if (Array.isArray(userData.following)) {
         const before = userData.following.length;
-        userData.following = userData.following.filter(f => f.username !== u);
+        userData.following = userData.following.filter(f => f.username?.toLowerCase() !== u);
         if (userData.following.length !== before) changed = true;
       }
       if (Array.isArray(userData.contacts)) {
         const before = userData.contacts.length;
-        userData.contacts = userData.contacts.filter(c => c.username !== u);
+        userData.contacts = userData.contacts.filter(c => c.username?.toLowerCase() !== u);
         if (userData.contacts.length !== before) changed = true;
       }
       if (changed) await env.PROMOCAT_KV.put(k.name, JSON.stringify(userData));
     } catch(e) { /* skip */ }
   }
+}
+
+// Store a picture, up to 10 MB. Returns false if it's too big.
+const MAX_IMAGE_BYTES = 10 * 1024 * 1024;
+async function putImage(env, key, request, contentType) {
+  if (Number(request.headers.get('Content-Length')) > MAX_IMAGE_BYTES) return false;
+  const stored = await env.PROMOCAT_R2.put(key, request.body, { httpMetadata: { contentType } });
+  if (stored.size <= MAX_IMAGE_BYTES) return true;
+  await env.PROMOCAT_R2.delete(key);
+  return false;
 }
 
 // ── Storage quota helpers ─────────────────────────────────────────────────────
@@ -268,10 +315,28 @@ async function adjustUserStorage(env, username, delta) {
   return next;
 }
 
+const RESERVED_NAMES = new Set(['johnadmin', 'admin', 'administrator', 'promocat', 'thepromocat', 'support', 'help', 'system', '__proto__', 'constructor', 'prototype', 'tostring', 'valueof', 'hasownproperty']);
+
 // ── Main handler ──────────────────────────────────────────────────────────────
 
 export default {
+  // Safety net: a bad request or a bug answers with a readable error instead of a dead connection
   async fetch(request, env) {
+    let res;
+    try { res = await handleRequest(request, env); }
+    catch (e) {
+      const bad = e instanceof SyntaxError || e instanceof URIError;
+      if (!bad) console.error(request.method, new URL(request.url).pathname, e.stack || e.message);
+      res = json({ error: bad ? 'That request could not be read' : 'Something went wrong on our side. Please try again.' }, bad ? 400 : 500, getCorsHeaders(request));
+    }
+    const out = new Response(res.body, res);
+    out.headers.set('X-Content-Type-Options', 'nosniff'); // files are only ever what they were uploaded as
+    out.headers.set('Referrer-Policy', 'strict-origin-when-cross-origin');
+    return out;
+  },
+};
+
+async function handleRequest(request, env) {
     const CORS = getCorsHeaders(request);
 
     // CORS preflight
@@ -281,6 +346,8 @@ export default {
 
     const url  = new URL(request.url);
     const path = url.pathname.replace(/\/$/, '');
+    // Username at the end of a path. Many are email addresses, which browsers may send encoded.
+    const nameIn = prefix => decodeURIComponent(path.slice(prefix.length)).toLowerCase();
 
     // ════════════════════════════════════════════════════════════════════════
     // POST /register
@@ -290,10 +357,12 @@ export default {
       const body = await request.json();
       const { username, password } = body;
       // Accept either field name; code is optional
-      const submittedCode = (body.promoCode || body.inviteCode || '').trim();
+      const submittedCode = String(body.promoCode || body.inviteCode || '').trim();
 
-      if (!username || !password)
+      if (typeof username !== 'string' || typeof password !== 'string' || !username || !password)
         return json({ error: 'Missing fields' }, 400, CORS);
+      if (tooMany(request, 'register', 10, 600000)) return json({ error: 'Too many sign-ups from here. Try again in a few minutes.' }, 429, CORS);
+      if (RESERVED_NAMES.has(username.toLowerCase())) return json({ error: 'Username already taken' }, 409, CORS);
       if (!await passedTurnstile(request, env, body.turnstileToken))
         return json({ error: 'The security check didn\'t go through. Please try it again.' }, 403, CORS);
 
@@ -312,7 +381,7 @@ export default {
           _inviteCreatedBy = 'admin';
         } else {
           // Check pro user codes: stored as procode:<username> = { code, owner, active }
-          const procodeList = await env.PROMOCAT_KV.list({ prefix: 'procode:' });
+          const procodeList = { keys: await listReviews(env, 'procode:') };
           for (const k of procodeList.keys) {
             const raw = await env.PROMOCAT_KV.get(k.name);
             if (!raw) continue;
@@ -379,7 +448,9 @@ export default {
     // ════════════════════════════════════════════════════════════════════════
     if (path === '/login' && request.method === 'POST') {
       const { username, password } = await request.json();
-      if (!username || !password) return json({ error: 'Missing credentials' }, 400, CORS);
+      if (typeof username !== 'string' || typeof password !== 'string' || !username || !password) return json({ error: 'Missing credentials' }, 400, CORS);
+      if (tooMany(request, 'login:' + username.toLowerCase(), 10, 300000) || tooMany(request, 'login', 60, 300000))
+        return json({ error: 'Too many tries. Wait a few minutes and try again.' }, 429, CORS);
 
       const userData = await loadUser(env, username);
       if (!userData)  return json({ error: 'Invalid username or password' }, 401, CORS);
@@ -387,13 +458,8 @@ export default {
       const pwHash = await hashPassword(password, userData.salt);
       if (pwHash !== userData.pwHash) return json({ error: 'Invalid username or password' }, 401, CORS);
 
-      // johnadmin is always the superadmin
-      const role = userData.username.toLowerCase() === 'johnadmin' ? 'admin' : (userData.role || 'user');
-
-      const token = await signToken(
-        { username: userData.username, role, exp: Date.now() + 30 * 24 * 60 * 60 * 1000 },
-        env.JWT_SECRET
-      );
+      const role  = roleOf(userData);
+      const token = await newSession(env, userData);
 
       return json({ ok: true, token, username: userData.username, role }, 200, CORS);
     }
@@ -430,7 +496,7 @@ export default {
       const user = await getUser(request, env);
       if (!user) return json({ error: 'Unauthorised' }, 401, CORS);
       const { subscription } = await request.json();
-      if (!subscription?.endpoint) return json({ error: 'Invalid subscription' }, 400, CORS);
+      if (typeof subscription?.endpoint !== 'string' || !subscription.endpoint.startsWith('https://') || !isPublicHost(subscription.endpoint) || JSON.stringify(subscription).length > 4000) return json({ error: 'Invalid subscription' }, 400, CORS);
       // Store subscription — one per user (latest device wins; could extend to array)
       await env.PROMOCAT_KV.put('push:' + user.username.toLowerCase(), JSON.stringify(subscription));
       return json({ ok: true }, 200, CORS);
@@ -459,6 +525,7 @@ export default {
       }
       if (request.method === 'PUT') {
         const body = await request.json();
+        if ('displayName' in body) body.displayName = cleanText(body.displayName, 80).trim();
         userData.preferences = { ...(userData.preferences || {}), ...body };
         await saveUser(env, userData);
         return json({ ok: true, preferences: userData.preferences }, 200, CORS);
@@ -471,7 +538,7 @@ export default {
     if (path.startsWith('/user-profile/') && request.method === 'GET') {
       const viewer = await getUser(request, env);
       if (!viewer) return json({ error: 'Unauthorised' }, 401, CORS);
-      const targetUsername = path.replace('/user-profile/', '').toLowerCase();
+      const targetUsername = nameIn('/user-profile/');
       const userData = await loadUser(env, targetUsername);
       if (!userData) return json({ error: 'User not found' }, 404, CORS);
       const pages = [];
@@ -509,7 +576,7 @@ export default {
 
       // ── Validate headers ──
       const fileName = request.headers.get('X-File-Name') || 'audio';
-      const fileSize = parseInt(request.headers.get('X-File-Size') || '0', 10);
+      let fileSize = Math.max(parseInt(request.headers.get('X-File-Size') || '0', 10) || 0, parseInt(request.headers.get('Content-Length') || '0', 10) || 0);
       const fileType = (request.headers.get('X-File-Type') || '').toLowerCase();
 
       if (!ALLOWED_MIME_TYPES.has(fileType))
@@ -520,6 +587,7 @@ export default {
       const userRole2 = userData2?.role || user.role || 'user';
       const maxFileBytes = getMaxFileBytes(userRole2, user.username);
 
+      if (!(fileSize > 0)) return json({ error: 'That file is empty' }, 400, CORS);
       if (fileSize > maxFileBytes)
         return json({ error: `File too large: ${formatBytes(fileSize)}. Your ${userRole2} plan allows up to ${formatBytes(maxFileBytes)} per file.` }, 413, CORS);
 
@@ -530,7 +598,7 @@ export default {
           error: `Storage quota exceeded. Used: ${formatBytes(currentUsage)}, Limit: ${formatStorageLimit(userRole2, user.username)}`,
           used: currentUsage,
           limit: storageLimit,
-        }, 413);
+        }, 413, CORS);
 
       // ── Stream body to R2 ──
       // Key format: <username>/<uuid>/<sanitised-filename>
@@ -538,7 +606,7 @@ export default {
       const key = `${user.username.toLowerCase()}/${randomId()}/${safeFileName}`;
 
       try {
-        await env.PROMOCAT_R2.put(key, request.body, {
+        const stored = await env.PROMOCAT_R2.put(key, request.body, {
           httpMetadata: {
             contentType: fileType,
             contentDisposition: `inline; filename="${safeFileName}"`,
@@ -546,9 +614,14 @@ export default {
           customMetadata: {
             owner:      user.username,
             uploadedAt: String(Date.now()),
-            originalName: fileName,
+            originalName: fileName.slice(0, 300),
           },
         });
+        fileSize = stored.size; // the real size counts, whatever the headers said
+        if (fileSize > maxFileBytes || currentUsage + fileSize > storageLimit) {
+          await env.PROMOCAT_R2.delete(key);
+          return json({ error: 'That file is too big for your plan' }, 413, CORS);
+        }
       } catch (err) {
         return json({ error: 'Upload to storage failed: ' + err.message }, 500, CORS);
       }
@@ -579,6 +652,9 @@ export default {
         size:       fileSize,
         used:       newUsage,
         limit:      storageLimit === Infinity ? -1 : storageLimit,
+        usedFormatted:  formatBytes(newUsage),
+        limitFormatted: formatStorageLimit(userRole2, user.username),
+        pct:        storageLimit === Infinity ? 0 : Math.round(newUsage / storageLimit * 100),
         uploadedAt: fileRecord.uploadedAt,
       }, 200, CORS);
     }
@@ -596,7 +672,7 @@ export default {
       if (!allowed.has(fileType)) return json({ error: 'Only JPEG, PNG, WebP or GIF allowed' }, 415, CORS);
       const key = 'avatars/' + user.username.toLowerCase() + '/avatar';
       try {
-        await env.PROMOCAT_R2.put(key, request.body, { httpMetadata: { contentType: fileType } });
+        if (!await putImage(env, key, request, fileType)) return json({ error: 'That picture is too big. The limit is 10 MB.' }, 413, CORS);
       } catch(err) {
         return json({ error: 'Upload failed: ' + err.message }, 500, CORS);
       }
@@ -622,7 +698,7 @@ export default {
       const ext = fileType === 'image/png' ? 'png' : fileType === 'image/webp' ? 'webp' : 'jpg';
       const key = 'track-art/' + user.username.toLowerCase() + '/' + randomId() + '.' + ext;
       try {
-        await env.PROMOCAT_R2.put(key, request.body, { httpMetadata: { contentType: fileType } });
+        if (!await putImage(env, key, request, fileType)) return json({ error: 'That picture is too big. The limit is 10 MB.' }, 413, CORS);
       } catch(err) {
         return json({ error: 'Upload failed: ' + err.message }, 500, CORS);
       }
@@ -652,7 +728,7 @@ export default {
       const ext = fileType === 'image/png' ? 'png' : fileType === 'image/webp' ? 'webp' : 'jpg';
       const key = 'avatars/' + user.username.toLowerCase() + '/gallery/' + Date.now() + '_' + randomId() + '.' + ext;
       try {
-        await env.PROMOCAT_R2.put(key, request.body, { httpMetadata: { contentType: fileType } });
+        if (!await putImage(env, key, request, fileType)) return json({ error: 'That picture is too big. The limit is 10 MB.' }, 413, CORS);
       } catch(err) {
         return json({ error: 'Upload failed: ' + err.message }, 500, CORS);
       }
@@ -671,7 +747,7 @@ export default {
     }
 
     if (path.startsWith('/avatar/') && request.method === 'GET') {
-      const username = path.replace('/avatar/', '').toLowerCase();
+      const username = nameIn('/avatar/');
       const obj = await env.PROMOCAT_R2.get('avatars/' + username + '/avatar');
       if (!obj) return new Response('Not found', { status: 404, headers: CORS });
       const headers = new Headers(CORS);
@@ -691,9 +767,13 @@ export default {
       if (!key) return json({ error: 'Missing key' }, 400, CORS);
       const isDownload = url.searchParams.get('download') === '1';
 
-      const object = await env.PROMOCAT_R2.get(key, {
-        range: request.headers.get('Range') ? request.headers : undefined,
-      });
+      let object;
+      try {
+        object = await env.PROMOCAT_R2.get(key, { range: request.headers.get('Range') ? request.headers : undefined });
+      } catch (e) {
+        if (/range/i.test(e.message)) return json({ error: 'Range not available' }, 416, CORS);
+        throw e;
+      }
 
       if (!object) return json({ error: 'File not found' }, 404, CORS);
 
@@ -711,8 +791,9 @@ export default {
       }
 
       if (object.range) {
-        const { offset, length } = object.range;
-        const total = object.size;
+        const total  = object.size, rg = object.range;
+        const offset = rg.suffix ? Math.max(0, total - rg.suffix) : (rg.offset || 0);
+        const length = rg.suffix ? total - offset : (rg.length ?? total - offset);
         headers.set('Content-Range',  `bytes ${offset}-${offset + length - 1}/${total}`);
         headers.set('Content-Length', String(length));
         return new Response(object.body, { status: 206, headers });
@@ -754,10 +835,13 @@ export default {
       const user = await getUser(request, env);
       if (!user) return json({ error: 'Unauthorised' }, 401, CORS);
       const { url: trackUrl, title } = await request.json();
-      if (!trackUrl) return json({ error: 'url required' }, 400, CORS);
+      if (typeof trackUrl !== 'string' || !trackUrl) return json({ error: 'url required' }, 400, CORS);
+      const mine = user.username.toLowerCase() + '/';
+      if (!trackUrl.startsWith('r2://' + mine) && !trackUrl.startsWith(url.origin + '/audio/' + mine))
+        return json({ ok: true, purged: 0 }, 200, CORS); // only the uploader can pull a track from other people's playlists
 
       // Scan all users and remove this track from their promoPlaylists
-      const allUsers = await env.PROMOCAT_KV.list({ prefix: 'user:' });
+      const allUsers = { keys: await listReviews(env, 'user:') };
       let purged = 0;
       for (const k of allUsers.keys) {
         try {
@@ -765,16 +849,10 @@ export default {
           if (!raw) continue;
           const userData = JSON.parse(raw);
           if (!Array.isArray(userData.promoPlaylists)) continue;
-          const before = userData.promoPlaylists.length;
-          userData.promoPlaylists = userData.promoPlaylists.map(pl => ({
-            ...pl,
-            tracks: (pl.tracks || []).filter(t => t.url !== trackUrl)
-          }));
-          const after = userData.promoPlaylists.reduce((s, pl) => s + (pl.tracks||[]).length, 0);
-          if (after < before) {
-            await env.PROMOCAT_KV.put(k.name, JSON.stringify(userData));
-            purged++;
-          }
+          if (!userData.promoPlaylists.some(pl => pl.tracks?.some(t => t.url === trackUrl))) continue;
+          for (const pl of userData.promoPlaylists) if (pl.tracks) pl.tracks = pl.tracks.filter(t => t.url !== trackUrl);
+          await env.PROMOCAT_KV.put(k.name, JSON.stringify(userData));
+          purged++;
         } catch(e) { /* skip bad records */ }
       }
       return json({ ok: true, purged }, 200, CORS);
@@ -788,7 +866,7 @@ export default {
       const user = await getUser(request, env);
       if (!user) return json({ error: 'Unauthorised' }, 401, CORS);
       const { url: trackUrl, title, deleteAt } = await request.json();
-      if (!trackUrl || !deleteAt) return json({ error: 'url and deleteAt required' }, 400, CORS);
+      if (typeof trackUrl !== 'string' || !(deleteAt > Date.now()) || deleteAt > Date.now() + 366 * 864e5) return json({ error: 'url and deleteAt required' }, 400, CORS);
 
       // Store scheduled deletion record
       const record = {
@@ -799,7 +877,7 @@ export default {
         deleteAt,
       };
       // Key by owner+url hash for easy lookup
-      const key = 'scheduled-delete:' + user.username + ':' + btoa(trackUrl).replace(/[^a-zA-Z0-9]/g, '').slice(0, 32);
+      const key = 'scheduled-delete:' + user.username + ':' + btoa(encodeURIComponent(trackUrl)).replace(/[^a-zA-Z0-9]/g, '').slice(0, 32);
       await env.PROMOCAT_KV.put(key, JSON.stringify(record), {
         expiration: Math.floor(deleteAt / 1000) + 86400 // expire KV record 1 day after scheduled delete
       });
@@ -865,7 +943,7 @@ export default {
       // always showed nothing) — return both.
       const q = (url.searchParams.get('q') || '').toLowerCase().trim().replace(/^@/, '');
       if (!q || q.length < 2) return json({ ok: true, users: [], results: [] }, 200, CORS);
-      const list = await env.PROMOCAT_KV.list({ prefix: 'user:' });
+      const list = { keys: await listReviews(env, 'user:') };
       const results = [];
       for (const k of list.keys) {
         const uname = k.name.replace('user:', '');
@@ -876,7 +954,8 @@ export default {
           const u = JSON.parse(raw);
           const profile     = (u.profiles || [])[0] || {};
           const displayName = u.preferences?.displayName || u.displayName || profile.name || '';
-          if (!uname.includes(q) && !displayName.toLowerCase().includes(q)) continue;
+          // An email address is only found by someone who already knows all of it
+          if (!(uname.includes('@') ? uname === q : uname.includes(q)) && !String(displayName).toLowerCase().includes(q)) continue;
           const photo = u.preferences?.userProfile?.photo || profile.photo || '';
           results.push({
             username:     u.username || uname,
@@ -941,10 +1020,10 @@ export default {
       if (!url && !trackId) return json({ error: 'url or trackId required' }, 400, CORS);
       // Get all connections for this user
       const uname = user.username.toLowerCase();
-      const connList = await env.PROMOCAT_KV.list({ prefix: 'conn:' });
+      const connList = { keys: await listReviews(env, 'conn:') };
       let removed = 0;
       for (const k of connList.keys) {
-        if (!k.name.includes(uname)) continue;
+        if (!k.name.split(':').includes(uname)) continue;
         try {
           const connRaw = await env.PROMOCAT_KV.get(k.name);
           if (!connRaw) continue;
@@ -957,6 +1036,7 @@ export default {
           if (!otherData || !Array.isArray(otherData.inbox)) continue;
           const before = otherData.inbox.length;
           otherData.inbox = otherData.inbox.filter(t => {
+            if (t.senderUsername?.toLowerCase() !== uname) return true; // only what you sent them yourself
             if (url && t.url === url) return false;
             if (trackId && t.id === trackId) return false;
             return true;
@@ -1026,7 +1106,7 @@ export default {
       if (!user) return json({ error: 'Unauthorised' }, 401, CORS);
 
       const prefix = `file:${user.username.toLowerCase()}/`;
-      const list   = await env.PROMOCAT_KV.list({ prefix });
+      const list   = { keys: await listReviews(env, prefix) };
       const files  = [];
       for (const k of list.keys) {
         const raw = await env.PROMOCAT_KV.get(k.name);
@@ -1122,16 +1202,16 @@ export default {
     }
 
     // ADMIN: GET /admin/users  — list all users
-    // Accepts: Bearer token (admin role) OR ?secret=JWT_SECRET
+    // Accepts: Bearer token (admin role) OR header X-Admin-Secret
     // ════════════════════════════════════════════════════════════════════════
     if (path === '/admin/users' && request.method === 'GET') {
-      const secretOk = url.searchParams.get('secret') === env.JWT_SECRET;
+      const secretOk = hasAdminSecret(request, env);
       const tokenUser = await getUser(request, env);
       const tokenOk   = tokenUser && (tokenUser.username.toLowerCase() === 'johnadmin' || tokenUser.role === 'admin');
       if (!secretOk && !tokenOk) return json({ error: 'Forbidden' }, 403, CORS);
 
       // Count connections per user (conn: keys are alphabetically sorted pairs)
-      const connKeys = await env.PROMOCAT_KV.list({ prefix: 'conn:' });
+      const connKeys = { keys: await listReviews(env, 'conn:') };
       const connCounts = {};
       for (const k of connKeys.keys) {
         try {
@@ -1145,7 +1225,7 @@ export default {
         } catch(e) {}
       }
 
-      const list  = await env.PROMOCAT_KV.list({ prefix: 'user:' });
+      const list  = { keys: await listReviews(env, 'user:') };
       const users = [];
       for (const k of list.keys) {
         try {
@@ -1187,7 +1267,7 @@ export default {
     // ════════════════════════════════════════════════════════════════════════
     if (path === '/admin/metrics' && request.method === 'GET') {
       const tokenUser = await getUser(request, env);
-      const secretOk  = url.searchParams.get('secret') === env.JWT_SECRET;
+      const secretOk  = hasAdminSecret(request, env);
       const tokenOk   = tokenUser && (tokenUser.username.toLowerCase() === 'johnadmin' || tokenUser.role === 'admin');
       if (!secretOk && !tokenOk) return json({ error: 'Forbidden' }, 403, CORS);
 
@@ -1197,7 +1277,7 @@ export default {
       const signupsLast7 = [], signupsLast30 = [];
       const now = Date.now();
 
-      const userList = await env.PROMOCAT_KV.list({ prefix: 'user:' });
+      const userList = { keys: await listReviews(env, 'user:') };
       for (const k of userList.keys) {
         const raw = await env.PROMOCAT_KV.get(k.name);
         if (!raw) continue;
@@ -1219,7 +1299,7 @@ export default {
         }
       }
 
-      const connKeys = await env.PROMOCAT_KV.list({ prefix: 'conn:' });
+      const connKeys = { keys: await listReviews(env, 'conn:') };
       let totalConnections = 0;
       for (const k of connKeys.keys) {
         const raw = await env.PROMOCAT_KV.get(k.name);
@@ -1253,12 +1333,14 @@ export default {
     if (path === '/track-event' && request.method === 'POST') {
       try {
         const body = await request.json();
-        const { type, ownerUsername, trackTitle, durationSeconds, listenerUsername } = body;
-        if (!ownerUsername) return json({ ok: false }, 200, CORS);
+        const type = body.type, trackTitle = cleanText(body.trackTitle, 200), ownerUsername = cleanText(body.ownerUsername, 60);
+        const durationSeconds = Math.min(600, Number(body.durationSeconds) || 0);
+        if (!ownerUsername || tooMany(request, 'event', 120) || !await loadUser(env, ownerUsername)) return json({ ok: false }, 200, CORS);
+        const listenerUsername = (await getUser(request, env))?.username; // from the login, never from the message
 
         // Don't count owner playing their own tracks
-        const isOwner = listenerUsername &&
-          listenerUsername.toLowerCase() === ownerUsername.toLowerCase();
+        const isOwner = listenerUsername?.toLowerCase() === ownerUsername.toLowerCase();
+        if (isOwner || !['play', 'progress', 'download'].includes(type)) return json({ ok: true }, 200, CORS);
 
         const statsKey = 'stats:' + ownerUsername.toLowerCase();
         const raw  = await env.PROMOCAT_KV.get(statsKey);
@@ -1269,7 +1351,7 @@ export default {
         if (type === 'play' && !isOwner) {
           stats.playsReceived = (stats.playsReceived || 0) + 1;
           stats.lastActive    = Date.now();
-          if (trackTitle) {
+          if (trackTitle && (stats.topTracks?.[trackTitle] || Object.keys(stats.topTracks || {}).length < 1000)) {
             if (!stats.topTracks) stats.topTracks = {};
             // Support both legacy (number) and new (object) format
             const cur = stats.topTracks[trackTitle];
@@ -1284,7 +1366,7 @@ export default {
           }
         }
         if (type === 'progress' && durationSeconds > 0 && !isOwner) {
-          stats.secondsPlayed = (stats.secondsPlayed || 0) + durationSeconds;
+          stats.secondsPlayed = (Number(stats.secondsPlayed) || 0) + durationSeconds;
           stats.lastActive    = Date.now();
         }
         if (type === 'download') {
@@ -1300,13 +1382,13 @@ export default {
     }
 
     // ════════════════════════════════════════════════════════════════════════
-    // ADMIN: GET /admin/storage?secret=JWT_SECRET
+    // ADMIN: GET /admin/storage
     // ════════════════════════════════════════════════════════════════════════
     if (path === '/admin/storage' && request.method === 'GET') {
-      if (url.searchParams.get('secret') !== env.JWT_SECRET)
+      if (!hasAdminSecret(request, env))
         return json({ error: 'Forbidden' }, 403, CORS);
 
-      const list  = await env.PROMOCAT_KV.list({ prefix: 'storage:' });
+      const list  = { keys: await listReviews(env, 'storage:') };
       const rows  = [];
       let   total = 0;
       for (const k of list.keys) {
@@ -1324,12 +1406,12 @@ export default {
     // Deletes user account + ALL their R2 files
     // ════════════════════════════════════════════════════════════════════════
     if (path.startsWith('/admin/user/') && request.method === 'DELETE') {
-      const secretOk  = url.searchParams.get('secret') === env.JWT_SECRET;
+      const secretOk  = hasAdminSecret(request, env);
       const tokenUser = await getUser(request, env);
       const tokenOk   = tokenUser && (tokenUser.username.toLowerCase() === 'johnadmin' || tokenUser.role === 'admin');
       if (!secretOk && !tokenOk) return json({ error: 'Forbidden' }, 403, CORS);
 
-      const targetUser = path.replace('/admin/user/', '').toLowerCase();
+      const targetUser = nameIn('/admin/user/');
       await deleteUserAndFiles(env, targetUser);
       return json({ ok: true, deleted: targetUser }, 200, CORS);
     }
@@ -1361,6 +1443,7 @@ export default {
       userData.salt   = randomSalt();
       userData.pwHash = await hashPassword(newPassword, userData.salt);
       delete userData.passwordHash;
+      userData.sessionsFrom = Date.now() + 1;
       await saveUser(env, userData);
       return json({ ok: true }, 200, CORS);
     }
@@ -1370,6 +1453,7 @@ export default {
       const user = await getUser(request, env);
       if (!user) return json({ error: 'Unauthorised' }, 401, CORS);
       const { currentPassword, newPassword } = await request.json().catch(() => ({}));
+      if (tooMany(request, 'changepw:' + user.username, 10, 300000)) return json({ error: 'Too many tries. Wait a few minutes and try again.' }, 429, CORS);
       if (!currentPassword || !newPassword) return json({ error: 'Current and new password required' }, 400, CORS);
       if (newPassword.length < 6) return json({ error: 'New password must be at least 6 characters' }, 400, CORS);
       const userData = await loadUser(env, user.username);
@@ -1378,8 +1462,9 @@ export default {
         return json({ error: 'Current password is incorrect' }, 403, CORS);
       userData.salt   = randomSalt();
       userData.pwHash = await hashPassword(newPassword, userData.salt);
+      userData.sessionsFrom = Date.now() + 1; // signs out every other device
       await saveUser(env, userData);
-      return json({ ok: true }, 200, CORS);
+      return json({ ok: true, token: await newSession(env, userData) }, 200, CORS);
     }
 
     // ════════════════════════════════════════════════════════════════════════
@@ -1421,11 +1506,11 @@ export default {
       const { message } = await request.json();
       if (!message) return json({ error: 'message required' }, 400, CORS);
       // Get all users
-      const allKeys = await env.PROMOCAT_KV.list({ prefix: 'user:' });
+      const allKeys = { keys: await listReviews(env, 'user:') };
       let sent = 0;
       for (const k of allKeys.keys) {
         const username = k.name.replace('user:', '');
-        if (username === admin.username) continue; // don't message yourself
+        if (username === admin.username.toLowerCase()) continue; // don't message yourself
         await addNotification(env, username, {
           type: 'announcement',
           message: '📢 From Admin: ' + message,
@@ -1452,6 +1537,7 @@ export default {
       // Only proxy http/https URLs
       if (!targetUrl.startsWith('http://') && !targetUrl.startsWith('https://'))
         return json({ error: 'Invalid URL' }, 400, CORS);
+      if (!isPublicHost(targetUrl)) return json({ error: 'Invalid URL' }, 400, CORS);
       try {
         // Streamed straight through (not buffered), so large files don't hit the Worker memory limit.
         const MAX_BYTES = 80 * 1024 * 1024;
@@ -1488,11 +1574,12 @@ export default {
       const data = visit.main;
       const tracks = (data.tracks || []).slice(0, 50);
       const skin   = data.skin || {};
-      const bg     = skin.bodyBg  || '#030e06';
-      const winBg  = skin.winBg   || '#061410';
-      const accent = skin.orange  || '#ff8c42';
-      const green  = skin.lcdGreen || '#44dd88';
-      const font   = skin.font    || 'Inter,sans-serif';
+      const css    = (v, or) => typeof v === 'string' && v.length < 300 && /^[\w\s#%(),.'\-]+$/.test(v) && !/url\(/i.test(v) ? v : or; // colours and fonts only
+      const bg     = css(skin.bodyBg,   '#030e06');
+      const winBg  = css(skin.winBg,    '#061410');
+      const accent = css(skin.orange,   '#ff8c42');
+      const green  = css(skin.lcdGreen, '#44dd88');
+      const font   = css(skin.font,     'Inter,sans-serif');
       const logo   = skin.logo    || '';
       const title  = data.name    || 'PromoCat';
 
@@ -1502,7 +1589,7 @@ export default {
           ${t.artUrl ? `<img src="${escHtml(t.artUrl)}" style="width:32px;height:32px;object-fit:cover;border-radius:3px;flex-shrink:0;">` : `<div style="width:32px;height:32px;background:rgba(255,255,255,.05);border-radius:3px;flex-shrink:0;display:flex;align-items:center;justify-content:center;color:${accent};font-size:14px;">♪</div>`}
           <div style="flex:1;min-width:0;">
             <div class="ttitle" style="font-size:13px;font-weight:600;color:${green};overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escHtml(t.title||'Untitled')}</div>
-            <div style="font-size:11px;color:${accent};opacity:.8;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escHtml(t.artist||'')}${t.bpm ? ' · ' + t.bpm + ' BPM' : ''}</div>
+            <div style="font-size:11px;color:${accent};opacity:.8;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escHtml(t.artist||'')}${Number(t.bpm) ? ' · ' + Number(t.bpm) + ' BPM' : ''}</div>
           </div>
         </div>`).join('');
 
@@ -1591,7 +1678,7 @@ audio{display:none;}
 <div id="tracklist">${trackListHtml}</div>
 <audio id="audio"></audio>
 <script>
-const tracks=${JSON.stringify(tracks.map(t=>({url:t.url,title:t.title||'Untitled',artist:t.artist||'',bpm:t.bpm||0,key:t.key||'',k:shareTrackKey(t)}))).replace(/</g, '\\u003c')};
+const tracks=${JSON.stringify(tracks.map(t=>({url:t.url,title:t.title||'Untitled',artist:t.artist||'',bpm:Number(t.bpm)||0,key:t.key||'',k:shareTrackKey(t)}))).replace(/</g, '\\u003c')};
 const slug=${JSON.stringify(slug)};
 const audio=document.getElementById('audio');
 let cur=-1,playing=false,bobTimer=null;
@@ -1645,7 +1732,6 @@ audio.addEventListener('timeupdate',()=>{
       return new Response(html, {
         headers: {
           'Content-Type': 'text/html; charset=utf-8',
-          'X-Frame-Options': 'ALLOWALL',
           'Access-Control-Allow-Origin': '*',
         }
       });
@@ -1664,7 +1750,7 @@ audio.addEventListener('timeupdate',()=>{
         || adminData?.role === 'admin';
       if (!isAdmin) return json({ error: 'Forbidden' }, 403, CORS);
 
-      const targetUsername = path.replace('/admin/force-connect/', '').toLowerCase();
+      const targetUsername = nameIn('/admin/force-connect/');
       if (targetUsername === admin.username.toLowerCase())
         return json({ error: 'Cannot connect to yourself' }, 400, CORS);
 
@@ -1710,10 +1796,11 @@ audio.addEventListener('timeupdate',()=>{
       const user = await getUser(request, env);
       if (!user) return json({ error: 'Unauthorised' }, 401, CORS);
 
-      const targetUsername = path.replace('/request-access/', '').toLowerCase();
+      const targetUsername = nameIn('/request-access/');
       if (targetUsername === user.username.toLowerCase())
         return json({ error: 'Cannot connect with yourself' }, 400, CORS);
 
+      if (tooMany(request, 'connect', 30, 600000)) return json({ error: 'That\'s a lot of requests. Wait a few minutes.' }, 429, CORS);
       // Check target user exists
       const targetRaw = await env.PROMOCAT_KV.get('user:' + targetUsername);
       if (!targetRaw) return json({ error: 'User not found' }, 404, CORS);
@@ -1766,7 +1853,7 @@ audio.addEventListener('timeupdate',()=>{
       const user = await getUser(request, env);
       if (!user) return json({ error: 'Unauthorised' }, 401, CORS);
 
-      const fromUsername = path.replace('/follow-request/', '').toLowerCase();
+      const fromUsername = nameIn('/follow-request/');
       const { action }   = await request.json();
 
       if (!['accept', 'decline'].includes(action))
@@ -1778,6 +1865,9 @@ audio.addEventListener('timeupdate',()=>{
 
       const conn = JSON.parse(raw);
       if (conn.status !== 'pending') return json({ error: 'Request already handled' }, 409, CORS);
+
+      if (action === 'accept' && conn.to?.toLowerCase() !== user.username.toLowerCase())
+        return json({ error: 'Only @' + (conn.to || 'the other person') + ' can accept this request' }, 403, CORS);
 
       if (action === 'accept') {
         conn.status     = 'accepted';
@@ -1809,7 +1899,7 @@ audio.addEventListener('timeupdate',()=>{
       const user = await getUser(request, env);
       if (!user) return json({ error: 'Unauthorised' }, 401, CORS);
 
-      const otherUsername = path.replace('/follow-request/', '').toLowerCase();
+      const otherUsername = nameIn('/follow-request/');
       // Try both key directions
       const k1 = connectionKey(user.username, otherUsername);
       const k2 = connectionKey(otherUsername, user.username);
@@ -1839,7 +1929,7 @@ audio.addEventListener('timeupdate',()=>{
       const user = await getUser(request, env);
       if (!user) return json({ error: 'Unauthorised' }, 401, CORS);
 
-      const targetUsername = path.replace('/submit-track/', '').toLowerCase();
+      const targetUsername = nameIn('/submit-track/');
 
       // Verify connection — connectionKey sorts alphabetically so k1 === k2 always
       const connCheckKey = connectionKey(user.username, targetUsername);
@@ -1855,7 +1945,8 @@ audio.addEventListener('timeupdate',()=>{
         return json({ error: 'Connection request still pending — both users must accept first', debug: { status: conn.status } }, 403, CORS);
 
       const body = await request.json();
-      const { url, title, artist, permission, pageId } = body;
+      const { permission, pageId } = body;
+      const url = cleanUrl(body.url), title = cleanText(body.title, 300).trim(), artist = cleanText(body.artist, 300);
       if (!url || !title) return json({ error: 'url and title required' }, 400, CORS);
 
       // Sent to one of the target's pages: goes to that page's shared inbox for approval
@@ -1923,6 +2014,13 @@ audio.addEventListener('timeupdate',()=>{
         permission: permission || 'stream',
       });
 
+      if (!page) for (let i = 0; i < 2; i++) {
+        const now = await loadUser(env, targetUsername);
+        if (!now || now.inbox?.some(t => t.id === track.id) || now.inboxGone?.includes(track.id)) break;
+        now.inbox = [...(now.inbox || []), track];
+        await saveUser(env, now);
+      }
+
       return json({ ok: true, trackId: track.id, status: pageStatus }, 200, CORS);
     }
 
@@ -1946,7 +2044,8 @@ audio.addEventListener('timeupdate',()=>{
       if (!user) return json({ error: 'Unauthorised' }, 401, CORS);
 
       const trackId  = path.replace('/inbox-feedback/', '');
-      const { rating, feedback } = await request.json();
+      const fb = await request.json();
+      const rating = Math.max(0, Math.min(5, Math.round(Number(fb.rating)) || 0)), feedback = cleanText(fb.feedback, 2000);
 
       const userData = await loadUser(env, user.username);
       if (!userData) return json({ error: 'User not found' }, 404, CORS);
@@ -1969,7 +2068,9 @@ audio.addEventListener('timeupdate',()=>{
       }
 
       // Notify the sender with the feedback
-      if (track.senderUsername) {
+      // The inbox comes from the rater's own device, so check the sender really did send them this track
+      const sentBy = typeof track.senderUsername === 'string' ? await loadUser(env, track.senderUsername) : null;
+      if (sentBy && (sentBy.sentTracks?.some(s => s.id === trackId && s.to?.toLowerCase() === user.username.toLowerCase()) || await areConnected(env, user.username, track.senderUsername))) {
         const stars = rating ? '★'.repeat(rating) + '☆'.repeat(5 - rating) : '';
         await addNotification(env, track.senderUsername, {
           type:    'feedback',
@@ -2024,6 +2125,9 @@ audio.addEventListener('timeupdate',()=>{
       const user = await getUser(request, env);
       if (!user) return json({ error: 'Unauthorised' }, 401, CORS);
 
+      // The upload can take seconds on a slow phone, so read it before the account. Otherwise
+      // promos that arrive meanwhile would be overwritten.
+      const body = request.method === 'PUT' ? await request.json() : null;
       const userData = await loadUser(env, user.username);
       if (!userData) return json({ error: 'User not found' }, 404, CORS);
 
@@ -2045,32 +2149,25 @@ audio.addEventListener('timeupdate',()=>{
       }
 
       if (request.method === 'PUT') {
-        const body = await request.json();
-
         // ── SAFETY GUARD: never overwrite existing tracks with empty array ──
         const existingTracks = userData.playlist || [];
         const incomingTracks = body.playlist || [];
-        if (existingTracks.length > 0 && incomingTracks.length === 0 && body.allowEmpty !== true) {
+        for (const k of ['playlist', 'promoPlaylists', 'contacts', 'inbox']) if (body[k] !== undefined && !Array.isArray(body[k])) return json({ error: k + ' must be a list' }, 400, CORS);
+        if (body.playlist !== undefined && existingTracks.length > 0 && incomingTracks.length === 0 && body.allowEmpty !== true) {
           // Client sent empty playlist but server has tracks — refuse the wipe
           console.error('BLOCKED empty playlist save for', user.username, '— server has', existingTracks.length, 'tracks');
           return json({ ok: true, blocked: true, reason: 'empty_playlist_guard' }, 200, CORS);
         }
 
         // ── AUTO-BACKUP: before overwriting, save last known good state ──
+        let backup = null;
         if (existingTracks.length > 0) {
-          try {
-            const backup = {
+            backup = {
               playlist:       userData.playlist,
               promoPlaylists: userData.promoPlaylists || [],
               savedAt:        Date.now(),
               trackCount:     existingTracks.length,
             };
-            await env.PROMOCAT_KV.put(
-              'backup:' + user.username.toLowerCase(),
-              JSON.stringify(backup),
-              { expirationTtl: 60 * 60 * 24 * 30 } // keep 30 days
-            );
-          } catch(e) { /* backup failure is non-fatal */ }
         }
 
         if (body.playlist       !== undefined) userData.playlist       = body.playlist;
@@ -2090,19 +2187,30 @@ audio.addEventListener('timeupdate',()=>{
           userData.contacts = merged;
         }
         if (Array.isArray(body.inbox)) {
-          // The client sends its whole inbox. Tracks dropped to this user AFTER the
-          // client last fetched (receivedAt > inboxSince) aren't in its copy yet —
-          // keep them instead of silently wiping them. Tracks the client has seen
-          // and removed stay removed.
+          // The app sends its whole inbox plus the ids it removed. Anything else the server has
+          // arrived in the meantime and stays. (Older open tabs don't send the ids: for those, go by time.)
+          const incoming = body.inbox.filter(t => t && typeof t === 'object');
+          const removed  = new Set(Array.isArray(body.inboxRemoved) ? body.inboxRemoved.slice(-500) : []);
+          const gone     = new Set([...(userData.inboxGone || []), ...removed]);
+          const seenIds  = new Set(incoming.map(t => t.id).filter(Boolean));
           const since    = Number(body.inboxSince) || 0;
-          const incoming = body.inbox;
-          const seenIds  = new Set(incoming.map(t => t && t.id).filter(Boolean));
-          const arrivedSince = since
-            ? (userData.inbox || []).filter(t => t && t.id && !seenIds.has(t.id) && (t.receivedAt || 0) > since)
-            : [];
-          userData.inbox = [...incoming, ...arrivedSince];
+          const arrived  = (userData.inbox || []).filter(t => t?.id && !seenIds.has(t.id) && !gone.has(t.id) &&
+            (Array.isArray(body.inboxRemoved) || (since && (t.receivedAt || 0) > since - 60000)));
+          userData.inbox = [...incoming.filter(t => !gone.has(t.id)), ...arrived]; // a second device can't bring a removed one back
+          if (gone.size) userData.inboxGone = [...gone].slice(-500);
         }
+        const rev = userData.libraryRev = Math.max(Date.now(), (userData.libraryRev || 0) + 1);
         await saveUser(env, userData);
+        if (backup) try { await env.PROMOCAT_KV.put('backup:' + user.username.toLowerCase(), JSON.stringify(backup), { expirationTtl: 60 * 60 * 24 * 30 }); } catch(e) { /* non-fatal */ }
+        // Someone dropping a promo at this very moment can put the old library back: look again
+        const now = await loadUser(env, user.username);
+        if (now && (now.libraryRev || 0) < rev) {
+          Object.assign(now, { playlist: userData.playlist, promoPlaylists: userData.promoPlaylists, contacts: userData.contacts, inboxGone: userData.inboxGone, libraryRev: rev });
+          const have = new Set((userData.inbox || []).map(t => t.id)), gone = new Set(userData.inboxGone || []);
+          now.inbox = [...(userData.inbox || []), ...(now.inbox || []).filter(t => !have.has(t.id) && !gone.has(t.id))];
+          userData.inbox = now.inbox;
+          await saveUser(env, now);
+        }
         return json({ ok: true, inbox: userData.inbox || [], serverTime: Date.now() }, 200, CORS);
       }
     }
@@ -2177,7 +2285,7 @@ audio.addEventListener('timeupdate',()=>{
       if (inviteGetIsAdmin) {
         // Admin sees master code + all pro codes
         codes.push({ code: 'meowmeow', owner: 'admin', type: 'master', useCount: '∞', active: true });
-        const list = await env.PROMOCAT_KV.list({ prefix: 'procode:' });
+        const list = { keys: await listReviews(env, 'procode:') };
         for (const k of list.keys) {
           const raw = await env.PROMOCAT_KV.get(k.name);
           if (raw) codes.push({ ...JSON.parse(raw), type: 'pro' });
@@ -2206,7 +2314,7 @@ audio.addEventListener('timeupdate',()=>{
       if (code.toLowerCase() === 'meowmeow')
         return json({ error: 'Cannot use the master code' }, 400, CORS);
       // Check code isn't already taken by another user
-      const allCodes = await env.PROMOCAT_KV.list({ prefix: 'procode:' });
+      const allCodes = { keys: await listReviews(env, 'procode:') };
       for (const k of allCodes.keys) {
         const raw = await env.PROMOCAT_KV.get(k.name);
         if (!raw) continue;
@@ -2222,7 +2330,7 @@ audio.addEventListener('timeupdate',()=>{
     if (path.startsWith('/invites/') && request.method === 'DELETE') {
       const user = await getUser(request, env);
       if (!await isAdminUser(user, env)) return json({ error: 'Forbidden' }, 403, CORS);
-      const owner = path.replace('/invites/', '');
+      const owner = decodeURIComponent(path.replace('/invites/', ''));
       await env.PROMOCAT_KV.delete('procode:' + owner);
       return json({ ok: true }, 200, CORS);
     }
@@ -2263,11 +2371,11 @@ audio.addEventListener('timeupdate',()=>{
     }
 
     // ════════════════════════════════════════════════════════════════════════
-    // POST /admin/grant-role?secret=JWT_SECRET
+    // POST /admin/grant-role
     // Body: { username, role }
     // ════════════════════════════════════════════════════════════════════════
     if (path === '/admin/grant-role' && request.method === 'POST') {
-      if (url.searchParams.get('secret') !== env.JWT_SECRET)
+      if (!hasAdminSecret(request, env))
         return json({ error: 'Forbidden' }, 403, CORS);
       const { username, role } = await request.json();
       const userData = await loadUser(env, username);
@@ -2313,7 +2421,7 @@ audio.addEventListener('timeupdate',()=>{
         const room     = raw ? JSON.parse(raw) : { messages: [] };
         const msgs     = room.messages || [];
         const lastMsg  = msgs.length ? msgs[msgs.length - 1] : null;
-        const unread   = msgs.filter(m => m.to === user.username && !m.read).length;
+        const unread   = msgs.filter(m => m.to?.toLowerCase() === user.username.toLowerCase() && !m.read).length;
         // Use displayName from preferences if set, otherwise username
         const otherUserRaw = await env.PROMOCAT_KV.get('user:' + conn.username.toLowerCase());
         const otherUser    = otherUserRaw ? JSON.parse(otherUserRaw) : {};
@@ -2343,7 +2451,7 @@ audio.addEventListener('timeupdate',()=>{
       const user = await getUser(request, env);
       if (!user) return json({ error: 'Unauthorised' }, 401, CORS);
 
-      const otherUsername = path.replace('/chat/', '').toLowerCase();
+      const otherUsername = nameIn('/chat/');
       const chatKey = chatRoomKey(user.username, otherUsername);
       const raw     = await env.PROMOCAT_KV.get(chatKey);
       const room    = raw ? JSON.parse(raw) : { messages: [] };
@@ -2351,7 +2459,7 @@ audio.addEventListener('timeupdate',()=>{
       // Mark messages TO current user as read
       let changed = false;
       (room.messages || []).forEach(m => {
-        if (m.to === user.username && !m.read) { m.read = true; changed = true; }
+        if (m.to?.toLowerCase() === user.username.toLowerCase() && !m.read) { m.read = true; changed = true; }
       });
       if (changed) await env.PROMOCAT_KV.put(chatKey, JSON.stringify(room));
 
@@ -2362,7 +2470,7 @@ audio.addEventListener('timeupdate',()=>{
       const user = await getUser(request, env);
       if (!user) return json({ error: 'Unauthorised' }, 401, CORS);
 
-      const otherUsername = path.replace('/chat/', '').toLowerCase();
+      const otherUsername = nameIn('/chat/');
 
       // Verify connection
       const connKey = connectionKey(user.username, otherUsername);
@@ -2372,7 +2480,7 @@ audio.addEventListener('timeupdate',()=>{
       if (conn.status !== 'accepted') return json({ error: 'Connection not accepted' }, 403, CORS);
 
       const body = await request.json();
-      const text  = (body.text || '').trim().slice(0, 2000);
+      const text  = cleanText(body.text, 4000).trim().slice(0, 2000);
       if (!text) return json({ error: 'Message cannot be empty' }, 400, CORS);
 
       const chatKey = chatRoomKey(user.username, otherUsername);
@@ -2406,8 +2514,7 @@ audio.addEventListener('timeupdate',()=>{
     }
 
     return json({ error: 'Not found' }, 404, CORS);
-  },
-};
+}
 
 // ════════════════════════════════════════════════════════════════════════════
 // HELPER FUNCTIONS — Social / Connections
@@ -2416,25 +2523,36 @@ audio.addEventListener('timeupdate',()=>{
 // Canonical connection key — always alphabetically ordered so A→B and B→A map to same key
 // Public fields of a track as stored in a share (no private metadata)
 function toShareTrack(t) {
+  t = t && typeof t === 'object' ? t : {};
   return {
-    url:          t.url        || '',
-    title:        t.title      || 'Unknown',
-    artist:       t.artist     || '',
-    album:        t.album      || '',
-    year:         t.year       || '',
-    bpm:          t.bpm        || 0,
-    genre:        t.genre      || '',
+    url:          cleanUrl(t.url),
+    title:        cleanText(t.title, 300) || 'Unknown',
+    artist:       cleanText(t.artist, 300),
+    album:        cleanText(t.album, 300),
+    year:         cleanText(t.year, 20),
+    bpm:          Number(t.bpm) || 0,
+    genre:        cleanText(t.genre, 100),
     beatBpm:        Number(t.beatBpm)        || 0,   // beat grid, so the player's cat lands on the kick
     beatOffset:     Number(t.beatOffset)     || 0,
     downbeatOffset: Number(t.downbeatOffset) || 0,
-    artUrl:       t.artUrl     || '',
-    wavLink:      t.wavLink    || '',
-    mp3Link:      t.mp3Link    || '',
+    artUrl:       cleanArt(t.artUrl),
+    wavLink:      cleanUrl(t.wavLink),
+    mp3Link:      cleanUrl(t.mp3Link),
     downloadable: !!t.downloadable,
-    permission:   t.permission || 'stream',
-    buyLink:      t.buyLink    || '',
-    waveform:     Array.isArray(t.waveform) ? t.waveform : [],
+    permission:   ['download', 'free'].includes(t.permission) ? t.permission : 'stream',
+    buyLink:      cleanUrl(t.buyLink),
+    waveform:     Array.isArray(t.waveform) ? t.waveform.slice(0, 2000).map(n => Number(n) || 0) : [],
   };
+}
+
+// Whatever another person's browser sends becomes plain text of a sane length, and links can only be web links
+function cleanText(v, max) { return typeof v === 'string' || typeof v === 'number' ? String(v).slice(0, max) : ''; }
+function cleanUrl(v) {
+  v = cleanText(v, 4000).replace(/[\x00-\x1f\x7f]/g, '').trim(); // browsers ignore hidden characters, so drop them first
+  return /^[a-z][a-z0-9+.\-]*:/i.test(v) && !/^(https?|r2):\/\//i.test(v) ? '' : v;
+}
+function cleanArt(v) {
+  return typeof v === 'string' && /^data:image\/(jpeg|jpg|png|webp|gif);base64,[a-z0-9+\/=]+$/i.test(v) ? (v.length < 400000 ? v : '') : cleanUrl(v);
 }
 
 // ════════════════════════════════════════════════════════════════════════════
@@ -2455,6 +2573,7 @@ function toShareTrack(t) {
 //          PUT /share/:slug/settings { label, expiresAt, off, password, feedback }
 //          DELETE /share/:slug (extra links) · DELETE /share/:slug/feedback { id }
 // ════════════════════════════════════════════════════════════════════════════
+const API_ORIGIN = 'https://api.thepromocat.com';
 const SHARE_TTL = { expirationTtl: 60 * 60 * 24 * 365 }; // a year after the last change
 const putShare = (env, s) => env.PROMOCAT_KV.put('share:' + s.slug, JSON.stringify(s), SHARE_TTL);
 const indexShare = (env, s) => env.PROMOCAT_KV.put('sharelink:' + s.owner.toLowerCase() + ':' + s.slug, '1',
@@ -2499,6 +2618,7 @@ async function visitShare(env, slug, token) {
   const link = await kvJson(env, 'share:' + slug, null);
   const main = link?.parent ? await kvJson(env, 'share:' + link.parent, null) : link;
   if (!main) return { state: 'missing' };
+  for (const t of main.tracks) if (t.url?.startsWith('r2://')) t.url = API_ORIGIN + '/audio/' + t.url.slice(5); // browsers can't open r2://
   const state = shareState(link);
   if (state !== 'ok') return { state, link, main };
   return { state: await shareUnlocked(env, link, token) ? 'ok' : 'password', link, main };
@@ -2543,7 +2663,7 @@ async function handleShare(path, request, env, url, CORS) {
     if (method !== 'POST') return fail('Not found', 404);
     if (!me) return fail('Unauthorised', 401);
     if (!Array.isArray(body.tracks) || !body.tracks.length) return fail('tracks required');
-    const s = { slug: randomId() + randomId(), name: body.name || 'Shared Playlist', owner: user.username, createdAt: Date.now(), tracks: body.tracks.map(toShareTrack) };
+    const s = { slug: randomId() + randomId(), name: cleanText(body.name, 200) || 'Shared Playlist', owner: user.username, createdAt: Date.now(), tracks: body.tracks.slice(0, 500).map(toShareTrack) };
     await putShare(env, s);
     await indexShare(env, s);
     return done({ slug: s.slug });
@@ -2609,8 +2729,8 @@ async function handleShare(path, request, env, url, CORS) {
   if (act === '' && method === 'PUT') {
     if (link.parent) return fail('Edit the main link instead');
     if (!Array.isArray(body.tracks) || !body.tracks.length) return fail('tracks required');
-    link.name = body.name || link.name || 'Shared Playlist';
-    link.tracks = body.tracks.map(toShareTrack);
+    link.name = cleanText(body.name, 200) || link.name || 'Shared Playlist';
+    link.tracks = body.tracks.slice(0, 500).map(toShareTrack);
     link.updatedAt = Date.now();
     await putShare(env, link);
     await indexShare(env, link);
@@ -2723,10 +2843,11 @@ async function rebuildContactsFromConnections(env, username) {
 // Get all connections for a user filtered by direction
 async function getConnectionsForUser(env, username, direction) {
   const uname = username.toLowerCase();
-  const list  = await env.PROMOCAT_KV.list({ prefix: 'conn:' });
+  const list  = { keys: await listReviews(env, 'conn:') };
   const results = [];
 
   for (const k of list.keys) {
+    if (!k.name.split(':').includes(uname)) continue; // someone else's
     try {
       const raw = await env.PROMOCAT_KV.get(k.name);
       if (!raw) continue;
@@ -2960,13 +3081,13 @@ async function syncProfileSummary(env, username, pages) {
 function cleanKit(body) {
   const out = {};
   const str = (v, n) => String(v ?? '').trim().slice(0, n);
-  const img = v => { const s = str(v, 6e6); return /^(https?:\/\/|data:image\/(jpeg|jpg|png|webp|gif);base64,)/i.test(s) ? s : ''; };
+  const img = v => { const s = str(v, 6e6); return /^(https?:\/\/[^\s"'<>`]+|data:image\/(jpeg|jpg|png|webp|gif);base64,[a-z0-9+\/=]+)$/i.test(s) ? s : ''; };
   for (const [k, n] of Object.entries(PAGE_TEXT)) if (body[k] !== undefined) out[k] = str(body[k], n);
   for (const k of ['photo', 'heroImage']) if (body[k] !== undefined) out[k] = img(body[k]);
   if (Array.isArray(body.gallery)) out.gallery = body.gallery.map(img).filter(Boolean).slice(0, 10);
   if (body.profilePhotoIdx !== undefined) out.profilePhotoIdx = Number.isInteger(body.profilePhotoIdx) ? body.profilePhotoIdx : -1;
   if (Array.isArray(body.links)) out.links = body.links.slice(0, 20)
-    .map(l => ({ label: str(l?.label, 40), url: str(l?.url, 500) })).filter(l => l.label && /^https?:\/\//i.test(l.url));
+    .map(l => ({ label: str(l?.label, 40), url: str(l?.url, 500) })).filter(l => l.label && /^https?:\/\/[^\s"'<>`]+$/i.test(l.url));
   if (body.contacts && typeof body.contacts === 'object') {
     out.contacts = {};
     for (const k of ['booking', 'mgmt', 'pub']) {
@@ -3036,22 +3157,23 @@ async function dropReviews(env, pageId, promoId) {
 
 // A track as it lands in an inbox
 function dropTrack(user, b) {
-  const files = b.permission === 'download' || b.permission === 'free';
+  const permission = ['download', 'free'].includes(b.permission) ? b.permission : 'stream';
+  const files = permission !== 'stream';
   return {
     id:             randomId(),
-    url:            b.url,
-    title:          b.title,
-    artist:         b.artist || user.username,
-    album:          b.album  || '',
-    year:           b.year   || '',
-    bpm:            b.bpm    || '',
-    genre:          b.genre  || '',
-    artUrl:         b.artUrl || '',
-    note:           b.note   || '',
-    permission:     b.permission || 'stream',
+    url:            cleanUrl(b.url),
+    title:          cleanText(b.title, 300),
+    artist:         cleanText(b.artist, 300) || user.username,
+    album:          cleanText(b.album, 300),
+    year:           cleanText(b.year, 20),
+    bpm:            Number(b.bpm) || '',
+    genre:          cleanText(b.genre, 100),
+    artUrl:         cleanArt(b.artUrl),
+    note:           cleanText(b.note, 2000),
+    permission,
     downloadable:   !!b.downloadable,
-    wavLink:        files ? (b.wavLink || '') : '',
-    mp3Link:        files ? (b.mp3Link || '') : '',
+    wavLink:        files ? cleanUrl(b.wavLink) : '',
+    mp3Link:        files ? cleanUrl(b.mp3Link) : '',
     senderUsername: user.username,
     senderPhoto:    user.preferences?.userProfile?.photo || '',
     senderDisplay:  user.displayName || user.username,
@@ -3270,7 +3392,7 @@ async function handlePages(path, request, env, url, CORS) {
   // POST /pages/:id/submit { url, title, ... } — send a promo straight to a label
   if (sub === 'submit' && method === 'POST') {
     if (page.type !== 'label' || (page.senders?.[me]?.status !== 'accepted' && !rank)) return fail(`Connect with ${page.name} first`, 403);
-    if (!body.url || !body.title) return fail('url and title required');
+    if (!cleanUrl(body.url) || !cleanText(body.title, 300).trim()) return fail('url and title required');
     const track  = dropTrack(user, body);
     const status = await submitToPage(env, page, track);
     if (!status) return json({ ok: false, duplicate: true, error: `You already sent "${track.title}" to ${page.name}` }, 409, CORS);
@@ -3515,12 +3637,12 @@ async function buildVapidJwt(endpoint, publicKeyB64, privateKeyB64, subject) {
   const payload = urlBase64(JSON.stringify({ aud: audience, exp, sub: subject }));
   const data    = header + '.' + payload;
 
-  const privateKeyDer = base64ToBuffer(privateKeyB64);
-  const key = await crypto.subtle.importKey(
-    'pkcs8', privateKeyDer,
-    { name: 'ECDSA', namedCurve: 'P-256' },
-    false, ['sign']
-  );
+  // Accept either kind of key file: a full PKCS#8 key, or the bare 32 bytes most generators give
+  const priv = base64ToBuffer(privateKeyB64), alg = { name: 'ECDSA', namedCurve: 'P-256' };
+  const pub  = new Uint8Array(base64ToBuffer(publicKeyB64));
+  const key  = priv.byteLength === 32
+    ? await crypto.subtle.importKey('jwk', { kty: 'EC', crv: 'P-256', d: urlBase64Buf(priv), x: urlBase64Buf(pub.slice(1, 33)), y: urlBase64Buf(pub.slice(33, 65)) }, alg, false, ['sign'])
+    : await crypto.subtle.importKey('pkcs8', priv, alg, false, ['sign']);
   const sig = await crypto.subtle.sign(
     { name: 'ECDSA', hash: 'SHA-256' },
     key,
@@ -3549,20 +3671,15 @@ async function encryptPushPayload(plaintext, subscription) {
 
   const salt = crypto.getRandomValues(new Uint8Array(16));
 
-  // PRK-key from HKDF
-  const ikm = concat(new Uint8Array(sharedBits), concat(new Uint8Array(auth), concat(new Uint8Array(ephPub), p256dh)));
-  const prkKey = await crypto.subtle.importKey('raw', ikm, 'HKDF', false, ['deriveKey']);
-  const contentKey = await crypto.subtle.deriveKey(
-    { name: 'HKDF', hash: 'SHA-256', salt, info: new TextEncoder().encode('Content-Encoding: aes128gcm\0') },
-    prkKey, { name: 'AES-GCM', length: 128 }, false, ['encrypt']
-  );
-  const nonce = await crypto.subtle.deriveBits(
-    { name: 'HKDF', hash: 'SHA-256', salt, info: new TextEncoder().encode('Content-Encoding: nonce\0') },
-    prkKey, 96
-  );
+  const hkdf = async (key, salt, info, bytes) => new Uint8Array(await crypto.subtle.deriveBits(
+    { name: 'HKDF', hash: 'SHA-256', salt, info }, await crypto.subtle.importKey('raw', key, 'HKDF', false, ['deriveBits']), bytes * 8));
+  const text  = t => new TextEncoder().encode(t);
+  const ikm   = await hkdf(sharedBits, auth, concat(text('WebPush: info\0'), p256dh, ephPub), 32);
+  const nonce = await hkdf(ikm, salt, text('Content-Encoding: nonce\0'), 12);
+  const contentKey = await crypto.subtle.importKey('raw', await hkdf(ikm, salt, text('Content-Encoding: aes128gcm\0'), 16), 'AES-GCM', false, ['encrypt']);
 
   const ptBuf  = new TextEncoder().encode(plaintext + '\x02');
-  const cipher = await crypto.subtle.encrypt({ name: 'AES-GCM', iv: new Uint8Array(nonce) }, contentKey, ptBuf);
+  const cipher = await crypto.subtle.encrypt({ name: 'AES-GCM', iv: nonce }, contentKey, ptBuf);
 
   // Build record — 16-byte salt + 4-byte rs + 1-byte keyid len + ephPub + ciphertext
   const rs   = 4096;
