@@ -4451,26 +4451,19 @@ body { background: var(--s-base) !important; overflow: hidden !important; height
 .np-head button { width: 38px; height: 38px; border: 0; border-radius: 50%; background: none; color: var(--s-dim); display: grid; place-items: center; cursor: pointer; }
 .np-head button:hover { color: var(--s-text); background: var(--s-2); }
 .np-head svg { width: 22px; height: 22px; }
-#now-panel .player-body { width: 100% !important; flex: 1 1 0 !important; min-height: 0; border: 0 !important; padding: 0 14px 16px !important; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--s-3) transparent; background: none; }
-#now-panel .cat-deco { padding: 18px 0 14px !important; margin-bottom: 10px !important; gap: 12px; min-height: 0 !important; border-radius: 10px; overflow: hidden; }
-#now-panel .cat-svg { width: 148px !important; height: 151px !important; }
-#now-panel .promocat-text { font-size: 32px !important; letter-spacing: 0 !important; }
+/* The display is a square (--sq). On short screens the cat banner gives up its room first, then the display. */
+#now-panel { --sq: calc(100vw - 28px); }
+@media (min-width: 600px) { #now-panel { --sq: min(492px, calc(100vw - 28px)); } #now-panel .player-body { max-width: 520px; margin: 0 auto; } }
+@media (min-width: 900px) { #now-panel { --sq: 308px; } } @media (min-width: 1240px) { #now-panel { --sq: 348px; } }
+#now-panel .player-body { display: flex; flex-direction: column; width: 100% !important; flex: 1 1 0 !important; min-height: 0; border: 0 !important; padding: 0 14px 16px !important; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--s-3) transparent; background: none; }
+#now-panel .cat-deco { container-type: size; flex: 1 0 66px !important; max-height: 183px; padding: 0 !important; margin-bottom: 10px !important; gap: 12px; min-height: 0 !important; border-radius: 10px; overflow: hidden; }
+#now-panel .cat-svg { width: 148px !important; height: min(151px, calc(100cqh - 6px)) !important; }
+#now-panel .promocat-text { font-size: 32px !important; letter-spacing: 0 !important; } #now-panel .lcd { flex: none; } #now-panel .lcd-mode { display: none; }
 #now-panel .promocat-the { font-size: 12px !important; top: -12px !important; }
 #now-panel .lcd { height: auto !important; padding: 12px 14px !important; margin-bottom: 10px !important; border-radius: 6px; }
 #now-panel .lcd-title { font-size: 20px !important; height: 25px !important; }
 #now-panel .lcd-meta, #now-panel .lcd-time { font-size: 15px !important; }
-#now-panel .vis { height: 168px !important; margin-bottom: 10px !important; border-radius: 6px; overflow: hidden; }
-#now-panel .transport { gap: 5px !important; margin-bottom: 10px !important; justify-content: center; }
-#now-panel .t-prev, #now-panel .t-next, #now-panel .t-pause, #now-panel .t-stop { width: 50px !important; height: 42px !important; }
-#now-panel .t-play { width: 58px !important; height: 42px !important; }
-#now-panel .tbtn svg { width: 19px !important; height: 19px !important; }
-#now-panel .transport > span, #now-panel #vol-btn-wrap, #now-panel .t-eject { display: none !important; }
-#now-panel .seek { height: 14px !important; margin: 0 6px 14px !important; }
-#now-panel .now-playing-info { display: flex !important; gap: 12px; padding: 12px !important; border: 0 !important; border-radius: 8px; background: var(--s-2) !important; }
-#now-panel .npi-art-wrap { width: 76px !important; height: 76px !important; flex: none; }
-#now-panel .npi-art, #now-panel .npi-art-placeholder { width: 76px !important; height: 76px !important; border: 0 !important; border-radius: 5px; font-size: 26px !important; }
-#now-panel .npi-title { font: 600 15px/1.3 var(--s-font) !important; color: var(--s-text) !important; text-shadow: none !important; }
-#now-panel .npi-artist, #now-panel .npi-album { font: 400 13px/1.4 var(--s-font) !important; color: var(--s-dim) !important; text-shadow: none !important; }
+#now-panel .vis { height: auto !important; flex: 0 1 var(--sq); min-height: 200px; margin-bottom: 0 !important; border-radius: 6px; overflow: hidden; }
 
 /* ── row actions: hover overlay with a mouse, ⋯ button on touch ── */
 #app-side [hidden], .lib-head [hidden] { display: none !important; }
@@ -4579,10 +4572,9 @@ body { background: var(--s-base) !important; overflow: hidden !important; height
 .td-fbs { margin-top: 6px; padding: 14px; border-top: 1px solid #373d3a; font-size: 14px; line-height: 1.5; } #act-sheet .td-fbs h3 { margin: 0 0 10px; font: 700 15px/1.3 var(--s-font); color: inherit; text-shadow: none; } .td-fbs small { font-size: 13px; font-weight: 400; color: var(--s-dim); }
 .td-fbs > div { padding: 7px 0; overflow-wrap: anywhere; } #act-sheet .td-fbs p { margin: 2px 0 0; color: inherit; }
 @media (min-width: 900px) { .as-box.td { width: 340px; } }
-.lcd-tags, .np-more { display: none !important; }
-@media (max-width: 899px) {
-  #now-panel .now-playing-info { display: none !important; } /* the LED display shows it all */
-  #now-panel .np-more { display: grid !important; margin-left: auto; } #now-panel .np-head button { width: 44px; height: 44px; }
+.lcd-tags { display: none; } #now-panel .np-more { margin-left: auto; }
+@media (max-width: 899px) { #now-panel .np-head button { width: 44px; height: 44px; } }
+@media all {
   #now-panel .lcd-tags:not(:empty) { display: block !important; position: relative; z-index: 1; margin-top: 4px; color: #22cc44; font: var(--skin-lcd-style, normal) var(--skin-lcd-weight, 400) 13px/1.4 var(--skin-lcd-font, 'Inter', sans-serif); overflow-wrap: anywhere; }
 }
 
@@ -4775,8 +4767,7 @@ button.lib-cover { position: relative; padding: 0; border: 0; overflow: hidden; 
   .side-brand { justify-content: center; padding: 2px 0 14px; } .side-brand span, .side-item span:not(.side-badge), .side-pl > span:last-child, .side-sec button:first-child { display: none; }
   .side-item { justify-content: center; padding: 12px 0; position: relative; } .side-item .side-badge { position: absolute; top: 2px; right: 4px; min-width: 0; padding: 2px 5px; }
   .side-sec { justify-content: center; padding: 10px 0 0; } .side-pl { justify-content: center; padding: 5px 0; }
-  #now-panel .cat-svg { width: 124px !important; height: 126px !important; } #now-panel .promocat-text { font-size: 28px !important; }
-  #now-panel .t-prev, #now-panel .t-next, #now-panel .t-pause, #now-panel .t-stop { width: 44px !important; }
+  #now-panel .cat-svg { width: 124px !important; } #now-panel .promocat-text { font-size: 28px !important; }
   .pb-info { display: none; }
 }
 @media (max-width: 899px) {
@@ -4794,13 +4785,19 @@ button.lib-cover { position: relative; padding: 0; border: 0; overflow: hidden; 
   .bottom-nav { background: var(--s-base) !important; border-top: 0 !important; position: static !important; }
   .bnav-item { color: var(--s-dim) !important; min-height: 54px; padding: 7px 2px; } .bnav-item.active { color: var(--s-text) !important; } .bnav-item.active::before { display: none; }
   .bnav-label { text-transform: none !important; letter-spacing: 0 !important; font-weight: 500 !important; font-size: 11px !important; }
-  #now-panel { position: fixed; inset: 0; z-index: 10001; background: linear-gradient(180deg, color-mix(in srgb, var(--s-acc) 22%, var(--s-base)), var(--s-base) 46%); transform: translateY(100%); visibility: hidden; transition: transform .28s cubic-bezier(.2,.8,.2,1), visibility 0s .28s; padding: env(safe-area-inset-top, 0px) 0 env(safe-area-inset-bottom, 0px); }
+  #now-panel { position: fixed; inset: 0; z-index: 10001; background: linear-gradient(180deg, color-mix(in srgb, var(--s-acc) 22%, var(--s-base)), var(--s-base) 46%); transform: translateY(100%); visibility: hidden; transition: transform .28s cubic-bezier(.2,.8,.2,1), visibility 0s .28s; padding: env(safe-area-inset-top, 0px) 0 calc(104px + env(safe-area-inset-bottom, 0px)); }
   body.np-open #now-panel { transform: none; visibility: visible; transition: transform .28s cubic-bezier(.2,.8,.2,1); }
-  #now-panel .cat-svg { width: 160px !important; height: 163px !important; }
-  #now-panel .vis { height: 190px !important; }
-  #now-panel .t-prev, #now-panel .t-next, #now-panel .t-pause, #now-panel .t-stop { width: 54px !important; height: 50px !important; } #now-panel .t-play { width: 64px !important; height: 50px !important; }
-  #now-panel .seek { height: 18px !important; }
+  #now-panel .lcd > div:has(> .lcd-time) { margin-top: 3px; } #now-panel .lcd > div:has(> .lcd-time) > .lcd-time { display: none; } /* the seek bar shows it */
+  /* with the player open, the bar along the bottom becomes its controls */
+  body.np-open #player-bar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 10002; display: block; margin: 0; padding: 2px 18px calc(10px + env(safe-area-inset-bottom, 0px)); border-radius: 0; background: var(--s-base); animation: pbUp .28s cubic-bezier(.2,.8,.2,1); }
+  body.np-open .pb-track { display: none; }
+  body.np-open .pb-mid { display: flex; flex-direction: column-reverse; max-width: 492px; margin: 0 auto; }
+  body.np-open .pb-seek { position: static; display: flex; align-items: center; gap: 6px; height: 32px; pointer-events: auto; } body.np-open .pb-time { display: block; } body.np-open #pb-dur { text-align: right; }
+  body.np-open .pb-seek .pb-line { height: 32px; } body.np-open .pb-seek .pb-line i { height: 5px; border-radius: 3px; }
+  body.np-open .pb-ctl { justify-content: space-between; } body.np-open .pb-ctl .opt { display: grid; } body.np-open .pb-btn { width: 48px; height: 48px; } body.np-open .pb-btn svg { width: 26px; height: 26px; }
+  body.np-open .pb-btn.on { color: var(--s-acc); } body.np-open .pb-play { width: 60px; height: 60px; background: var(--s-text); color: #0a0c0b !important; } body.np-open .pb-play svg { width: 32px; height: 32px; }
 }
+@keyframes pbUp { from { transform: translateY(60%); opacity: 0; } }
 /* ── text fitting ── */
 #now-panel .lcd [hidden] { display: none !important; }
 #now-panel .lcd-title, #now-panel .lcd-meta-item { overflow: hidden; }
@@ -4812,10 +4809,8 @@ button.lib-cover { position: relative; padding: 0; border: 0; overflow: hidden; 
 #now-panel .lcd > div:has(> .lcd-time) { flex-wrap: wrap; gap: 2px 12px !important; }
 #now-panel .lcd-bpm-display { white-space: normal; }
 #now-panel .lcd-meta { display: grid; grid-template-columns: auto minmax(0,1fr); gap: 1px 8px; } /* artist and album on their own lines */
-#now-panel .npi-tags { display: flex; flex-wrap: wrap; gap: 4px 6px; margin-top: 6px; } #now-panel .npi-tag { padding: 2px 8px; border-radius: 99px; font: 500 11px/1.5 var(--s-font); background: var(--s-3); border: 0; }
-#now-panel .npi-details { min-width: 0; } #now-panel .npi-details > * { overflow-wrap: anywhere; }
 @media (prefers-reduced-motion: reduce) { .marq { animation: none !important; display: inline !important; } #now-panel :is(.lcd-title, .lcd-meta-item) { text-overflow: ellipsis; } }
-@media (prefers-reduced-motion: reduce) { #now-panel, .lib-play { transition: none !important; } }
+@media (prefers-reduced-motion: reduce) { #now-panel, .lib-play { transition: none !important; } #player-bar { animation: none !important; } }
 
 
 /* ═══════════════════════════════════════════════════════════════
@@ -5326,77 +5321,6 @@ html.guest body > :not(#landing):not(#login-modal):not(#notif) { visibility: hid
 
         <!-- Visualiser -->
         <div class="vis"><canvas id="eq-canvas"></canvas></div>
-
-        <!-- Transport -->
-        <div class="transport">
-          <button class="tbtn t-prev" data-tip="PREVIOUS TRACK" onclick="prevTrack()" title="Prev">
-            <svg width="16" height="12" viewBox="0 0 16 12"><polygon points="8,1 0,6 8,11"/><rect x="8" y="1" width="2.5" height="10"/><polygon points="16,1 8,6 16,11"/></svg>
-          </button>
-          <button class="tbtn t-play" data-tip="PLAY" onclick="playTrack()" title="Play">
-            <svg width="14" height="14" viewBox="0 0 14 14"><polygon points="2,1 12,7 2,13"/></svg>
-          </button>
-          <button class="tbtn t-pause" data-tip="PLAY / PAUSE" onclick="pauseTrack()" title="Pause">
-            <svg width="12" height="12" viewBox="0 0 12 12"><rect x="1" y="1" width="4" height="10"/><rect x="7" y="1" width="4" height="10"/></svg>
-          </button>
-          <button class="tbtn t-stop" data-tip="STOP" onclick="stopTrack()" title="Stop">
-            <svg width="12" height="12" viewBox="0 0 12 12"><rect x="1" y="1" width="10" height="10"/></svg>
-          </button>
-          <button class="tbtn t-next" data-tip="NEXT TRACK" onclick="nextTrack()" title="Next">
-            <svg width="16" height="12" viewBox="0 0 16 12"><polygon points="0,1 8,6 0,11"/><rect x="5.5" y="1" width="2.5" height="10"/><polygon points="8,1 16,6 8,11"/></svg>
-          </button>
-          <!-- Separator -->
-          <span style="display:inline-block;width:1px;height:20px;background:var(--border-lo);margin:0 4px;vertical-align:middle;"></span>
-          <!-- Shuffle + Repeat stacked vertically -->
-          <div style="display:flex;flex-direction:column;gap:2px;">
-            <button class="tbtn" id="m-shuffle" onclick="toggle('shuffle')" data-tip="SHUFFLE" title="Shuffle" style="font-size:11px;padding:5px 10px;color:#cc8833;letter-spacing:1px;line-height:1;text-shadow:0 0 2px rgba(255,140,50,.4);">S</button>
-            <button class="tbtn" id="m-repeat"  onclick="toggle('repeat')"  data-tip="REPEAT"  title="Repeat"  style="font-size:11px;padding:5px 10px;color:#cc8833;letter-spacing:1px;line-height:1;text-shadow:0 0 2px rgba(255,140,50,.4);">R</button>
-          </div>
-          <!-- Separator -->
-          <span style="display:inline-block;width:1px;height:20px;background:var(--border-lo);margin:0 4px;vertical-align:middle;"></span>
-          <button class="tbtn t-eject" data-tip="ADD TRACK" onclick="switchTab('upload')" title="Add Track">
-            <svg width="14" height="14" viewBox="0 0 14 14"><rect x="6" y="1" width="2" height="12" rx="1"/><rect x="1" y="6" width="12" height="2" rx="1"/></svg>
-          </button>
-          <!-- Volume button — desktop only -->
-          <div style="position:relative;display:inline-flex;" id="vol-btn-wrap" class="modes-desktop-only">
-            <button onclick="toggleVolPopup()" id="vol-btn" class="tbtn" data-tip="VOLUME"
-              style="font-size:14px;letter-spacing:0;" title="Volume">🔊</button>
-            <div id="vol-popup" style="display:none;position:absolute;bottom:calc(100% + 8px);left:50%;transform:translateX(-50%);
-              background:var(--win-bg);border:1px solid var(--border-hi);padding:10px 8px;
-              border-radius:4px;z-index:5000;box-shadow:0 4px 16px rgba(0,0,0,.8);
-              flex-direction:column;align-items:center;gap:6px;width:36px;">
-              <div style="font-family:Inter,sans-serif;font-size:10px;color:var(--lcd-green);" id="vol-pct">80%</div>
-              <div id="vol-track" onclick="volTrackClick(event)" style="width:6px;height:90px;background:var(--btn-bg);
-                border:1px solid var(--border-lo);border-radius:3px;cursor:pointer;position:relative;flex-shrink:0;">
-                <div id="vol-fill-v" style="position:absolute;bottom:0;left:0;width:100%;height:80%;
-                  background:var(--lcd-green);border-radius:3px;pointer-events:none;"></div>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <!-- SEEK BAR -->
-        <div class="seek" id="seek"
-          onclick="doSeek(event)"
-          onmousedown="startSeekDrag(event)"
-          ontouchstart="startSeekDrag(event)">
-          <div class="seek-fill" id="seek-fill"></div>
-          <div class="seek-thumb" id="seek-thumb"></div>
-        </div>
-
-        <!-- NOW PLAYING INFO — desktop only, shows below controls -->
-        <div class="now-playing-info" id="now-playing-info">
-          <div class="npi-art-wrap">
-            <div class="npi-art-placeholder" id="npi-art-placeholder">🎵</div>
-            <img class="npi-art" id="npi-art" src="" alt="" onerror="this.style.display='none';document.getElementById('npi-art-placeholder').style.display='flex';">
-          </div>
-          <div class="npi-details">
-            <div class="npi-title" id="npi-title">NO TRACK LOADED</div>
-            <div class="npi-artist" id="npi-artist"></div>
-            <div class="npi-album" id="npi-album"></div>
-            <div class="npi-tags" id="npi-tags"></div>
-            <div class="npi-links" id="npi-links"></div>
-          </div>
-        </div>
 
       </div>
 
@@ -9308,10 +9232,10 @@ function updateLcdAnalysis(t) {
 }
 
 
-function drawWaveform() {
-  const W  = eqCanvas.width;
-  const H  = eqCanvas.height;
-  eqCtx.clearRect(0, 0, W, H);
+function drawWaveform() { vizDraw(performance.now()); }
+function paintWaveform(H) { // H: how much of the display, from the top, it may use
+  const W  = eqCanvas.width, dpr = window.devicePixelRatio || 1;
+  eqCtx.clearRect(0, 0, W, eqCanvas.height);
 
   // Fill waveform background if skin specifies one
   if (_currentSkin?.waveBg) {
@@ -9341,22 +9265,22 @@ function drawWaveform() {
     eqCtx.stroke();
     if (_waveformLoading) {
       eqCtx.fillStyle = colPeak;
-      eqCtx.font      = '11px Inter, sans-serif';
-      eqCtx.fillText('Analyzing waveform…', 12, midY - 8);
+      eqCtx.font      = `${12 * dpr}px Inter, sans-serif`;
+      eqCtx.fillText('Analyzing waveform…', 12 * dpr, midY - 8 * dpr);
     } else {
       // Show analyze button if there's a track loaded but no waveform
       const track = curIdx >= 0 ? playlist[curIdx] : null;
       if (track?.url && !_waveformLoading) {
         eqCtx.fillStyle = 'rgba(68,221,136,.25)';
-        const btnW = 120, btnH = 22, btnX = (W - btnW) / 2, btnY = midY - 11;
+        const btnW = 170 * dpr, btnH = 34 * dpr, btnX = (W - btnW) / 2, btnY = midY - btnH / 2;
         eqCtx.fillRect(btnX, btnY, btnW, btnH);
         eqCtx.strokeStyle = 'rgba(68,221,136,.5)';
         eqCtx.lineWidth = 1;
         eqCtx.strokeRect(btnX, btnY, btnW, btnH);
         eqCtx.fillStyle = '#44dd88';
-        eqCtx.font = '11px Inter, sans-serif';
+        eqCtx.font = `${12 * dpr}px Inter, sans-serif`;
         eqCtx.textAlign = 'center';
-        eqCtx.fillText('⊕ ANALYZE WAVEFORM', W / 2, midY + 4);
+        eqCtx.fillText('⊕ ANALYZE WAVEFORM', W / 2, midY + 4 * dpr);
         eqCtx.textAlign = 'left';
         // Store button bounds for click handling
         eqCanvas._analyzeBounds = { x: btnX, y: btnY, w: btnW, h: btnH };
@@ -9461,7 +9385,7 @@ function pcmFromBuffer(buf, url) {
   return { url, sr, L, R, n, mono: L0 === R0 };
 }
 async function vizEnsurePcm(url) {
-  if (!url || vizMode === 'wave') return;
+  if (!url) return;
   if (_vizPcm && _vizPcm.url === url) return;
   if (_vizPcmLoading === url) return;
   _vizPcmLoading = url; _vizPcm = null;
@@ -9560,10 +9484,13 @@ function vizDraw(now) {
     catRig.setLevel(Math.max(0, Math.min(1, (db + 30) / 24)));
   } else catRig.setLevel(null);
 
-  if (vizMode === 'wave' || !pcm || !inRange) {
-    drawWaveform();
-    const msg = vizMode === 'wave' ? '' : (_vizPcmLoading ? 'Loading live view…' : (_vizPcm?.none ? 'Live view unavailable for this track' : (pcm && !inRange ? 'Live view covers the first part only' : '')));
-    if (msg && curIdx >= 0) vizLabel(g, msg, W, H, dpr, vizColors().text);
+  const live = pcm && inRange, wave = vizMode === 'wave';
+  if (wave || !live) {
+    const top = wave ? Math.round(H * WAVE_PART) : H, col = vizColors();
+    paintWaveform(top);
+    if (wave) vizLevels(g, W, top, H, dpr, live ? vizMeasure(dt, pcm, Math.floor(t * pcm.sr), now) : null, col);
+    const msg = _vizPcmLoading ? 'Loading live view…' : _vizPcm?.none ? 'Live view unavailable for this track' : pcm && !inRange ? 'Live view covers the first part only' : '';
+    if (msg && curIdx >= 0) vizLabel(g, msg, W, H, dpr, col.text);
     return;
   }
   g.clearRect(0, 0, W, H);
@@ -9642,7 +9569,7 @@ function vizScope(g, W, H, dpr, pcm, center, col) {
 
 function vizXY(g, W, H, dpr, pcm, center, col) {
   // goniometer: mid on the vertical, side on the horizontal (mono = a vertical line)
-  const n = Math.floor(pcm.sr * 0.04), cx = W / 2, cy = H / 2, r = Math.min(W, H) * 0.46;
+  const n = Math.floor(pcm.sr * 0.04), cx = W / 2, cy = H / 2, r = Math.min(W - 52 * dpr, H) * 0.47; // room for the correlation bar
   g.strokeStyle = col.dim; g.lineWidth = 1;
   g.beginPath(); g.moveTo(cx - r, cy); g.lineTo(cx + r, cy); g.moveTo(cx, cy - r); g.lineTo(cx, cy + r); g.stroke();
   g.beginPath(); g.moveTo(cx - r * 0.7, cy - r * 0.7); g.lineTo(cx + r * 0.7, cy + r * 0.7); g.moveTo(cx + r * 0.7, cy - r * 0.7); g.lineTo(cx - r * 0.7, cy + r * 0.7); g.globalAlpha = 0.5; g.stroke(); g.globalAlpha = 1;
@@ -9674,7 +9601,8 @@ function vizXY(g, W, H, dpr, pcm, center, col) {
   g.textAlign = 'left'; g.globalAlpha = 1;
 }
 
-function vizLoudness(g, W, H, dpr, dt, pcm, center, col, now) {
+const WAVE_PART = 0.6; // waveform above, level meter below
+function vizMeasure(dt, pcm, center, now) {
   const M = _vizMeter;
   // K-weighted mean square over a window ending now (BS.1770; 400 ms = momentary, 3 s = short-term)
   if (!_vizK || _vizK.sr !== pcm.sr) _vizK = { sr: pcm.sr, c: window.PromoCatAnalysis ? PromoCatAnalysis.kWeightingCoeffs(pcm.sr) : null };
@@ -9710,37 +9638,58 @@ function vizLoudness(g, W, H, dpr, dt, pcm, center, col, now) {
   M.pkL = dbl > M.pkL ? dbl : M.pkL - dt * 20; M.pkR = dbr > M.pkR ? dbr : M.pkR - dt * 20;
   if (dbl > M.holdL || dbr > M.holdR || now - M.holdAt > 1500) { M.holdL = Math.max(dbl, now - M.holdAt > 1500 ? -70 : M.holdL); M.holdR = Math.max(dbr, now - M.holdAt > 1500 ? -70 : M.holdR); M.holdAt = now; }
 
-  const tr = nowTrack() || {};
-  const pad = 10 * dpr, rowH = (H - pad * 2) / 4.2, x0 = 44 * dpr, x1 = W - 74 * dpr;
-  const range = [-36, 0];
-  const X = v => x0 + (Math.max(range[0], Math.min(range[1], v)) - range[0]) / (range[1] - range[0]) * (x1 - x0);
-  g.font = `${10 * dpr}px Inter, sans-serif`;
-  const row = (i, label, v, color, readout) => {
-    const y = pad + i * rowH * 1.05;
-    g.fillStyle = col.dim; g.fillRect(x0, y, x1 - x0, rowH * 0.7);
-    g.fillStyle = color; g.fillRect(x0, y, Math.max(0, X(v) - x0), rowH * 0.7);
-    g.fillStyle = col.text; g.globalAlpha = 0.75; g.textAlign = 'left'; g.fillText(label, 4 * dpr, y + rowH * 0.55);
-    g.textAlign = 'right'; g.globalAlpha = 1; g.fillText(readout, W - 4 * dpr, y + rowH * 0.55); g.textAlign = 'left';
-    return y;
-  };
-  const fmt = v => v <= -69 ? '—' : v.toFixed(1);
-  row(0, 'MOM', M.m, M.m > -9 ? col.c : col.a, fmt(M.m) + ' LUFS');
-  const ys = row(1, 'SHORT', M.s, col.b, fmt(M.s) + ' LUFS');
-  // integrated marker (from the track analysis) on the short-term row
-  if (tr.lufs != null) { g.fillStyle = col.text; g.fillRect(X(tr.lufs) - dpr, ys - 2 * dpr, 2 * dpr, rowH * 0.7 + 4 * dpr); }
-  const yl = row(2, 'L', M.pkL, M.pkL > -1 ? col.c : col.a, fmt(M.holdL) + ' dB');
-  const yr = row(3, 'R', M.pkR, M.pkR > -1 ? col.c : col.a, fmt(M.holdR) + ' dB');
-  g.fillStyle = col.c; g.fillRect(X(M.holdL) - dpr, yl, 2 * dpr, rowH * 0.7); g.fillRect(X(M.holdR) - dpr, yr, 2 * dpr, rowH * 0.7);
-  // scale ticks
-  g.fillStyle = col.text; g.globalAlpha = 0.45; g.textAlign = 'center';
-  for (const v of [-30, -23, -14, -9, -6, -3, 0]) { const x = X(v); g.fillRect(x, pad - 3 * dpr, 1, 3 * dpr); }
-  g.globalAlpha = 1; g.textAlign = 'left';
-  // track summary
+  return M;
+}
+const _db = v => v <= -69 ? '—' : v.toFixed(1);
+const _vizPos = v => (Math.max(-36, Math.min(0, v)) + 36) / 36; // -36…0 dB across a bar
+
+// Under the waveform: live loudness, then left and right levels with peak markers
+function vizLevels(g, W, top, H, dpr, M, col) {
+  const px = n => n * dpr, h = H - top, x0 = px(26), x1 = W - px(12), num = Math.min(px(26), h * 0.24);
+  const y1 = top + num + px(14), bar = Math.max(px(8), Math.min(px(30), (h - num - px(48)) / 2)), y2 = y1 + bar + px(6);
+  g.save();
+  g.fillStyle = col.dim; g.fillRect(0, top, W, Math.max(1, dpr));
+  g.fillStyle = col.text; g.textBaseline = 'alphabetic';
+  g.font = `700 ${num}px Inter, sans-serif`; const big = M ? _db(M.m) : '—'; g.fillText(big, px(12), top + num + px(4));
+  const w = g.measureText(big).width;
+  g.font = `${px(11)}px Inter, sans-serif`; g.globalAlpha = 0.7; g.fillText('LUFS', px(17) + w, top + num + px(4));
+  g.textAlign = 'right'; g.fillText('PEAK ' + (M ? _db(Math.max(M.holdL, M.holdR)) : '—') + ' dB', x1, top + num + px(4)); g.textAlign = 'left';
+  [['L', y1, M?.pkL, M?.holdL], ['R', y2, M?.pkR, M?.holdR]].forEach(([name, y, v, hold]) => {
+    g.globalAlpha = 0.75; g.fillStyle = col.text; g.fillText(name, px(12), y + bar / 2 + px(4));
+    g.globalAlpha = 1; g.fillStyle = col.dim; g.fillRect(x0, y, x1 - x0, bar);
+    if (!M) return;
+    const grad = g.createLinearGradient(x0, 0, x1, 0); grad.addColorStop(0, col.a); grad.addColorStop(0.75, col.b); grad.addColorStop(1, col.c);
+    g.fillStyle = grad; g.fillRect(x0, y, _vizPos(v) * (x1 - x0), bar);
+    g.fillStyle = col.c; g.fillRect(Math.min(x1 - px(2), x0 + _vizPos(hold) * (x1 - x0)), y, px(2), bar);
+  });
+  g.globalAlpha = 0.5; g.fillStyle = col.text; g.font = `${px(9)}px Inter, sans-serif`; g.textAlign = 'center';
+  if (M) for (const v of [-30, -24, -18, -12, -6]) g.fillText(v, x0 + _vizPos(v) * (x1 - x0), y2 + bar + px(12));
+  g.restore();
+}
+
+function vizLoudness(g, W, H, dpr, dt, pcm, center, col, now) {
+  const M = vizMeasure(dt, pcm, center, now), tr = nowTrack() || {}, px = n => n * dpr;
+  const x0 = px(12), x1 = W - px(12), foot = px(tr.lufs != null ? 44 : 24), row = (H - foot - px(6)) / 4;
+  const fs = Math.max(px(11), Math.min(px(17), row * 0.28)), bar = Math.max(px(8), row - fs - px(14));
+  const X = v => x0 + _vizPos(v) * (x1 - x0);
+  g.save();
+  [['NOW', M.m, M.m, 'LUFS', M.m > -9 ? col.c : col.a], ['LAST 3 SEC', M.s, M.s, 'LUFS', col.b],
+   ['LEFT PEAK', M.pkL, M.holdL, 'dB', M.pkL > -1 ? col.c : col.a], ['RIGHT PEAK', M.pkR, M.holdR, 'dB', M.pkR > -1 ? col.c : col.a]].forEach(([label, v, read, unit, color], i) => {
+    const y = px(6) + i * row, by = y + fs + px(5);
+    g.fillStyle = col.text; g.globalAlpha = 0.75; g.font = `${px(11)}px Inter, sans-serif`; g.textAlign = 'left'; g.fillText(label, x0, y + fs);
+    g.globalAlpha = 1; g.font = `700 ${fs}px Inter, sans-serif`; g.textAlign = 'right'; g.fillText(_db(read) + ' ' + unit, x1, y + fs);
+    g.fillStyle = col.dim; g.fillRect(x0, by, x1 - x0, bar);
+    g.fillStyle = color; g.fillRect(x0, by, X(v) - x0, bar);
+    if (i > 1) { g.fillStyle = col.c; g.fillRect(Math.min(X(read), x1 - px(2)), by, px(2), bar); }
+    else if (i === 1 && tr.lufs != null) { g.fillStyle = col.text; g.fillRect(X(tr.lufs) - dpr, by - px(2), px(2), bar + px(4)); } // the whole track's loudness
+  });
+  g.fillStyle = col.text; g.textAlign = 'center'; g.font = `${px(9)}px Inter, sans-serif`; g.globalAlpha = 0.5;
+  const ty = H - foot + px(8); for (const v of [-30, -23, -14, -9, -6, -3]) g.fillText(v, X(v), ty);
   if (tr.lufs != null) {
-    g.fillStyle = col.text; g.globalAlpha = 0.6; g.textAlign = 'right';
-    g.fillText(`INT ${tr.lufs.toFixed(1)}  TP ${tr.truePeak != null ? tr.truePeak.toFixed(1) : '—'}  LRA ${tr.lra != null ? tr.lra.toFixed(1) : '—'}`, x1, H - 6 * dpr);
-    g.textAlign = 'left'; g.globalAlpha = 1;
+    g.globalAlpha = 0.7; g.font = `${px(11)}px Inter, sans-serif`;
+    g.fillText(`WHOLE TRACK ${tr.lufs.toFixed(1)} LUFS · PEAK ${tr.truePeak != null ? tr.truePeak.toFixed(1) : '—'} · RANGE ${tr.lra != null ? tr.lra.toFixed(1) : '—'}`, W / 2, H - px(12));
   }
+  g.restore();
 }
 function ease1(cur, target, dt, tau) { return cur + (target - cur) * (1 - Math.exp(-dt / tau)); }
 
@@ -9750,7 +9699,7 @@ function setVizMode(m) {
   vizMode = m;
   try { localStorage.setItem('pc_viz_mode', m); } catch (e) {}
   document.querySelectorAll('.viz-mode-btn').forEach(b => b.classList.toggle('on', b.dataset.mode === m));
-  if (m !== 'wave' && _vizPcmFor) vizEnsurePcm(_vizPcmFor);
+  if (_vizPcmFor) vizEnsurePcm(_vizPcmFor);
   vizDraw(performance.now());
 }
 function buildVizModeButtons() {
@@ -9767,7 +9716,7 @@ function vizOnTrack(resolvedUrl) {
   _vizPcmFor = resolvedUrl;
   _vizClock.ok = false;
   _vizBars.fill(0); _vizCaps.fill(0);
-  if (vizMode !== 'wave') vizEnsurePcm(resolvedUrl);
+  vizEnsurePcm(resolvedUrl);
 }
 
 // Animate the visualizer during playback
@@ -9783,33 +9732,19 @@ window.addEventListener('DOMContentLoaded', buildVizModeButtons);
 window.addEventListener('DOMContentLoaded', () => requestAnimationFrame(tickEQ));
 
 // Allow clicking the waveform to seek
-eqCanvas.addEventListener('click', (e) => {
-  if (!audio.duration) return;
-  const rect = eqCanvas.getBoundingClientRect();
-  const pct  = (e.clientX - rect.left) / rect.width;
-  audio.currentTime = pct * audio.duration;
+eqCanvas.addEventListener('click', e => {
+  const rect = eqCanvas.getBoundingClientRect(), fx = (e.clientX - rect.left) / rect.width, fy = (e.clientY - rect.top) / rect.height;
+  const b = eqCanvas._analyzeBounds, x = fx * eqCanvas.width, y = fy * eqCanvas.height;
+  if (b && x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h) {
+    const track = curIdx >= 0 ? playlist[curIdx] : null;
+    if (track?.url) { _waveformUrl = null; buildWaveform(track.url); } // force re-fetch
+    return;
+  }
+  if (!audio.duration || (vizMode === 'wave' && fy > WAVE_PART)) return; // the meter isn't a timeline
+  audio.currentTime = fx * audio.duration;
   drawWaveform();
 });
 eqCanvas.style.cursor = 'pointer';
-eqCanvas.addEventListener('click', function(e) {
-  const b = eqCanvas._analyzeBounds;
-  if (b) {
-    const rect = eqCanvas.getBoundingClientRect();
-    const scaleX = eqCanvas.width / rect.width;
-    const scaleY = eqCanvas.height / rect.height;
-    const x = (e.clientX - rect.left) * scaleX;
-    const y = (e.clientY - rect.top)  * scaleY;
-    if (x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h) {
-      const track = curIdx >= 0 ? playlist[curIdx] : null;
-      if (track?.url) {
-        _waveformUrl = null; // force re-fetch
-        buildWaveform(track.url);
-      }
-      return;
-    }
-  }
-  doSeek(e);
-});
 
 // ─────────────── CAT INTRO + BOB ANIMATION ───────────────
 
@@ -12085,7 +12020,6 @@ async function loadTrack(i) {
   catRig.setTrack(t); // genre + tempo decide the cat's expression
 
   // Update now-playing info panel
-  updateNowPlayingInfo();
   // Resync rave loop and bob to new track's BPM instantly
   if (raveModeOn) {
     _ravePhase = 0;
@@ -12130,8 +12064,8 @@ function updateMediaSession(t) {
       ? [{ src: t.artUrl, sizes: '512x512' }]
       : [{ src: location.origin + '/favicon.png', sizes: '512x512', type: 'image/png' }]
   });
-  navigator.mediaSession.setActionHandler('play',     () => { isPlaying=true;  audio.play().catch(()=>{}); setSt('▶ PLAY', true); startBob(); updateTransportBtns('play'); });
-  navigator.mediaSession.setActionHandler('pause',    () => { isPlaying=false; audio.pause(); setSt('⏸ PAUSE', false); stopBob(); updateTransportBtns('pause'); });
+  navigator.mediaSession.setActionHandler('play',     () => { isPlaying=true;  audio.play().catch(()=>{}); setSt('▶ PLAY', true); startBob(); });
+  navigator.mediaSession.setActionHandler('pause',    () => { isPlaying=false; audio.pause(); setSt('⏸ PAUSE', false); stopBob(); });
   navigator.mediaSession.setActionHandler('previoustrack', () => prevTrack());
   navigator.mediaSession.setActionHandler('nexttrack',     () => nextTrack());
   navigator.mediaSession.setActionHandler('seekto', (d) => { if (d.seekTime !== undefined) audio.currentTime = d.seekTime; });
@@ -12145,17 +12079,6 @@ if ('mediaSession' in navigator) {
     if (d && isFinite(d)) try { navigator.mediaSession.setPositionState({ duration: d, position: Math.min(audio.currentTime, d), playbackRate: audio.playbackRate || 1 }); } catch (e) {}
   };
   ['play', 'pause', 'seeked', 'loadedmetadata'].forEach(ev => audio.addEventListener(ev, sync));
-}
-
-function updateTransportBtns(state) {
-  // state: 'play' | 'pause' | 'stop' | null
-  const play  = document.querySelector('.t-play');
-  const pause = document.querySelector('.t-pause');
-  const stop  = document.querySelector('.t-stop');
-  if (!play) return;
-  play.classList.toggle('t-active-play',   state === 'play');
-  pause.classList.toggle('t-active-pause', state === 'pause');
-  stop.classList.toggle('t-active-stop',   state === 'stop');
 }
 
 function playTrack() {
@@ -12172,7 +12095,7 @@ function playTrack() {
   audio.play().catch(e => { console.warn('Audio play failed:', e); notify('😾', 'Could not play — check URL or CORS'); });
   setSt('▶ PLAY', true);
   if ('mediaSession' in navigator) navigator.mediaSession.playbackState = 'playing';
-  updateTransportBtns('play');
+ 
 }
 
 function pauseTrack() {
@@ -12183,7 +12106,7 @@ function pauseTrack() {
     audio.pause();
     setSt('⏸ PAUSE', false);
     if ('mediaSession' in navigator) navigator.mediaSession.playbackState = 'paused';
-    updateTransportBtns('pause');
+   
   } else playTrack();
 }
 
@@ -12193,10 +12116,9 @@ function stopTrack() {
   stopBob();
   audio.pause(); audio.currentTime = 0;
   setSt('■ STOP', false);
-  setSeek(0);
   scheduleNextBlink();
   document.getElementById('lcd-time').textContent = '0:00 / 0:00';
-  updateTransportBtns('stop');
+ 
 }
 
 // What's loaded in the player right now (a library track or a promo)
@@ -12280,7 +12202,6 @@ audio.addEventListener('timeupdate', () => {
   document.getElementById('lcd-time').textContent = cur + dur;
   if (audio.duration && isFinite(audio.duration)) {
     const p = (audio.currentTime / audio.duration) * 100;
-    setSeek(p);
   }
 });
 audio.addEventListener('ended', () => { if (doRepeat) { audio.currentTime=0; audio.play().catch(()=>{}); } else nextTrack(); });
@@ -12329,42 +12250,6 @@ audio.addEventListener('pause', () => {
 
 function fmt(s) { const m=Math.floor(s/60),sec=Math.floor(s%60); return m+':'+String(sec).padStart(2,'0'); }
 
-function setSeek(p) {
-  const fill  = document.getElementById('seek-fill');
-  const thumb = document.getElementById('seek-thumb');
-  if (!fill || !thumb) return;
-  fill.style.width  = p + '%';
-  thumb.style.left  = p + '%';
-}
-
-function seekClick(e) {
-  const r = document.getElementById('seek').getBoundingClientRect();
-  const clientX = (e.touches ? e.touches[0] : e).clientX;
-  const p = Math.max(0, Math.min(1, (clientX-r.left)/r.width));
-  if (audio.duration) { audio.currentTime = p * audio.duration; setSeek(p * 100); }
-}
-// The seek bar's onclick/onmousedown called these, but they were never defined,
-// so clicking or dragging the progress bar did nothing.
-let _seekDragging = false;
-function doSeek(e) { if (!_seekDragging) seekClick(e); }
-function startSeekDrag(e) {
-  if (!audio.duration) return;
-  e.preventDefault();
-  _seekDragging = true;
-  seekClick(e);
-  const onMove = ev => { if (_seekDragging) { ev.preventDefault?.(); seekClick(ev); } };
-  const onUp = () => {
-    setTimeout(() => { _seekDragging = false; }, 0); // swallow the click that follows mouseup
-    window.removeEventListener('mousemove', onMove);
-    window.removeEventListener('touchmove', onMove);
-    window.removeEventListener('mouseup', onUp);
-    window.removeEventListener('touchend', onUp);
-  };
-  window.addEventListener('mousemove', onMove);
-  window.addEventListener('touchmove', onMove, { passive: false });
-  window.addEventListener('mouseup', onUp);
-  window.addEventListener('touchend', onUp);
-}
 
 // Settings → Change Password (button existed, function didn't)
 async function changePassword() {
@@ -12385,59 +12270,18 @@ async function changePassword() {
   } catch(e) { notify('😾', 'Server unreachable'); }
 }
 
-function toggleVolPopup() {
-  const popup = document.getElementById('vol-popup');
-  if (!popup) return;
-  const open = popup.style.display === 'flex';
-  popup.style.display = open ? 'none' : 'flex';
-  if (!open) updateVolPopup();
-}
-
-function updateVolPopup() {
-  const pct = Math.round(volume * 100);
-  const fill = document.getElementById('vol-fill-v');
-  const label = document.getElementById('vol-pct');
-  if (fill)  fill.style.height = pct + '%';
-  if (label) label.textContent = pct + '%';
-  // Update icon
-  const btn = document.getElementById('vol-btn');
-  if (btn) btn.textContent = volume === 0 ? '🔇' : volume < 0.4 ? '🔉' : '🔊';
-}
-
-function volTrackClick(e) {
-  const track = document.getElementById('vol-track');
-  if (!track) return;
-  const rect = track.getBoundingClientRect();
-  const pct  = 1 - ((e.clientY - rect.top) / rect.height);
-  volume = Math.max(0, Math.min(1, pct));
-  audio.volume = volume;
-  updateVolPopup();
-}
-
-// Close popup when clicking outside
-document.addEventListener('click', (e) => {
-  const wrap = document.getElementById('vol-btn-wrap');
-  if (wrap && !wrap.contains(e.target)) {
-    const popup = document.getElementById('vol-popup');
-    if (popup) popup.style.display = 'none';
-  }
-});
-
-
 function sliderClick(e, id) {
   const r = e.currentTarget.getBoundingClientRect();
   const p = Math.max(0, Math.min(1, (e.clientX-r.left)/r.width));
   document.getElementById(id+'-fill').style.width = (p*100)+'%';
   document.getElementById(id+'-thumb').style.left = (p*100)+'%';
-  if (id === 'vol') { volume = p; audio.volume = p; updateVolPopup(); }
+  if (id === 'vol') { volume = p; audio.volume = p; }
 }
 
 // ─────────────── MODE TOGGLES ───────────────
 const modes = { shuffle: false, repeat: false };
 function toggle(m) {
   modes[m] = !modes[m];
-  // Both desktop and mobile now use same buttons in transport
-  document.getElementById('m-'+m)?.classList.toggle('on', modes[m]);
   if (m==='shuffle') doShuffle = modes[m];
   if (m==='repeat')  doRepeat  = modes[m];
   updateLcdMode();
@@ -17051,7 +16895,6 @@ function loadInboxTrack(i) {
   // Update Media Session for lock screen controls
   updateMediaSession(t);
   // Update now-playing info panel below player
-  updateNowPlayingInfo();
 
   isPlaying = true;
   startBob();
@@ -20418,69 +20261,6 @@ function switchPeopleTab(name) {
 }
 
 
-// ── Update Now Playing info panel ──
-function updateNowPlayingInfo() {
-  // Use inbox track if playing from promo inbox, otherwise main playlist
-  const t = (playlistMode === 'inbox' && inboxCurIdx >= 0 && inbox[inboxCurIdx])
-    ? inbox[inboxCurIdx]
-    : playlist[curIdx];
-
-  const titleEl  = document.getElementById('npi-title');
-  const artistEl = document.getElementById('npi-artist');
-  const albumEl  = document.getElementById('npi-album');
-  const tagsEl   = document.getElementById('npi-tags');
-  const linksEl  = document.getElementById('npi-links');
-  const artEl    = document.getElementById('npi-art');
-  const phEl     = document.getElementById('npi-art-placeholder');
-  if (!titleEl) return;
-
-  if (!t) {
-    titleEl.textContent  = 'NO TRACK LOADED';
-    artistEl.textContent = '';
-    albumEl.textContent  = '';
-    tagsEl.innerHTML     = '';
-    linksEl.innerHTML    = '';
-    if (artEl) { artEl.src = ''; artEl.style.display = 'none'; }
-    if (phEl)  phEl.style.display = 'flex';
-    return;
-  }
-
-  titleEl.textContent  = t.title;
-  artistEl.textContent = t.artist;
-  albumEl.textContent  = t.album && t.album !== 'Unknown Album' ? t.album : '';
-
-  // Tags
-  const tags = [];
-  if (t.bpm)    tags.push({ text: t.bpm + ' BPM', cls: '' });
-  if (t.genre)  tags.push({ text: t.genre.replace(/-/g,' ').toUpperCase(), cls: '' });
-  if (t.year)   tags.push({ text: t.year, cls: '' });
-  if (t.status) tags.push({ text: t.status.toUpperCase(), cls: '' });
-  if (t.avail && t.avail !== 'undecided') tags.push({ text: t.avail.toUpperCase(), cls: 'avail-' + t.avail });
-  tagsEl.innerHTML = tags.map(tg =>
-    `<span class="npi-tag ${esc(tg.cls)}">${esc(tg.text)}</span>`
-  ).join('');
-
-  // Links
-  const links = [];
-  if (t.buyLink) links.push({ text: '🛒 BUY / STREAM', href: t.buyLink });
-  if (t.wavLink) links.push({ text: '⬇ DOWNLOAD WAV', href: t.wavLink });
-  if (t.mp3Link) links.push({ text: '⬇ DOWNLOAD MP3', href: t.mp3Link });
-  if (t.email)   links.push({ text: '✉ CONTACT ARTIST', href: 'mailto:' + t.email });
-  linksEl.innerHTML = links.map(l =>
-    `<a class="npi-link" href="${l.href.startsWith('mailto:') ? esc(l.href) : safeLink(l.href)}" target="_blank" rel="noopener">${l.text}</a>`
-  ).join('');
-
-  // Art
-  if (t.artUrl) {
-    artEl.style.display = 'block';
-    artEl.src = t.artUrl;
-    if (phEl) phEl.style.display = 'none';
-  } else {
-    artEl.style.display = 'none';
-    artEl.src = '';
-    if (phEl) phEl.style.display = 'flex';
-  }
-}
 
 
 // ── Dropbox URL converter — handles all share link formats ──
@@ -21708,7 +21488,7 @@ document.addEventListener('keydown', e => {
 });
 
 let _preMute = 0.8;
-function setVolume(v) { volume = Math.max(0, Math.min(1, v)); audio.volume = volume; updateVolPopup(); document.getElementById('pb-vol').style.setProperty('--p', volume * 100 + '%'); }
+function setVolume(v) { volume = Math.max(0, Math.min(1, v)); audio.volume = volume; document.getElementById('pb-vol').style.setProperty('--p', volume * 100 + '%'); }
 function toggleMute() { if (volume > 0) { _preMute = volume; setVolume(0); } else setVolume(_preMute); }
 
 function dragLine(id, onValue) {
@@ -21718,7 +21498,7 @@ function dragLine(id, onValue) {
   const end = () => { line.onpointermove = null; };
   line.addEventListener('pointerup', end); line.addEventListener('pointercancel', end);
 }
-dragLine('pb-seek', p => { if (audio.duration && isFinite(audio.duration)) { audio.currentTime = p * audio.duration; setSeek(p * 100); updatePbTime(); } });
+dragLine('pb-seek', p => { if (audio.duration && isFinite(audio.duration)) { audio.currentTime = p * audio.duration; updatePbTime(); } });
 dragLine('pb-vol', setVolume);
 
 function updatePbTime() {
