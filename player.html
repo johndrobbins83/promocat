@@ -1413,7 +1413,14 @@ function loadTrack(idx, autoplay) {
 }
 
 // ── PLAYBACK ───────────────────────────────────────────────────────────
+// Meant to be playing: true until somebody pauses. The browser also "pauses" when a track cannot
+// be loaded (no signal as it starts); nobody pressed pause then, so keepMusicGoing() retries.
+let _wanted = false;
+const lostSignal = () => _wanted && audio.paused && !!audio.error;
+function showPaused() { _wanted = false; btnPlay.textContent = '▶'; setCatPlaying(false); }
 function togglePlay() {
+  if (lostSignal()) { showPaused(); return; }
+  if (audio.error) { _wanted = true; _keep.tries = 0; reconnectMusic(Date.now()); return; }   // failed earlier: load it again
   if (audio.paused) {
     audio.play().catch(() => {});
   } else {
@@ -1430,9 +1437,46 @@ function nextTrack() {
   loadTrack((curIdx + 1) % playlist.length);
 }
 
-audio.addEventListener('play',  () => { btnPlay.textContent = '⏸'; updateCatForTrack(nowTrack()); setCatPlaying(true); });
-audio.addEventListener('pause', () => { btnPlay.textContent = '▶'; setCatPlaying(false); });
+audio.addEventListener('play',  () => { _wanted = true; btnPlay.textContent = '⏸'; updateCatForTrack(nowTrack()); setCatPlaying(true); });
+audio.addEventListener('pause', () => { if (!lostSignal()) showPaused(); });
 audio.addEventListener('ended', () => { nextTrack(); });
+
+// ── Keep the music going ──
+// A weak signal can end the stream or leave it hanging, and the browser gives up without a word.
+// While the player is meant to be playing, reconnect from the same spot until sound comes back.
+// A pause (by the listener, the car, a phone call or another app) is never overridden:
+// the phone resumes us itself once a call or a spoken direction ends.
+const _keep = { src: '', pos: 0, movedAt: 0, tries: 0, nextAt: 0 };
+function reconnectMusic(now) {
+  const pos = audio.currentTime || _keep.pos;
+  _keep.tries++;
+  _keep.nextAt = now + Math.min(30000, 8000 * _keep.tries);
+  console.warn('Audio stalled at ' + pos.toFixed(1) + 's, reconnecting');
+  audio.load();
+  if (pos > 0) audio.currentTime = pos;
+  audio.play().catch(() => {});
+}
+function keepMusicGoing() {
+  const now = Date.now(), k = _keep;
+  if (audio.currentSrc !== k.src) Object.assign(k, { src: audio.currentSrc, pos: 0, movedAt: now, tries: 0, nextAt: 0 });
+  if (!_wanted || audio.ended || !audio.currentSrc) { k.movedAt = now; return; }
+  if (audio.currentTime > k.pos + 0.05 || audio.currentTime < k.pos - 1 && audio.readyState > 2) {
+    k.pos = audio.currentTime; k.movedAt = now;
+    if (audio.readyState > 2) k.tries = 0;
+    return;
+  }
+  const failed = !!audio.error;
+  // no new data for a while: the connection is dead. Data still trickling in: leave it alone.
+  const got = audio.buffered.length ? audio.buffered.end(audio.buffered.length - 1) : 0;
+  if (got !== k.got) { k.got = got; if (!failed) k.movedAt = now; }
+  if (now - k.movedAt < (failed ? 1000 : 8000) || now < k.nextAt) return;
+  if (k.tries >= 4 && k.pos === 0 && failed && navigator.onLine) { // never played at all: a broken link, not a weak signal
+    audio.pause(); showPaused(); return;
+  }
+  reconnectMusic(now);
+}
+setInterval(keepMusicGoing, 1000);
+window.addEventListener('online', () => { _keep.nextAt = 0; if (_wanted && (audio.error || audio.readyState < 3)) reconnectMusic(Date.now()); });
 
 audio.addEventListener('timeupdate', () => {
   const pct = audio.duration ? audio.currentTime / audio.duration : 0;

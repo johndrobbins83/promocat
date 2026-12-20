@@ -5037,7 +5037,7 @@ html.guest body > :not(#landing):not(#login-modal):not(#notif) { visibility: hid
     <div class="top-bar-tabs">
       <div class="tab active" id="tab-player" onclick="switchTab('player')">PLAYER</div>
       <div class="tab" id="tab-artist" onclick="switchTab('artist')">MANAGE</div>
-      <div class="tab" id="tab-upload" onclick="switchTab('upload')">ADD TRACK</div>
+      <div class="tab" id="tab-upload" onclick="navAddTrack()">ADD TRACK</div>
       <div class="tab" id="tab-connections" onclick="switchTab('connections')" style="display:none">CONNECT</div>
       <div class="tab" id="tab-playlists" onclick="switchTab('playlists')" style="display:none">PLAYLISTS</div>
       <div class="tab" id="tab-admin" onclick="switchTab('admin')" style="display:none">ADMIN</div>
@@ -7230,7 +7230,7 @@ html.guest body > :not(#landing):not(#login-modal):not(#notif) { visibility: hid
         </span>
         <span class="bnav-label">MANAGE</span>
       </button>
-      <button class="bnav-item" id="bnav-upload" onclick="switchTab('upload')">
+      <button class="bnav-item" id="bnav-upload" onclick="navAddTrack()">
         <span class="bnav-icon">
           <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor">
             <path d="M13 11V5h-2v6H5v2h6v6h2v-6h6v-2h-6z"/>
@@ -7376,7 +7376,7 @@ html.guest body > :not(#landing):not(#login-modal):not(#notif) { visibility: hid
       <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></svg>
       <span>MANAGE</span>
     </button>
-    <button class="bnav-item" onclick="document.getElementById('chat-mobile-overlay').classList.remove('open');switchTab('upload')">
+    <button class="bnav-item" onclick="document.getElementById('chat-mobile-overlay').classList.remove('open');navAddTrack()">
       <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></svg>
       <span>ADD</span>
     </button>
@@ -7483,7 +7483,7 @@ const ICON = (() => {
     ${item('inbox', 'inbox', 'Promos', 'navInbox()')}
     ${item('artist', 'star', 'Artists &amp; Labels', "navPages()")}
     ${item('connections', 'people', 'People', "switchTab('connections')", 'data-auth hidden')}
-    ${item('upload', 'plus', 'Add Track', "switchTab('upload')")}
+    ${item('upload', 'plus', 'Add Track', "navAddTrack()")}
     <div class="side-sec"><button type="button" onclick="switchTab('playlists')">Playlists</button><button type="button" title="New playlist" aria-label="New playlist" onclick="switchTab('playlists');plTabNewPlaylist()">${ICON.plus}</button></div>
     <div id="side-playlists"></div>
     ${item('settings', 'gear', 'Settings', "switchTab('settings')")}
@@ -7678,6 +7678,7 @@ function closeAllModals() {
 }
 
 function switchTab(name) {
+  if (name !== 'upload' && _editingTrack) leaveTrackEdit();
   // Close expanded playlist if open
   const popout = document.getElementById('pl-popout');
   if (popout?.classList.contains('open')) popout.classList.remove('open');
@@ -7862,45 +7863,24 @@ function applyUnlock(username, role, token) {
   setTimeout(loadTrackStats, 3000);
 }
 
-function logout() {
+// Logging out restarts the app, so nothing of this account (library, messages, half-filled
+// forms, storage keys) is left in memory for whoever logs in next.
+async function logout({ save = true, notice = '' } = {}) {
   stopTrack();
+  if (save && currentUser && hasUnsavedLocalChanges()) {
+    notify('⏳', 'Saving your last changes…');
+    await Promise.race([flushPlaylistSave().catch(() => {}), new Promise(r => setTimeout(r, 6000))]);
+  }
+  stopBgSync();
+  stopNotifPolling();
   unlocked = false;
   currentUser = null;
   localStorage.removeItem(SESSION_KEY);
-  document.body.classList.remove('admin-unlocked');
-  document.getElementById('user-bar').classList.remove('show');
-  updateTitlebar();
-  const wClose2 = document.getElementById('wbtn-close');
-  if (wClose2) wClose2.title = 'Login';
-  const pill = document.getElementById('tab-user-pill');
-  if (pill) pill.classList.remove('show');
-  const lb = document.getElementById('login-btn');
-  if (lb) { lb.textContent = '🔑 LOGIN'; lb.classList.remove('logged-in'); }
-  document.getElementById('tab-upload').textContent = 'ADD TRACK';
-  document.getElementById('tab-connections').style.display = 'none';
-  const bnavConnLogout = document.getElementById('bnav-connections');
-  if (bnavConnLogout) bnavConnLogout.style.display = 'none';
-  const adminTabEl = document.getElementById('tab-admin');
-  if (adminTabEl) adminTabEl.style.display = 'none';
-  const moreAdminLogout = document.getElementById('more-menu-admin');
-  if (moreAdminLogout) moreAdminLogout.style.display = 'none';
-  document.getElementById('tab-settings').style.display = 'none';
-  document.getElementById('lock-screen').style.display = 'flex';
-  document.getElementById('upload-form').style.display = 'none';
-  myPages = [];
-  labelConns = [];
-  renderLabelConns();
-  syncPages();
-  showPagesHome();
-  switchTab('player');
-  const bellBtn = document.getElementById('wbtn-bell');
-  if (bellBtn) { bellBtn.style.opacity = '0.25'; bellBtn.style.pointerEvents = 'none'; }
-  document.getElementById('notif-panel').classList.remove('open');
-  stopBgSync();
-  stopNotifPolling();
-  showLanding();
-  if (_nav.i > 0) { _nav.skip = true; history.go(-_nav.i); } // Back shouldn't step through the old screens
-  notify('👋', 'Logged out');
+  localStorage.removeItem('pc_cloud_storage');
+  if (notice) try { sessionStorage.setItem('pc_notice', notice); } catch(e) {}
+  _nav.skip = _nav.hold = true;
+  if (_nav.i > 0) history.go(-_nav.i); // Back shouldn't step through the old screens
+  setTimeout(() => location.replace(location.pathname), 200);
 }
 
 // ── LANDING PAGE ──
@@ -7935,7 +7915,13 @@ function hideLanding() {
   showCatLook(_catLook);
   updateAnimPause();
 }
-window.addEventListener('DOMContentLoaded', () => { if (isGuest()) showLanding(); });
+window.addEventListener('DOMContentLoaded', () => {
+  if (!isGuest()) return;
+  showLanding();
+  let notice = '';
+  try { notice = sessionStorage.getItem('pc_notice') || ''; sessionStorage.removeItem('pc_notice'); } catch(e) {}
+  if (notice) { openAuth('signin'); setLoginMsg(notice, false); }
+});
 function openAuth(tab) { showLoginModal(); switchLoginTab(tab); }
 
 // ── LOGIN MODAL ──
@@ -8018,6 +8004,7 @@ async function doLogin() {
     if (btn) { btn.disabled = true; btn.style.opacity = '.5'; }
     const effectiveRole = username.toLowerCase() === 'johnadmin' ? 'admin' : (data.role || 'user');
     localStorage.setItem(SESSION_KEY, JSON.stringify({ username: data.username, role: effectiveRole, token: data.token }));
+    document.getElementById('l-password').value = '';
     hideLoginModal();
     applyUnlock(data.username, effectiveRole, data.token);
     const _atLogin = document.getElementById('tab-admin');
@@ -8062,6 +8049,7 @@ async function doRegister() {
       localStorage.setItem(SESSION_KEY, JSON.stringify({ username, role, token }));
       currentUser = { username, role, token };
       await api('PUT', '/preferences', { displayName: name }).catch(() => {});
+      for (const id of ['r-password', 'r-password2']) document.getElementById(id).value = '';
       hideLoginModal();
       applyUnlock(username, role, token);
       notify('🐾', 'Welcome to PromoCat, ' + name + '!');
@@ -9039,12 +9027,12 @@ async function decodeAudioArrayBuffer(arrayBuf) {
 
 // Fetch a track's audio for analysis. Returns null when it can't be fetched whole
 // (external links only come through the proxy's first 4 MB — not enough for LUFS).
-async function fetchTrackAudioForAnalysis(url, { allowPartial = false } = {}) {
+async function fetchTrackAudioForAnalysis(url, { allowPartial = false, signal } = {}) {
   const resolved = await resolveTrackUrl(url);
   if (!resolved) return null;
   const isInternal = resolved.startsWith(API_BASE);
   const token = currentUser?.token || '';
-  let fetchUrl = resolved, opts = {};
+  let fetchUrl = resolved, opts = { signal };
   if (!isInternal) {
     if (!allowPartial || !currentUser) return null;
     fetchUrl = API_BASE + '/waveform-proxy?url=' + encodeURIComponent(resolved);
@@ -9151,9 +9139,11 @@ function scaleFormBpm(factor) {
 
 // ── Detect BPM + key directly from a File object (upload flow) ──
 async function detectBpmAndKeyFromFile(file) {
+  const form = _trackFormId;
   try {
     const audioBuf = await decodeAudioArrayBuffer(await file.arrayBuffer());
     const r = await analyzeAudioBuffer(audioBuf, { genre: document.getElementById('f-genre')?.value || '' });
+    if (form !== _trackFormId) return {};
     window._pendingAnalysis = r;
     showFormAnalysis(r);
     return r;
@@ -9165,9 +9155,10 @@ async function detectBpmAndKey() {
   const btn = document.getElementById('detect-bpm-key-btn');
   const statusEl = document.getElementById('detect-key-status');
   let audioUrl = document.getElementById('f-audio-url')?.value?.trim();
-  if (!audioUrl && _editingTrackIdx >= 0 && playlist[_editingTrackIdx]?.url) audioUrl = playlist[_editingTrackIdx].url;
+  if (!audioUrl && _editingTrack?.url) audioUrl = _editingTrack.url;
   if (!audioUrl) { notify('😾', 'Add an audio URL or upload a file first'); return; }
 
+  const form = _trackFormId;
   if (btn) { btn.textContent = '⏳ Analyzing...'; btn.disabled = true; }
   if (statusEl) statusEl.textContent = '';
   try {
@@ -9176,11 +9167,13 @@ async function detectBpmAndKey() {
     if (btn) btn.textContent = '⏳ Listening...';
     const audioBuf = await decodeAudioArrayBuffer(arrayBuf);
     const r = await analyzeAudioBuffer(audioBuf, { genre: document.getElementById('f-genre')?.value || '' });
+    if (form !== _trackFormId) return;
     r.forUrl = audioUrl;
     fillFormFromAnalysis(r);
     if (statusEl) statusEl.textContent = '✓';
     notify('⊙', `Detected: ${r.bpm ? formatBpm(r.bpm) + ' BPM' : '?'} · ${r.key || '?'}${r.camelot ? ' (' + r.camelot + ')' : ''}${r.lufs != null ? ' · ' + r.lufs.toFixed(1) + ' LUFS' : ''}`);
   } catch(e) {
+    if (form !== _trackFormId) return;
     notify('😾', 'Analysis failed: ' + (e.message || 'unknown error'));
     if (statusEl) statusEl.textContent = '';
   } finally {
@@ -9375,28 +9368,70 @@ let vizMode = (() => { try { const m = localStorage.getItem('pc_viz_mode'); retu
 const VIZ_MAX_SEC = 30 * 60;   // longer than this (DJ mixes) → waveform only, to cap memory
 
 // ── one decode of the current track, shared by the visualizer and the background analysis ──
-let _trackAudio = { url: null, promise: null, timer: null };
+// This is a second download of a file that is already streaming, so the music always goes first:
+// wait until the player has a cushion, stop if the cushion shrinks, and drop it on a track change.
+let _trackAudio = { url: null, promise: null, timer: null, ctrl: null };
+function musicAhead() {             // seconds already downloaded past the playhead
+  const b = audio.buffered, t = audio.currentTime;
+  for (let i = 0; i < b.length; i++) if (b.start(i) <= t + 0.3 && b.end(i) > t) return b.end(i) - t;
+  return 0;
+}
+function musicCushioned() {
+  if (audio.paused) return true;
+  const ahead = musicAhead();
+  return ahead >= 20 || (audio.duration && audio.currentTime + ahead >= audio.duration - 0.5)
+    || (ahead >= 6 && audio.networkState === HTMLMediaElement.NETWORK_IDLE);   // the browser has all it wants for now
+}
+// On mobile data the extra download waits until the player is open and someone is looking
+function extraDownloadOk() {
+  const c = navigator.connection;
+  return !document.hidden && (!(c && (c.saveData || c.type === 'cellular')) || deckVisible());
+}
 function getTrackAudioBuffer(url, { allowPartial = false } = {}) {
   if (_trackAudio.url === url && _trackAudio.promise) return _trackAudio.promise;
-  clearTimeout(_trackAudio.timer);
-  const promise = (async () => {
-    await whenVisible();
-    if (_trackAudio.promise !== promise) return null; // skipped past while minimized
-    const ab = await fetchTrackAudioForAnalysis(url, { allowPartial });
-    if (!ab) return null;
-    return decodeAudioArrayBuffer(ab);
+  dropTrackAudio();
+  const job = { url, promise: null, timer: null, ctrl: null, waiting: true }, stale = () => _trackAudio !== job;
+  const pause = ms => new Promise(r => setTimeout(r, ms));
+  job.promise = (async () => {
+    await null;                                       // let _trackAudio be set first
+    for (let tries = 0; tries < 3; tries++) {
+      for (let good = 0; good < 2 + tries * 8;) {     // a steady cushion, longer after each failed try
+        if (stale()) return null;
+        good = extraDownloadOk() && musicCushioned() ? good + 1 : 0;
+        await pause(250);
+      }
+      const ctrl = job.ctrl = new AbortController(), src = new URL(url, location.href).href;
+      const guard = setInterval(() => {
+        if (!audio.paused && audio.currentSrc === src && !audio.ended && audio.currentTime + musicAhead() < audio.duration - 0.5 && musicAhead() < 4) ctrl.abort();
+      }, 250);
+      try {
+        const ab = await fetchTrackAudioForAnalysis(url, { allowPartial, signal: ctrl.signal });
+        clearInterval(guard);
+        if (!ab) return null;
+        await whenVisible();                          // decoding is the heavy part: never while minimized
+        return stale() ? null : await decodeAudioArrayBuffer(ab);
+      } catch (e) { if (e.name !== 'AbortError') throw e; }
+      finally { clearInterval(guard); }
+    }
+    throw new Error('connection too slow for the live view');
   })();
-  _trackAudio = { url, promise, timer: null };
-  promise.catch(() => {}).finally(() => {
+  _trackAudio = job;
+  job.promise.catch(() => {}).finally(() => {
     // drop the full-resolution buffer once consumers have had it
-    _trackAudio.timer = setTimeout(() => { if (_trackAudio.promise === promise) _trackAudio = { url: null, promise: null, timer: null }; }, 60000);
+    job.timer = setTimeout(() => { if (!stale()) dropTrackAudio(); }, 60000);
   });
-  return promise;
+  return job.promise;
+}
+function dropTrackAudio() {
+  clearTimeout(_trackAudio.timer);
+  _trackAudio.ctrl?.abort();
+  _trackAudio = { url: null, promise: null, timer: null, ctrl: null };
 }
 
 // Reduced copy for drawing: ~22 kHz, Int16, stereo kept for the XY scope
 let _vizPcm = null;          // { url, sr, L, R, n, partial }
 let _vizPcmLoading = null;   // url being loaded
+let _vizPcmSeq = 0;
 function pcmFromBuffer(buf, url) {
   const srcSr = buf.sampleRate, f = srcSr >= 64000 ? 4 : srcSr >= 32000 ? 2 : 1;
   const n = Math.floor(buf.length / f), sr = srcSr / f;
@@ -9416,13 +9451,14 @@ async function vizEnsurePcm(url) {
   if (_vizPcm && _vizPcm.url === url) return;
   if (_vizPcmLoading === url) return;
   _vizPcmLoading = url; _vizPcm = null;
+  const seq = ++_vizPcmSeq;
   try {
     const buf = await getTrackAudioBuffer(url, { allowPartial: true });
-    if (_vizPcmLoading !== url) return;            // track changed meanwhile
+    if (seq !== _vizPcmSeq) return;                // track changed meanwhile
     if (buf && buf.duration <= VIZ_MAX_SEC) _vizPcm = pcmFromBuffer(buf, url);
     else _vizPcm = { url, none: true };
-  } catch (e) { if (_vizPcmLoading === url) _vizPcm = { url, none: true }; }
-  if (_vizPcmLoading === url) _vizPcmLoading = null;
+  } catch (e) { if (seq === _vizPcmSeq) _vizPcm = { url, none: true }; }
+  if (seq === _vizPcmSeq) _vizPcmLoading = null;
 }
 
 // ── small FFT (radix-2, in place) ──
@@ -9489,7 +9525,8 @@ function vizAgc(pcm, s0, n) {
   return Math.max(1, Math.min(6, 0.92 / Math.max(_vizEnv, 0.05)));
 }
 
-function vizSample(ch, i) { return i >= 0 && i < _vizPcm.n ? ch[i] / 32767 : 0; }
+function vizSample(ch, i) { return ch[i] / 32767 || 0; }
+const VIZ_QUIET = { sr: 22050, n: 0, L: new Int16Array(0), R: new Int16Array(0), mono: true };   // shown until the samples arrive
 
 function vizDraw(now) {
   const cv = eqCanvas, g = eqCtx;
@@ -9511,23 +9548,24 @@ function vizDraw(now) {
     catRig.setLevel(Math.max(0, Math.min(1, (db + 30) / 24)));
   } else catRig.setLevel(null);
 
-  const live = pcm && inRange, wave = vizMode === 'wave';
-  if (wave || !live) {
+  const live = pcm && inRange, wave = vizMode === 'wave', loading = !live && _vizPcmLoading && _vizPcmLoading === _vizCurUrl();
+  if (wave || !(live || loading)) {
     const top = wave ? Math.round(H * WAVE_PART) : H, col = vizColors();
     paintWaveform(top);
     if (wave) vizLevels(g, W, top, H, dpr, live ? vizMeasure(dt, pcm, Math.floor(t * pcm.sr), now) : null, col);
-    const msg = _vizPcmLoading ? 'Loading live view…' : _vizPcm?.none ? 'Live view unavailable for this track' : pcm && !inRange ? 'Live view covers the first part only' : '';
+    const msg = loading ? 'Loading live view…' : _vizPcm?.none ? 'Live view unavailable for this track' : pcm && !inRange ? 'Live view covers the first part only' : '';
     if (msg && curIdx >= 0) vizLabel(g, msg, W, H, dpr, col.text);
     return;
   }
   g.clearRect(0, 0, W, H);
   const col = vizColors();
-  const center = Math.floor(t * pcm.sr);
+  const src = live ? pcm : VIZ_QUIET, center = Math.floor(t * src.sr);   // always the chosen view, quiet until its samples load
 
-  if (vizMode === 'spectrum') vizSpectrum(g, W, H, dpr, dt, pcm, center, col);
-  else if (vizMode === 'scope') vizScope(g, W, H, dpr, pcm, center, col);
-  else if (vizMode === 'xy') vizXY(g, W, H, dpr, pcm, center, col);
-  else if (vizMode === 'meter') vizLoudness(g, W, H, dpr, dt, pcm, center, col, now);
+  if (vizMode === 'spectrum') vizSpectrum(g, W, H, dpr, dt, src, center, col);
+  else if (vizMode === 'scope') vizScope(g, W, H, dpr, src, center, col);
+  else if (vizMode === 'xy') vizXY(g, W, H, dpr, src, center, col);
+  else if (vizMode === 'meter') vizLoudness(g, W, H, dpr, dt, src, center, col, now);
+  if (loading && vizMode !== 'meter') vizLabel(g, 'Loading live view…', W, H, dpr, col.text);
 
   // thin progress strip along the bottom so the position is always visible
   const prog = audio.duration ? audio.currentTime / audio.duration : 0;
@@ -10328,6 +10366,7 @@ async function handleArtUpload(input) {
   if (!file) return;
   if (!file.type.startsWith('image/')) { notify('😾', 'Please select an image file'); return; }
 
+  const form = _trackFormId;
   const preview  = document.getElementById('art-preview');
   const imgEl    = document.getElementById('art-preview-img');
   const statusLabel = document.getElementById('art-url-status-label');
@@ -10353,6 +10392,7 @@ async function handleArtUpload(input) {
       const xhr = new XMLHttpRequest();
       xhr.onload = () => {
         URL.revokeObjectURL(objUrl);
+        if (form !== _trackFormId) return;
         try {
           const data = JSON.parse(xhr.responseText);
           if (data.ok && data.url) {
@@ -10367,7 +10407,7 @@ async function handleArtUpload(input) {
           _encodeArtAsBase64(file, imgEl, statusLabel);
         }
       };
-      xhr.onerror = () => { URL.revokeObjectURL(objUrl); _encodeArtAsBase64(file, imgEl, statusLabel); };
+      xhr.onerror = () => { URL.revokeObjectURL(objUrl); if (form === _trackFormId) _encodeArtAsBase64(file, imgEl, statusLabel); };
       xhr.open('POST', API_BASE + '/upload-track-art');
       xhr.setRequestHeader('Authorization', 'Bearer ' + token);
       xhr.setRequestHeader('Content-Type', file.type || 'image/jpeg');
@@ -10383,6 +10423,7 @@ async function handleArtUpload(input) {
 }
 
 function _encodeArtAsBase64(file, imgEl, statusLabel) {
+  const form = _trackFormId;
   statusLabel.textContent = '⏳ Processing...';
   const reader = new FileReader();
   reader.onload = (e) => {
@@ -10391,6 +10432,7 @@ function _encodeArtAsBase64(file, imgEl, statusLabel) {
     const ctx = canvas.getContext('2d');
     const img = new Image();
     img.onload = () => {
+      if (form !== _trackFormId) return;
       let w = img.width, h = img.height;
       if (w > MAX || h > MAX) {
         if (w > h) { h = Math.round(h * MAX / w); w = MAX; }
@@ -10507,6 +10549,15 @@ function checkAudioUrl() {
 
 // ─────────────── ADD TRACK ───────────────
 function resetTrackForm() {
+  _trackFormId++;
+  _trackUploading?.stop();
+  _trackUploading = null;
+  window._pendingAnalysis = window._pendingWaveform = null;
+  showFormAnalysis(null);
+  for (const id of ['r2-upload-status', 'detect-key-status']) document.getElementById(id).textContent = '';
+  document.getElementById('r2-progress-wrap').style.display = 'none';
+  for (const id of ['fs-links', 'fs-contact']) document.getElementById(id).classList.remove('open');
+  document.getElementById('fs-info').classList.add('open');
   document.getElementById('f-audio-url').value = '';
   document.getElementById('audio-url-status').textContent = '';
   document.getElementById('audio-url-status').className = 'audio-url-status';
@@ -10786,13 +10837,25 @@ function fireTrackEvent(type, track, extra = {}) {
 }
 
 // ─────────────── TRACK EDIT ───────────────
-let _editingTrackIdx = -1; // -1 = adding new, >= 0 = editing existing
+// The track being edited, or null when adding a new one. Kept as the track itself, not its
+// position: a background sync or a delete can move tracks while the form is open.
+let _editingTrack = null;
+function editingIdx() {
+  if (!_editingTrack) return -1;
+  const i = playlist.indexOf(_editingTrack);
+  return i >= 0 ? i : playlist.findIndex(t => t.id && t.id === _editingTrack.id);
+}
+// Changes every time the form is cleared or given another track. Uploads and analysis remember
+// it, so a slow one can never land in a form that has moved on.
+let _trackFormId = 0, _trackUploading = null;   // _trackUploading: { form, stop } while a file is going up
 
 function editTrack(e, i) {
   e.stopPropagation();
   if (!unlocked) { notify('😾', 'Log in to edit tracks!'); return; }
-  _editingTrackIdx = i;
   const t = playlist[i];
+  if (!t) return;
+  resetTrackForm();
+  _editingTrack = t;
 
   // Populate form with track data
   document.getElementById('f-audio-url').value = t.url || '';
@@ -10802,7 +10865,6 @@ function editTrack(e, i) {
   document.getElementById('f-year').value      = t.year   || '';
   document.getElementById('f-bpm').value       = formatBpm(t.bpm);
   document.getElementById('f-key').value       = t.key    || '';
-  window._pendingAnalysis = null;
   showFormAnalysis(t.analysisVersion >= 2 ? t : null);
   document.getElementById('f-genre').value     = t.genre  || '';
   setArtValue(t.artUrl || '');
@@ -10847,7 +10909,9 @@ function editTrack(e, i) {
 }
 
 function submitTrackForm() {
-  if (_editingTrackIdx >= 0) saveTrackEdit();
+  if (_trackUploading) { notify('⏳', 'Your track is still uploading. Save once it has finished.'); return; }
+  if ((document.getElementById('art-url-status-label')?.textContent || '').startsWith('⏳')) { notify('⏳', 'Please wait, the picture is still uploading.'); return; }
+  if (_editingTrack) saveTrackEdit();
   else addTrack();
 }
 
@@ -10867,7 +10931,7 @@ function plTouchEnd(e, idx) {
   const dx = Math.abs(e.changedTouches[0].clientX - _plTouchStartX);
   if (dy < 10 && dx < 10) {
     e.preventDefault();
-    loadTrack(idx);
+    playFrom(idx);
   }
 }
 
@@ -10893,8 +10957,7 @@ function initPlListTouch() {
     const idx = parseInt(el.dataset.trackIdx);
     if (!isNaN(idx)) {
       e.preventDefault();
-      _userHasInteracted = true;
-      loadTrack(idx);
+      playFrom(idx);
     }
   }, { passive: false });
 }
@@ -11656,15 +11719,8 @@ function showDeleteTrackModal(idx, t, title, inPlaylists) {
 }
 
 function saveTrackEdit() {
-  const i = _editingTrackIdx;
-  if (i < 0 || i >= playlist.length) return;
-
-  // Check if art upload is still processing
-  const artStatus = document.getElementById('art-url-status-label')?.textContent || '';
-  if (artStatus.startsWith('⏳')) {
-    notify('⏳', 'Please wait — image still processing...');
-    return;
-  }
+  const i = editingIdx();
+  if (i < 0) { notify('😾', 'That track is no longer in your library, so there is nothing to save.'); return; }
 
   const t = playlist[i];
   const oldUrl = t.url; // capture before overwrite
@@ -11676,6 +11732,11 @@ function saveTrackEdit() {
   t.year    = document.getElementById('f-year').value.trim();
   t.bpm     = parseBpmInput(document.getElementById('f-bpm').value);
   t.key     = document.getElementById('f-key')?.value.trim()     || '';
+  if (t.url !== oldUrl) { // a different file: its waveform, beat grid and loudness are not the old one's
+    t.waveform = window._pendingWaveform || null;
+    for (const f of [...ANALYSIS_FIELDS, 'beatBpm', 'camelot', 'analysisVersion']) delete t[f];
+  }
+  window._pendingWaveform = null;
   if (window._pendingAnalysis && (!window._pendingAnalysis.forUrl || window._pendingAnalysis.forUrl === t.url)) mergePendingAnalysis(t);
   window._pendingAnalysis = null;
   t.genre   = document.getElementById('f-genre').value;
@@ -11696,7 +11757,8 @@ function saveTrackEdit() {
   playlist[i] = t;
 
   // If the audio URL changed and the old one was an R2 file we own, delete it from storage
-  if (oldUrl && t.url !== oldUrl && oldUrl.includes('/audio/') && currentUser) {
+  if (oldUrl && t.url !== oldUrl && oldUrl.includes('/audio/') && currentUser
+      && !playlist.some(x => x.url === oldUrl)) {
     const oldKey = oldUrl.split('/audio/')[1]?.split('?')[0];
     if (oldKey) {
       api('DELETE', '/audio/' + oldKey, null)
@@ -11720,13 +11782,19 @@ function saveTrackEdit() {
   notify('💾', '"' + t.title + '" updated!');
 }
 
-function cancelTrackEdit() {
-  _editingTrackIdx = -1;
-  document.getElementById('upload-title').textContent     = '🎵 ADD TRACK TO PROMOCAT';
+// Back to a blank Add Track form. Every way out of editing ends here: save, cancel, Back, any menu.
+function leaveTrackEdit() {
+  _editingTrack = null;
+  resetTrackForm();
+  document.getElementById('upload-title').textContent     = 'ADD TRACK TO PROMOCAT';
   document.getElementById('track-submit-btn').textContent = 'ADD TO PLAYLIST';
   document.getElementById('track-cancel-btn').textContent = '← BACK TO PLAYER';
+}
+function cancelTrackEdit() {
+  if (_editingTrack) leaveTrackEdit();
   switchTab('player');
 }
+function navAddTrack() { if (_editingTrack) leaveTrackEdit(); switchTab('upload'); }
 
 // ─────────────── PLAYLIST PERSISTENCE ───────────────
 
@@ -12034,7 +12102,7 @@ function renderPlaylistRows(list, filtered) {
 
       <!-- LEFT: number + stars + info (clickable to play) -->
       <div class="pl-left"
-        onclick="${_trackEditMode ? '' : `_userHasInteracted=true;loadTrack(${origIdx})`}"
+        onclick="${_trackEditMode ? '' : `playFrom(${origIdx})`}"
         data-track-idx="${origIdx}"
         style="${_trackEditMode ? 'cursor:default;' : ''}">
         <span class="pl-num${origIdx===curIdx?' cur':''}">${dispIdx+1}</span>
@@ -12118,6 +12186,9 @@ function delTrack(e, i) {
 }
 
 // ─────────────── PLAYBACK ───────────────
+// Someone chose this track: start it, whatever was happening before
+function playFrom(i) { _userHasInteracted = true; isPlaying = true; return loadTrack(i); }
+
 async function loadTrack(i) {
   if (i < 0 || i >= playlist.length) return;
   rememberQueue(i);
@@ -12126,6 +12197,8 @@ async function loadTrack(i) {
   const t = playlist[i];
   // Resolve private R2 URLs to signed streaming URLs
   const resolvedUrl = await resolveTrackUrl(t.url);
+  if (curIdx !== i) return;   // another track was picked meanwhile
+  if (_trackAudio.url !== resolvedUrl) dropTrackAudio();
   audio.src = resolvedUrl;
   buildWaveform(resolvedUrl); // decode waveform offline
   vizOnTrack(resolvedUrl);    // live visualizer samples
@@ -12181,6 +12254,7 @@ async function loadTrack(i) {
     audio.load();
     audio.play().catch(e => {
       console.warn('Audio play failed:', e);
+      if (!audio.paused || lostSignal() || curIdx !== i) return;      // replaced by a newer track, or being retried by keepMusicGoing
       isPlaying = false;
       setSt('⏹ STOP', false);
     });
@@ -12206,7 +12280,7 @@ function updateMediaSession(t) {
       ? [{ src: t.artUrl, sizes: '512x512' }]
       : [{ src: location.origin + '/favicon.png', sizes: '512x512', type: 'image/png' }]
   });
-  navigator.mediaSession.setActionHandler('play',     () => { isPlaying=true;  audio.play().catch(()=>{}); setSt('▶ PLAY', true); startBob(); });
+  navigator.mediaSession.setActionHandler('play',     () => playTrack());
   navigator.mediaSession.setActionHandler('pause',    () => { isPlaying=false; audio.pause(); setSt('⏸ PAUSE', false); stopBob(); });
   navigator.mediaSession.setActionHandler('previoustrack', () => prevTrack());
   navigator.mediaSession.setActionHandler('nexttrack',     () => nextTrack());
@@ -12231,10 +12305,14 @@ function playTrack() {
     loadTrack(0);
     return;
   }
+  if (audio.error) { retryMusic(); return; }
   isPlaying = true;
   document.querySelector('.cat-svg').classList.add('bobbing');
   startBob();
-  audio.play().catch(e => { console.warn('Audio play failed:', e); notify('😾', 'Could not play — check URL or CORS'); });
+  audio.play().catch(e => {
+    console.warn('Audio play failed:', e);
+    if (e.name !== 'AbortError' && !lostSignal()) notify('😾', 'Could not play this track. Check the audio link.');
+  });
   setSt('▶ PLAY', true);
   if ('mediaSession' in navigator) navigator.mediaSession.playbackState = 'playing';
  
@@ -12373,13 +12451,18 @@ function stopPlayTracking() {
 
 audio.addEventListener('play',  () => {
   isPlaying=true; setSt('▶ PLAY', true);
-  document.querySelector('.cat-svg').classList.add('bobbing');
+  startBob();   // also when the phone itself resumes us after a call or a spoken direction
   if (curIdx >= 0 && playlist[curIdx]) {
     fireTrackEvent('play', playlist[curIdx]);
   }
   startPlayTracking();
 });
+// The browser also "pauses" when a track cannot be loaded, e.g. with no signal as it starts.
+// Nobody pressed pause then, so stay in play and let keepMusicGoing() retry.
+const lostSignal = () => isPlaying && audio.paused && !!audio.error && !!audio.currentSrc;
+const musicOn = () => isPlaying && (!audio.paused || lostSignal());
 audio.addEventListener('pause', () => {
+  if (lostSignal()) return;
   if (!audio.ended) {
     isPlaying = false;
     document.querySelector('.cat-svg').classList.remove('bobbing');
@@ -13025,6 +13108,7 @@ function uploadGalleryPhoto(i, input) {
   if (file.size > 2 * 1024 * 1024) { notify('😾', 'Max 2MB per photo'); return; }
   if (!currentUser) return;
   notify('⏳', 'Uploading photo...');
+  const page = _editPage;
   const session = JSON.parse(localStorage.getItem(SESSION_KEY) || '{}');
   fetch(API_BASE + '/upload-gallery-photo', {
     method: 'POST',
@@ -13036,6 +13120,7 @@ function uploadGalleryPhoto(i, input) {
     },
     body: file,
   }).then(r => r.json()).then(data => {
+    if (page !== _editPage) return;   // that page's form has been closed
     if (data.ok && data.url) {
       _galleryPhotos[i] = data.url;
       renderGallerySlots();
@@ -13750,6 +13835,7 @@ function sbReset() {
 }
 async function sbEdit(i) {
   const s = _adminSkins[i]; if (!s) return;
+  sbReset();
   const set = (id, val) => { const el = document.getElementById(id); if (el) el.value = val; };
   set('sb-name', s.name); set('sb-subtitle', s.subtitle||''); set('sb-app-title', s.appTitle||'');
   // Wave colors
@@ -13858,6 +13944,8 @@ function sbDelete(i) {
   const name = _adminSkins[i]?.name;
   if (!confirm('Delete "' + name + '"?')) return;
   _adminSkins.splice(i, 1);
+  const ed = document.getElementById('sb-editing-idx'); // the one being edited has moved, or is gone
+  if (ed && +ed.value === i) sbReset(); else if (ed && +ed.value > i) ed.value = +ed.value - 1;
   const ti = THEMES.findIndex(t => t.adminSkin && t.name === name);
   if (ti >= 0) THEMES.splice(ti, 1);
   saveAdminSkins(); buildThemePicker(); renderSavedSkins();
@@ -16490,7 +16578,7 @@ audio.addEventListener('play', () => {
 
 // Restart sleep timer when music stops/pauses
 audio.addEventListener('pause', () => {
-  if (!audio.ended) {
+  if (!audio.ended && !lostSignal()) {
     clearTimeout(sleepTimer);
     sleepTimer = setTimeout(sleepCat, SLEEP_IDLE_MS);
   }
@@ -16600,7 +16688,13 @@ let _suppressThemeToast = false; // true during auto-applied theme changes
 function hasUnsavedLocalChanges() {
   return _syncTimer !== null || _saveInFlight || _localRev !== _savedRev;
 }
-function isPlaylistEditorOpen() { return _plEditorOpen; }
+// These work with positions in the library, so a background sync waits until they close
+const _anytimeLayers = ['now-playing', 'user-menu', 'more-menu', 'alerts', 'chat', 'chat-convo', 'lightbox', 'quickstart', 'login', 'storage'];
+function isPlaylistEditorOpen() {
+  return _plEditorOpen || openLayers().some(l => !_anytimeLayers.includes(l.id));
+}
+// After a sync: the same items, wherever they are now
+const _sameItem = (list, x) => !x ? -1 : list.findIndex(y => x.id ? y.id === x.id : x.url ? y.url === x.url : y.name === x.name);
 
 async function syncPlaylistData() {
   _syncPlaylistDataCount++;
@@ -16628,7 +16722,9 @@ async function syncPlaylistData() {
       if (JSON.stringify(stripArtForSync(merged)) !== JSON.stringify(stripArtForSync(playlist))) {
         // Keep the currently-playing track pointer on the same track
         const playing = curIdx >= 0 ? playlist[curIdx] : null;
+        const picked = [...pickedTracks].map(i => playlist[i]);
         playlist = merged;
+        pickedTracks = new Set(picked.map(t => _sameItem(playlist, t)).filter(i => i >= 0));
         if (playing) {
           const ni = playlist.findIndex(t => (playing.id && t.id === playing.id) || t.url === playing.url);
           curIdx = ni;
@@ -16640,8 +16736,10 @@ async function syncPlaylistData() {
     // Playlists — apply any server change (not just a different count), unless editing
     if (Array.isArray(data.promoPlaylists) && !lockedOut && !isPlaylistEditorOpen()) {
       if (JSON.stringify(data.promoPlaylists) !== JSON.stringify(promoPlaylists)) {
+        const viewing = promoPlaylists[_activePlPlaylistIdx], sending = promoPlaylists[activePromoPlIdx];
         promoPlaylists = data.promoPlaylists;
-        if (_activePlPlaylistIdx >= promoPlaylists.length) clearPlaylistView();
+        activePromoPlIdx = _sameItem(promoPlaylists, sending);
+        if (viewing) { _activePlPlaylistIdx = _sameItem(promoPlaylists, viewing); if (_activePlPlaylistIdx < 0) clearPlaylistView(); }
         cacheSet(CACHE_PROMO_PL(), promoPlaylists);
         renderPlTab();
         renderSavedPromoList();
@@ -16659,11 +16757,11 @@ async function syncPlaylistData() {
       }
     }
     // Inbox
-    if (Array.isArray(data.inbox) && !lockedOut) {
+    if (Array.isArray(data.inbox) && !lockedOut && !isPlaylistEditorOpen()) {
       const newCount = data.inbox.filter(t => !t.listened).length;
       const oldCount = inbox.filter(t => !t.listened).length;
       const hasNew   = data.inbox.length > inbox.length || newCount > oldCount;
-      inbox = data.inbox;
+      setInbox(data.inbox);
       // Only notify about new promos after the first sync (not on initial page load)
       if (hasNew && _appFullyLoaded) notify('📬', (newCount - oldCount > 0 ? (newCount - oldCount) : 1) + ' new track' + (newCount - oldCount !== 1 ? 's' : '') + ' in your promos!');
       updateInboxBadge();
@@ -16710,12 +16808,12 @@ async function loadCloudPlaylist() {
   try {
     const { ok, data, status } = await api('GET', '/playlist', null);
     if (!ok) {
-      if (status === 401) { notify('🔑', 'Session expired — please log in again'); logout(); return; }
+      if (status === 401) { logout({ save: false, notice: 'You’ve been logged out. Log in to carry on.' }); return; }
       if (status === 404) return; // silently ignore — not yet provisioned
       throw new Error('status ' + status);
     }
     if (data.serverTime) _inboxSyncedAt = data.serverTime;
-    if (Array.isArray(data.inbox)) { inbox = data.inbox; updateInboxBadge(); }
+    if (Array.isArray(data.inbox)) { setInbox(data.inbox); updateInboxBadge(); }
 
     if (Array.isArray(data.playlist)) {
       if (data.playlist.length > 0) {
@@ -16824,6 +16922,12 @@ function restoreLocalArt(cloudTracks) {
 // INBOX — tracks submitted by others
 // ═══════════════════════════════════════════════
 let inbox = [];
+// New promos arrive at the top: keep pointing at the one that is playing
+function setInbox(list) {
+  const playing = inbox[inboxCurIdx];
+  inbox = list;
+  if (playing) inboxCurIdx = _sameItem(inbox, playing);
+}
 let _inboxRemoved = []; // ids removed here, sent with every save
 function takeFromInbox(i) {
   const [t] = inbox.splice(i, 1);
@@ -17022,11 +17126,13 @@ function loadInboxTrack(i) {
   inboxCurIdx = i;
   // Resolve r2:// URLs before playing
   resolveTrackUrl(t.url).then(resolvedUrl => {
+    if (inboxCurIdx !== i) return;   // another track was picked meanwhile
+    if (_trackAudio.url !== resolvedUrl) dropTrackAudio();
     audio.src = resolvedUrl;
     vizOnTrack(resolvedUrl);
     maybeBackgroundAnalyze(t, saveInbox);
     audio.load();
-    audio.play().catch(() => notify('😾', 'Could not play — check URL'));
+    audio.play().catch(e => { if (e.name !== 'AbortError' && !lostSignal()) notify('😾', 'Could not play this track. Check the audio link.'); });
   });
 
   // Update LCD display
@@ -17348,7 +17454,7 @@ async function syncPlaylistToCloud() {
         if (data?.blocked) console.warn('[PromoCat] Server refused an empty-library save');
         // Server may have merged in inbox tracks that arrived while we were editing
         if (Array.isArray(data?.inbox) && data.inbox.length !== inbox.length) {
-          inbox = data.inbox; updateInboxBadge();
+          setInbox(data.inbox); updateInboxBadge();
           if (playlistMode === 'inbox') renderInbox();
         }
         if (data?.serverTime) _inboxSyncedAt = data.serverTime;
@@ -17449,8 +17555,10 @@ function handleHeroImageUpload(input) {
   const file = input.files[0];
   if (!file) return;
   if (file.size > 4 * 1024 * 1024) { notify('😾', 'Banner too large — max 4MB'); input.value = ''; return; }
+  const page = _editPage;
   const reader = new FileReader();
   reader.onload = (e) => {
+    if (page !== _editPage) return;
     _heroImageData = e.target.result;
     document.getElementById('s-hero-filename').textContent = file.name;
     document.getElementById('s-hero-url').value = '';
@@ -17485,8 +17593,10 @@ function handleArtistPhotoUpload(input) {
   const file = input.files[0];
   if (!file) return;
   if (file.size > 2 * 1024 * 1024) { notify('😾', 'Photo too large — max 2MB'); input.value = ''; return; }
+  const page = _editPage;
   const reader = new FileReader();
   reader.onload = (e) => {
+    if (page !== _editPage) return;
     _artistPhotoData = e.target.result;
     const fname = document.getElementById('s-artist-photo-filename');
     if (fname) fname.textContent = file.name;
@@ -17554,15 +17664,15 @@ function loadUserProfileSection() {
   } catch(e) {}
   try {
     const saved = JSON.parse(localStorage.getItem(USER_PROFILE_KEY()) || '{}');
-    if (saved.about && document.getElementById('up-about')) document.getElementById('up-about').value = saved.about;
-    if (saved.contactEmail && document.getElementById('up-contact-email')) document.getElementById('up-contact-email').value = saved.contactEmail;
+    document.getElementById('up-about').value = saved.about || '';
+    document.getElementById('up-contact-email').value = saved.contactEmail || '';
     // Use cloud photo if available, otherwise fall back to localStorage
     const photo = cloudPhoto || saved.photo || '';
     if (photo) {
       document.getElementById('s-photo').value = photo.startsWith('data:') ? '' : photo;
       _profilePhotoData = photo.startsWith('data:') ? photo : null;
       showProfilePhotoPreview(photo);
-    }
+    } else clearProfilePhoto();
   } catch(e) {}
   updateManagedArtistsList();
   const connCount = document.getElementById('up-connections-count');
@@ -18208,7 +18318,7 @@ async function submitFeedback() {
     // Refresh inbox display
     const pl = await api('GET', '/playlist', null);
     if (pl.ok && Array.isArray(pl.data.inbox)) {
-      inbox = pl.data.inbox;
+      setInbox(pl.data.inbox);
       renderInbox();
     }
   } catch(e) { notify('😾', 'Could not reach server'); }
@@ -19237,6 +19347,7 @@ function renderConvoList() {
 }
 
 async function openChatConvo(username, displayName) {
+  swapDraft('chat-input-panel', username);
   _chatPanelUser = username;
   _chatPanelName = displayName || username;
   const nameEl = document.getElementById('chat-panel-name');
@@ -19251,9 +19362,10 @@ async function openChatConvo(username, displayName) {
 
 async function fetchChatMessagesPanel() {
   if (!_chatPanelUser) return;
+  const who = _chatPanelUser;
   try {
-    const { ok, data } = await api('GET', '/chat/' + _chatPanelUser, null);
-    if (!ok) return;
+    const { ok, data } = await api('GET', '/chat/' + who, null);
+    if (!ok || who !== _chatPanelUser) return;
     _chatMessages = data.messages || [];
     renderChatMessagesPanel();
     (typeof loadChatBadgesOnly === 'function' ? loadChatBadgesOnly() : loadConvoList()).catch?.(() => {});
@@ -19310,6 +19422,15 @@ let _cwName = null;  // active convo display name
 let _cwMsgs = [];    // messages for active convo
 let _cwMinimized = false;
 const _isMobile = () => window.innerWidth < 900;
+
+const _chatDrafts = {};   // username → text not sent yet
+function swapDraft(inputId, to) {
+  const el = document.getElementById(inputId);
+  if (!el) return;
+  if (el._for) _chatDrafts[el._for] = el.value;
+  el._for = to;
+  el.value = _chatDrafts[to] || '';
+}
 
 // ── Open the messenger (called from 💬 icon / convos) ──
 function openMessenger(username, displayName) {
@@ -19383,6 +19504,8 @@ function cwOpenConvo(username, displayName) {
   _cwOpenConvo(username, displayName);
 }
 async function _cwOpenConvo(username, displayName) {
+  swapDraft('cw-input', username);
+  if (_cwUser !== username) { _cwMsgs = []; document.getElementById('cw-messages').innerHTML = ''; }
   _cwUser = username;
   _cwName = displayName || username;
   document.getElementById('cw-list').style.display = 'none';
@@ -19397,9 +19520,10 @@ async function _cwOpenConvo(username, displayName) {
 }
 async function cwFetchMessages() {
   if (!_cwUser) return;
+  const who = _cwUser;
   try {
-    const { ok, data } = await api('GET', '/chat/' + _cwUser, null);
-    if (!ok) return;
+    const { ok, data } = await api('GET', '/chat/' + who, null);
+    if (!ok || who !== _cwUser) return;   // another conversation was opened meanwhile
     _cwMsgs = data.messages || [];
     cwRenderMessages();
     (typeof loadChatBadgesOnly === 'function' ? loadChatBadgesOnly() : loadConvoList()).catch?.(() => {}).then(cwRenderList);
@@ -19493,6 +19617,8 @@ function cmoOpenConvo(username, displayName) {
   _cmoOpenConvo(username, displayName);
 }
 async function _cmoOpenConvo(username, displayName) {
+  swapDraft('cmo-input', username);
+  if (_cwUser !== username) { _cwMsgs = []; document.getElementById('cmo-messages').innerHTML = ''; }
   _cwUser = username;
   _cwName = displayName || username;
   document.getElementById('cmo-list').style.display = 'none';
@@ -19509,9 +19635,10 @@ async function _cmoOpenConvo(username, displayName) {
 }
 async function cmoFetchMessages() {
   if (!_cwUser) return;
+  const who = _cwUser;
   try {
-    const { ok, data } = await api('GET', '/chat/' + _cwUser, null);
-    if (!ok) return;
+    const { ok, data } = await api('GET', '/chat/' + who, null);
+    if (!ok || who !== _cwUser) return;   // another conversation was opened meanwhile
     _cwMsgs = data.messages || [];
     cmoRenderMessages();
     (typeof loadChatBadgesOnly === 'function' ? loadChatBadgesOnly() : loadConvoList()).catch?.(() => {}).then(cmoRenderList);
@@ -19877,13 +20004,7 @@ function applySoundCloudTrack(file) {
   const artistInput = document.getElementById('f-artist');
   if (titleInput  && !titleInput.value.trim())  titleInput.value  = file.title  || '';
   if (artistInput && !artistInput.value.trim()) artistInput.value = file.artist || '';
-  // Store art URL
-  if (file.artUrl) {
-    const artInput = document.getElementById('f-art-data');
-    if (artInput && !artInput.value) {
-      document.getElementById('f-art-url-input') && (document.getElementById('f-art-url-input').value = file.artUrl);
-    }
-  }
+  if (file.artUrl && !getArtValue()) setArtValue(file.artUrl);
   closeStorageBrowser();
   switchTab('upload');
   if (typeof openSection === 'function') openSection('fs-info');
@@ -20482,6 +20603,9 @@ function convertGDriveUrl(url) {
 async function uploadToR2(input) {
   const file = input.files[0];
   if (!file) return;
+  _trackUploading?.stop();
+  const form = _trackFormId, mine = _trackUploading = { form, stop() {} };   // stop(): this upload is no longer wanted
+  const done = () => { if (_trackUploading === mine) _trackUploading = null; };
 
   // ── External storage intercept ──────────────────────────────
   // If the user has connected their own bucket, upload there instead
@@ -20505,6 +20629,7 @@ async function uploadToR2(input) {
 
     try {
       const publicUrl = await uploadToExternalStorage(file, (loaded, total) => {
+        if (form !== _trackFormId) return;
         const pct   = Math.round(loaded / total * 100);
         const mbps  = (loaded / 1024 / 1024) / ((Date.now() - startTime) / 1000);
         progBar.style.width = pct + '%';
@@ -20512,6 +20637,7 @@ async function uploadToR2(input) {
         progSpeed.textContent = mbps.toFixed(1) + ' MB/s';
       });
 
+      if (form !== _trackFormId) return;
       progBar.style.width = '100%';
       progBar.style.background = '#44ff88';
       progPct.textContent = '100%';
@@ -20532,6 +20658,7 @@ async function uploadToR2(input) {
 
       // Waveform + BPM detection still runs on the file
       computeWaveformFromFile(file).then(peaks => {
+        if (form !== _trackFormId) return;
         window._pendingWaveform = peaks;
         if (peaks) notify('〰', 'Waveform ready!');
       });
@@ -20540,6 +20667,7 @@ async function uploadToR2(input) {
       { // always analyse: fills only empty fields, but adds loudness + beat grid
         setTimeout(() => {
           detectBpmAndKeyFromFile(file).then((r) => {
+            if (form !== _trackFormId) return;
             const { bpm, key } = r || {};
             if (r && window._pendingAnalysis === r) r.forUrl = document.getElementById('f-audio-url')?.value.trim() || null;
             if (bpm && bpmEmpty) document.getElementById('f-bpm').value = formatBpm(bpm);
@@ -20552,11 +20680,13 @@ async function uploadToR2(input) {
       setTimeout(() => { progWrap.style.display = 'none'; }, 2000);
 
     } catch(e) {
+      if (form !== _trackFormId) return;
       statusEl.textContent = 'FAILED: ' + e.message;
       statusEl.style.color = '#ff4444';
       progBar.style.background = '#ff4444';
       notify('😾', 'External upload failed: ' + e.message);
     } finally {
+      done();
       labelEl.style.opacity = '';
       labelEl.style.pointerEvents = '';
       input.value = '';
@@ -20568,6 +20698,7 @@ async function uploadToR2(input) {
   const MAX = 100 * 1024 * 1024;
   if (file.size > MAX) {
     notify('😾', 'File too large — max 100MB');
+    done();
     input.value = '';
     return;
   }
@@ -20594,6 +20725,8 @@ async function uploadToR2(input) {
 
   return new Promise((resolve) => {
     const xhr = new XMLHttpRequest();
+    const idle = () => { done(); labelEl.style.opacity = ''; labelEl.style.pointerEvents = ''; input.value = ''; };
+    mine.stop = () => { clearTimeout(xhrTimeout); xhr.onload = xhr.onerror = xhr.ontimeout = xhr.upload.onprogress = null; xhr.abort(); idle(); resolve(); };
 
     xhr.upload.onprogress = (e) => {
       if (!e.lengthComputable) return;
@@ -20615,6 +20748,7 @@ async function uploadToR2(input) {
 
     xhr.onload = () => {
       clearTimeout(xhrTimeout);
+      done();
       try {
         const data = JSON.parse(xhr.responseText);
         if (!data.ok) throw new Error(data.error || 'Upload failed');
@@ -20641,6 +20775,7 @@ async function uploadToR2(input) {
 
         // Decode waveform from the file while it's still in memory
         computeWaveformFromFile(file).then(peaks => {
+          if (form !== _trackFormId) return;
           window._pendingWaveform = peaks;
           if (peaks) notify('〰', 'Waveform ready!');
         });
@@ -20652,6 +20787,7 @@ async function uploadToR2(input) {
           setTimeout(() => {
             // Run silently — no error notification if it fails
             detectBpmAndKeyFromFile(file).then((r) => {
+            if (form !== _trackFormId) return;
             const { bpm, key } = r || {};
             if (r && window._pendingAnalysis === r) r.forUrl = document.getElementById('f-audio-url')?.value.trim() || null;
             if (bpm && bpmEmpty) document.getElementById('f-bpm').value = formatBpm(bpm);
@@ -20680,6 +20816,7 @@ async function uploadToR2(input) {
 
     xhr.onerror = () => {
       clearTimeout(xhrTimeout);
+      done();
       statusEl.textContent = 'FAILED';
       statusEl.style.color = '#ff4444';
       progBar.style.background = '#ff4444';
@@ -20692,6 +20829,7 @@ async function uploadToR2(input) {
     };
 
     xhr.ontimeout = () => {
+      done();
       statusEl.textContent = 'TIMED OUT';
       statusEl.style.color = '#ff4444';
       notify('😾', 'Upload timed out — try a smaller file');
@@ -20914,62 +21052,48 @@ function connectR2FromSetup() {
   notify('☁️', 'Connecting to your R2 bucket...');
 }
 
-// ── Phone call / audio interruption recovery ──
-// Track whether we were playing before an interruption
-let _wasPlayingBeforeInterrupt = false;
-let _interruptPosition = 0;
-
-// Capture playing state when page hides (call starts, app backgrounded)
-document.addEventListener('visibilitychange', () => {
-  if (document.hidden) {
-    // Tab going hidden — note we were playing but do NOT save position
-    // (audio keeps playing in background, position will have moved on return)
-    _wasPlayingBeforeInterrupt = isPlaying && audio.paused;
-    // Only save position if audio actually stopped (phone call / OS interrupt)
-    // NOT for tab switches where audio continues playing
-    _interruptPosition = audio.paused ? audio.currentTime : null;
-  } else {
-    // Tab coming back into focus
-    if (_wasPlayingBeforeInterrupt && audio.src && audio.paused) {
-      // Audio actually stopped (phone call etc) — restore from saved position
-      setTimeout(() => {
-        if (_interruptPosition !== null && Math.abs(audio.currentTime - _interruptPosition) < 5) {
-          audio.currentTime = _interruptPosition;
-        }
-        audio.play().catch(() => {
-          const pos = audio.currentTime;
-          audio.load();
-          audio.currentTime = pos;
-          audio.play().catch(() => {});
-        });
-      }, 300);
-    }
-    // If audio is already playing (tab switch) — do nothing, just let it continue
-    _wasPlayingBeforeInterrupt = false;
-    _interruptPosition = null;
-    // Resume AudioContext if suspended by browser
-    if (window._audioCtx && window._audioCtx.state === 'suspended') {
-      window._audioCtx.resume().catch(() => {});
-    }
+// ── Keep the music going ──
+// A weak signal can end the stream or leave it hanging, and the browser gives up without a word.
+// While the player is meant to be playing, reconnect from the same spot until sound comes back.
+// A pause (by the listener, the car, a phone call or another app) is never overridden:
+// the phone resumes us itself once a call or a spoken direction ends.
+const _keep = { src: '', pos: 0, movedAt: 0, tries: 0, nextAt: 0 };
+function reconnectMusic(now) {
+  const pos = audio.currentTime || _keep.pos;
+  _keep.tries++;
+  _keep.nextAt = now + Math.min(30000, 8000 * _keep.tries);
+  console.warn('Audio stalled at ' + pos.toFixed(1) + 's, reconnecting');
+  audio.load();
+  if (pos > 0) audio.currentTime = pos;
+  audio.play().catch(() => {});
+}
+// Play pressed on a track that failed earlier: it has to be loaded again first
+function retryMusic() {
+  isPlaying = true; startBob(); setSt('▶ PLAY', true);
+  _keep.tries = 0;
+  reconnectMusic(Date.now());
+}
+function keepMusicGoing() {
+  const now = Date.now(), k = _keep;
+  if (audio.currentSrc !== k.src) Object.assign(k, { src: audio.currentSrc, pos: 0, movedAt: now, tries: 0, nextAt: 0 });
+  if (!musicOn() || audio.ended || !audio.currentSrc) { k.movedAt = now; return; }
+  if (audio.currentTime > k.pos + 0.05 || audio.currentTime < k.pos - 1 && audio.readyState > 2) {
+    k.pos = audio.currentTime; k.movedAt = now;
+    if (audio.readyState > 2) k.tries = 0;
+    return;
   }
-});
-
-// iOS-specific: handle audio session interruption events
-audio.addEventListener('pause', () => {
-  // Don't clear _wasPlayingBeforeInterrupt here — interruption may have caused pause
-});
-
-// When audio errors after an interruption, try to recover
-audio.addEventListener('error', () => {
-  if (_wasPlayingBeforeInterrupt || isPlaying) {
-    const pos = audio.currentTime;
-    setTimeout(() => {
-      audio.load();
-      audio.currentTime = pos;
-      audio.play().catch(() => {});
-    }, 500);
+  const failed = !!audio.error;
+  // no new data for a while: the connection is dead. Data still trickling in: leave it alone.
+  const got = audio.buffered.length ? audio.buffered.end(audio.buffered.length - 1) : 0;
+  if (got !== k.got) { k.got = got; if (!failed) k.movedAt = now; }
+  if (now - k.movedAt < (failed ? 1000 : 8000) || now < k.nextAt) return;
+  if (k.tries >= 4 && k.pos === 0 && failed && navigator.onLine) { // never played at all: a broken link, not a weak signal
+    pauseTrack(); notify('😾', 'Could not play this track. Check your connection or the audio link.'); return;
   }
-});
+  reconnectMusic(now);
+}
+setInterval(keepMusicGoing, 1000);
+window.addEventListener('online', () => { _keep.nextAt = 0; if (musicOn() && (audio.error || audio.readyState < 3)) reconnectMusic(Date.now()); });
 
 // pagehide — save state only, do NOT pause (user may be switching apps while listening)
 window.addEventListener('pagehide', () => {
@@ -21529,7 +21653,7 @@ async function deleteMyAccount() {
       // Clear all local data
       localStorage.clear();
       notify('✅', 'Account deleted. Goodbye!');
-      setTimeout(() => { logout(); location.reload(); }, 1500);
+      setTimeout(() => logout({ save: false }), 1500);
     } else {
       notify('😾', 'Delete failed: ' + (data?.error || 'unknown error'));
     }
@@ -21599,15 +21723,18 @@ function toggleNowPanel() { setNowPanel(!deckVisible()); }
 _isDesktop.addEventListener('change', () => { document.body.classList.remove('np-open'); updateAnimPause(); updateShell(); });
 
 function togglePlayback() {
-  if (isPlaying && !audio.paused) { pauseTrack(); return; }
+  if (musicOn()) { pauseTrack(); return; }
+  if (nowTrack() && audio.error) { _userHasInteracted = true; retryMusic(); return; }
   if (nowTrack()) { _userHasInteracted = true; audio.play().catch(() => notify('😾', 'Could not play — check the audio link')); startBob(); }
   else playTrack();
 }
 function playCurrentView() {
   _userHasInteracted = true;
-  const rows = [...document.querySelectorAll('#pl-list .pl-left')];
-  if (!rows.length) { notify('😿', 'No tracks here yet'); return; }
-  rows[doShuffle ? Math.floor(Math.random() * rows.length) : 0].click();
+  const promos = playlistMode === 'inbox';
+  const order = promos ? [...document.querySelectorAll('#pl-list .pl-left')] : playlistMode === 'my' ? getPlayOrder() : [];
+  if (!order.length) { notify('😿', 'No tracks here yet'); return; }
+  const pick = order[doShuffle ? Math.floor(Math.random() * order.length) : 0];
+  promos ? pick.click() : playFrom(pick);
 }
 // ═══════════════════════════════════════════════════════════════
 // OPTIONS MENU — every ⋯ button opens this: a bottom sheet on phones, a
@@ -21729,7 +21856,7 @@ function updateShell() {
   }
 
   // player bar
-  const t = nowTrack(), playing = isPlaying && !audio.paused;
+  const t = nowTrack(), playing = musicOn();
   if (_changed('now', [t?.title, t?.artist, t?.artUrl, t?.bpm, t?.camelot, t?.key, t?.lufs])) {
     document.body.classList.toggle('nothing-loaded', !t);
     $('pb-title').textContent = t?.title || 'Nothing playing';
@@ -21806,7 +21933,7 @@ function navPlace() {
   } else if (tab === 'artist') {
     if (_shown('artist-edit-view')) p.edit = _editPage?.id || 'new';
     if (p.edit !== 'new' && (p.edit || _shown('page-view'))) p.page = p.edit || _openPageId;
-  } else if (tab === 'upload' && _editingTrackIdx >= 0) p.edit = playlist[_editingTrackIdx]?.id || 'track';
+  } else if (tab === 'upload' && _editingTrack) p.edit = _editingTrack.id || 'track';
   else if (tab === 'playlists' && _plEditorOpen) p.edit = promoPlaylists[_plTabEditIdx]?.id || 'new';
   else if (tab === 'connections') p.sub = _activePeopleTab === 'promo' ? 'promo' : 'connect';
   return p;
