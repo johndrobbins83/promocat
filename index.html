@@ -95,8 +95,6 @@ try { if (!localStorage.getItem('promocat_session') && !/^#(playlist|promo|p)=/.
   /* Skin extra color zones */
   --skin-subtitle-color: var(--cat-orange);
   --skin-lcd-title-color: var(--lcd-green);
-  --skin-tbtn-bg: var(--btn-bg);
-  --skin-tbtn-icon: var(--cat-orange);
   /* Skin size zones — s/m/l scale factors */
   --skin-logo-scale: 1;
   --skin-lcd-scale: 1;
@@ -4733,7 +4731,7 @@ button.lib-cover { position: relative; padding: 0; border: 0; overflow: hidden; 
 .pb-btn { width: 36px; height: 36px; border: 0; border-radius: 50%; background: none; color: var(--s-dim); display: grid; place-items: center; cursor: pointer; flex: none; }
 .pb-btn:hover { color: var(--s-text); } .pb-btn.on { color: var(--s-acc); }
 .pb-btn svg { width: 20px; height: 20px; }
-.pb-play { width: 40px; height: 40px; background: var(--s-text); color: #0a0c0b !important; }
+.pb-play { width: 40px; height: 40px; background: var(--play-bg, var(--s-text)); color: var(--play-ink, #0a0c0b) !important; box-shadow: var(--play-ring, none); }
 .pb-play svg { width: 22px; height: 22px; }
 .pb-line { --p: 0%; height: 16px; cursor: pointer; flex: 1; display: flex; align-items: center; touch-action: none; }
 .pb-line i { display: block; width: 100%; height: 4px; border-radius: 2px; background: linear-gradient(90deg, var(--s-text) var(--p), rgba(255,255,255,.22) var(--p)); }
@@ -4780,7 +4778,7 @@ button.lib-cover { position: relative; padding: 0; border: 0; overflow: hidden; 
   body.nothing-loaded #player-bar { display: none; }
   .pb-track { flex: 1; } .pb-art { width: 42px; height: 42px; }
   .pb-mid { display: contents; } .pb-right, .pb-time, .pb-ctl .opt { display: none; }
-  .pb-ctl { display: flex; align-items: center; } .pb-play { background: none; color: var(--s-text) !important; } .pb-play svg { width: 28px; height: 28px; } .pb-btn { width: 44px; height: 44px; color: var(--s-text); }
+  .pb-ctl { display: flex; align-items: center; } .pb-play { background: none; color: var(--s-text) !important; box-shadow: none; } .pb-play svg { width: 28px; height: 28px; } .pb-btn { width: 44px; height: 44px; color: var(--s-text); }
   .pb-seek { position: absolute; left: 10px; right: 10px; bottom: 0; height: 2px; pointer-events: none; } .pb-seek .pb-line { height: 2px; } .pb-seek .pb-line i { height: 2px; }
   .bottom-nav { background: var(--s-base) !important; border-top: 0 !important; position: static !important; }
   .bnav-item { color: var(--s-dim) !important; min-height: 54px; padding: 7px 2px; } .bnav-item.active { color: var(--s-text) !important; } .bnav-item.active::before { display: none; }
@@ -4795,7 +4793,7 @@ button.lib-cover { position: relative; padding: 0; border: 0; overflow: hidden; 
   body.np-open .pb-seek { position: static; display: flex; align-items: center; gap: 6px; height: 32px; pointer-events: auto; } body.np-open .pb-time { display: block; } body.np-open #pb-dur { text-align: right; }
   body.np-open .pb-seek .pb-line { height: 32px; } body.np-open .pb-seek .pb-line i { height: 5px; border-radius: 3px; }
   body.np-open .pb-ctl { justify-content: space-between; } body.np-open .pb-ctl .opt { display: grid; } body.np-open .pb-btn { width: 48px; height: 48px; } body.np-open .pb-btn svg { width: 26px; height: 26px; }
-  body.np-open .pb-btn.on { color: var(--s-acc); } body.np-open .pb-play { width: 60px; height: 60px; background: var(--s-text); color: #0a0c0b !important; } body.np-open .pb-play svg { width: 32px; height: 32px; }
+  body.np-open .pb-btn.on { color: var(--s-acc); } body.np-open .pb-play { width: 60px; height: 60px; background: var(--play-bg, var(--s-text)); color: var(--play-ink, #0a0c0b) !important; box-shadow: var(--play-ring, none); } body.np-open .pb-play svg { width: 32px; height: 32px; }
 }
 @keyframes pbUp { from { transform: translateY(60%); opacity: 0; } }
 /* ── text fitting ── */
@@ -6801,14 +6799,14 @@ html.guest body > :not(#landing):not(#login-modal):not(#notif) { visibility: hid
                         </div>
                       </div>
                       <div class="frow">
-                        <label class="flbl" style="font-size:11px;">TRANSPORT BTN BG</label>
+                        <label class="flbl" style="font-size:11px;">PLAY BUTTON</label>
                         <div style="display:flex;gap:4px;">
                           <input type="color" id="sb-tbtn-bg" value="#0e3020" oninput="syncHexFromPicker('sb-tbtn-bg-hex',this.value)" style="width:36px;height:32px;border:1px solid var(--border-lo);cursor:pointer;padding:2px;">
                           <input class="finput" type="text" id="sb-tbtn-bg-hex" value="#0e3020" maxlength="7" style="flex:1;font-size:12px;" oninput="syncColorHex('sb-tbtn-bg','sb-tbtn-bg-hex',this.value)">
                         </div>
                       </div>
                       <div class="frow">
-                        <label class="flbl" style="font-size:11px;">TRANSPORT BTN ICON</label>
+                        <label class="flbl" style="font-size:11px;">PLAY BUTTON ICON</label>
                         <div style="display:flex;gap:4px;">
                           <input type="color" id="sb-tbtn-icon" value="#ff8c42" oninput="syncHexFromPicker('sb-tbtn-icon-hex',this.value)" style="width:36px;height:32px;border:1px solid var(--border-lo);cursor:pointer;padding:2px;">
                           <input class="finput" type="text" id="sb-tbtn-icon-hex" value="#ff8c42" maxlength="7" style="flex:1;font-size:12px;" oninput="syncColorHex('sb-tbtn-icon','sb-tbtn-icon-hex',this.value)">
@@ -6917,9 +6915,9 @@ html.guest body > :not(#landing):not(#login-modal):not(#notif) { visibility: hid
                         </div>
                         <!-- Controls -->
                         <div style="display:flex;justify-content:center;align-items:center;gap:10px;margin-bottom:8px;position:relative;z-index:1;">
-                          <div style="width:26px;height:26px;border-radius:50%;border:1px solid;display:flex;align-items:center;justify-content:center;font-size:9px;opacity:.7;">⏮</div>
-                          <div style="width:36px;height:36px;border-radius:50%;border:2px solid;display:flex;align-items:center;justify-content:center;font-size:14px;">▶</div>
-                          <div style="width:26px;height:26px;border-radius:50%;border:1px solid;display:flex;align-items:center;justify-content:center;font-size:9px;opacity:.7;">⏭</div>
+                          <div class="sb-prev-btn" style="width:26px;height:26px;border-radius:50%;border:1px solid;display:flex;align-items:center;justify-content:center;font-size:9px;opacity:.7;">⏮</div>
+                          <div class="sb-prev-btn play" style="width:36px;height:36px;border-radius:50%;border:2px solid;display:flex;align-items:center;justify-content:center;font-size:14px;">▶</div>
+                          <div class="sb-prev-btn" style="width:26px;height:26px;border-radius:50%;border:1px solid;display:flex;align-items:center;justify-content:center;font-size:9px;opacity:.7;">⏭</div>
                         </div>
                         <!-- Seek bar -->
                         <div style="height:4px;border-radius:2px;overflow:hidden;opacity:.6;position:relative;z-index:1;" id="sb-prev-seek-bg">
@@ -13295,10 +13293,15 @@ function sbPreview() {
   if (seekFill) seekFill.style.background = skin.waveColor || orange;
 
   // Control buttons color
-  inner.querySelectorAll('[style*="border-radius:50%"]').forEach(btn => {
+  inner.querySelectorAll('.sb-prev-btn').forEach(btn => {
     btn.style.borderColor = orange;
     btn.style.color       = orange;
   });
+  const prevPlay = inner.querySelector('.sb-prev-btn.play');
+  if (prevPlay) {
+    const pc = skinPlayColors(skin) || { bg: '#f1f4f2', ink: '#0a0c0b', ring: 'none' };
+    Object.assign(prevPlay.style, { background: pc.bg, color: pc.ink, boxShadow: pc.ring, borderColor: 'transparent' });
+  }
 
   notify('👁', skin.name ? 'Previewing: ' + skin.name : 'Preview updated');
 }
@@ -13735,6 +13738,23 @@ function renderSavedSkins() {
 // Apply skin extras: subtitle, logo, font, cat hue, texture
 let _currentSkin = null; // tracks active skin for waveform colors etc.
 
+// A skin's play button colours, or null to keep the standard white button.
+// The builder always saves both fields, so its starting pair means "not chosen".
+function skinPlayColors(skin) {
+  const hex = v => /^#[0-9a-f]{6}$/i.test(v || '') ? v.toLowerCase() : '';
+  const bg = hex(skin?.tbtnBg);
+  let ink = hex(skin?.tbtnIcon);
+  if (!bg || (bg === '#0e3020' && (!ink || ink === '#ff8c42' || ink === hex(skin.titleColor)))) return null;
+  const lum = h => hexToRgb(h).reduce((sum, c, i) => { c /= 255; return sum + [.2126, .7152, .0722][i] * (c <= .03928 ? c / 12.92 : ((c + .055) / 1.055) ** 2.4); }, 0);
+  const contrast = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + .05) / (Math.min(x, y) + .05); };
+  // never let the icon vanish into the button, or the button into the dark bar
+  if (!ink || contrast(ink, bg) < 2) ink = contrast('#ffffff', bg) > contrast('#0a0c0b', bg) ? '#ffffff' : '#0a0c0b';
+  return { bg, ink, ring: contrast(bg, '#0c0f0e') < 2 ? 'inset 0 0 0 2px ' + ink : 'none' };
+}
+function applyPlayColors(skin) {
+  const p = skinPlayColors(skin), st = document.documentElement.style;
+  for (const k of ['bg', 'ink', 'ring']) p ? st.setProperty('--play-' + k, p[k]) : st.removeProperty('--play-' + k);
+}
 function applySkinExtras(skin) {
   _currentSkin = skin?.adminSkin ? skin : null;
   if (!skin?.adminSkin) { clearSkinExtras(); return; }
@@ -13794,8 +13814,7 @@ function applySkinExtras(skin) {
   if (skin.plBg)          { r2.setProperty('--pl-list-bg', skin.plBg); r2.setProperty('--pl-foot-bg', skin.plBg); }
   r2.setProperty('--skin-subtitle-color',  skin.subtitleColor  || skin.titleColor || 'var(--cat-orange)');
   r2.setProperty('--skin-lcd-title-color', skin.lcdTitleColor  || skin.bodyTextColor || 'var(--lcd-green)');
-  r2.setProperty('--skin-tbtn-bg',         skin.tbtnBg         || 'var(--btn-bg)');
-  r2.setProperty('--skin-tbtn-icon',       skin.tbtnIcon       || skin.titleColor || 'var(--cat-orange)');
+  applyPlayColors(skin);
 
   // Apply font zones — fall back to title font if zone-specific font not set
   const titleFont = skin.font ? skin.font + ',cursive' : '';
@@ -13863,8 +13882,7 @@ function clearSkinExtras() {
   // Reset extra color zones
   r2.setProperty('--skin-subtitle-color',  'var(--cat-orange)');
   r2.setProperty('--skin-lcd-title-color', 'var(--lcd-green)');
-  r2.setProperty('--skin-tbtn-bg',         'var(--btn-bg)');
-  r2.setProperty('--skin-tbtn-icon',       'var(--cat-orange)');
+  applyPlayColors(null);
   r2.removeProperty('--pl-list-bg');
   r2.removeProperty('--pl-foot-bg');
   // Reset size scale vars to defaults
