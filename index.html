@@ -8924,6 +8924,17 @@ async function buildWaveform(url) {
     return;
   }
   if (!url || url === _waveformUrl) return;
+  const hit = typeof _pcmCache !== 'undefined' && _pcmCache.get(url);
+  if (hit) {   // already prepared (the next track is prepared while this one plays)
+    const cols = Math.floor(eqCanvas.width / 3) || 200, step = Math.max(1, Math.floor(hit.n / cols)), peaks = new Float32Array(cols);
+    let maxPeak = 0;
+    for (let i = 0; i < cols; i++) { let sum = 0; for (let j = i * step, e = j + step; j < e; j++) { const v = hit.L[j] || 0; sum += v * v; } peaks[i] = Math.sqrt(sum / step); if (peaks[i] > maxPeak) maxPeak = peaks[i]; }
+    if (maxPeak > 0) for (let i = 0; i < cols; i++) peaks[i] /= maxPeak;
+    _waveformLoading = false; _waveformData = peaks; _waveformUrl = url;
+    if (track && !track.waveform) { track.waveform = Array.from(peaks); savePlaylist(); }
+    drawWaveform();
+    return;
+  }
   if (_waveformLoading === url) return;
   _waveformLoading = url;
   _waveformData = null;
@@ -9465,16 +9476,29 @@ function pcmFromBuffer(buf, url) {
   }
   return { url, sr, L, R, n, mono: L0 === R0 };
 }
+// Recent tracks' samples, so going to the next (or back to the last) track shows its
+// waveform and live view at once. Kept within a memory budget; the playing one always stays.
+const _pcmCache = new Map();
+function pcmCachePut(pcm) {
+  if (!pcm || pcm.none || !pcm.n) return;
+  _pcmCache.delete(pcm.url); _pcmCache.set(pcm.url, pcm);
+  const small = (navigator.deviceMemory || 8) <= 4 || matchMedia('(pointer: coarse)').matches;
+  const budget = (small ? 60 : 110) * 1048576;
+  let bytes = 0; for (const p of _pcmCache.values()) bytes += p.n * 4;
+  for (const [u, p] of _pcmCache) { if (bytes <= budget) break; if (p === _vizPcm) continue; _pcmCache.delete(u); bytes -= p.n * 4; }
+}
 async function vizEnsurePcm(url) {
   if (!url) return;
   if (_vizPcm && _vizPcm.url === url) return;
+  const hit = _pcmCache.get(url);
+  if (hit) { _vizPcmSeq++; _vizPcmLoading = null; _vizPcm = hit; pcmCachePut(hit); return; }
   if (_vizPcmLoading === url) return;
   _vizPcmLoading = url; _vizPcm = null;
   const seq = ++_vizPcmSeq;
   try {
     const buf = await getTrackAudioBuffer(url, { allowPartial: true });
     if (seq !== _vizPcmSeq) return;                // track changed meanwhile
-    if (buf && buf.duration <= VIZ_MAX_SEC) _vizPcm = pcmFromBuffer(buf, url);
+    if (buf && buf.duration <= VIZ_MAX_SEC) pcmCachePut(_vizPcm = pcmFromBuffer(buf, url));
     else _vizPcm = { url, none: true };
   } catch (e) { if (seq === _vizPcmSeq) _vizPcm = { url, none: true }; }
   if (seq === _vizPcmSeq) _vizPcmLoading = null;
@@ -12978,6 +13002,50 @@ function getQueueOrder() {
 }
 function queueLoad(i) { _queueNav = true; try { loadTrack(i); } finally { _queueNav = false; } }
 
+let _shuffleNext = -1;
+// The track that will play after this one, if it is known
+function upcomingTrack() {
+  if (doRepeat) return null;
+  if (inboxCurIdx >= 0) return inbox.length > 1 ? inbox[(inboxCurIdx + 1) % inbox.length] : null;
+  if (curIdx < 0 || playlist.length < 2) return null;
+  let indices = getQueueOrder(); if (!indices.length) indices = playlist.map((_, i) => i);
+  if (doShuffle) {
+    if (indices.length < 2) return null;
+    if (!indices.includes(_shuffleNext) || _shuffleNext === curIdx) do { _shuffleNext = indices[Math.floor(Math.random() * indices.length)]; } while (_shuffleNext === curIdx);
+    return playlist[_shuffleNext];
+  }
+  const pos = indices.indexOf(curIdx);
+  return pos < 0 ? null : playlist[indices[(pos + 1) % indices.length]];
+}
+// While a track plays, quietly prepare the next one, so its waveform and live view are
+// there the moment it starts. Only once this track is safely downloaded, never while
+// minimized or on mobile data with the player closed, and it stops if the music needs the line.
+const _prep = { url: null, ctrl: null, done: new Set() };
+async function prepareUpcoming() {
+  const t = upcomingTrack();
+  if (!t?.url || !audio.duration || audio.paused) return;
+  const url = await resolveTrackUrl(t.url);
+  if (!url || url === _vizPcmFor || _pcmCache.has(url) || _prep.done.has(url)) return;
+  if (_prep.url) { if (_prep.url !== url) _prep.ctrl?.abort(); else return; }
+  const cur = _vizPcm && _vizPcm.url === _vizPcmFor;   // this track's own view comes first
+  const safe = audio.currentTime + musicAhead() >= audio.duration - 0.5 || musicAhead() >= 60;
+  if (!cur || !safe || !extraDownloadOk() || (audio.duration > VIZ_MAX_SEC)) return;
+  const ctrl = _prep.ctrl = new AbortController(); _prep.url = url;
+  const guard = setInterval(() => { if (!audio.paused && audio.currentTime + musicAhead() < audio.duration - 0.5 && musicAhead() < 8) ctrl.abort(); }, 500);
+  try {
+    const ab = await fetchTrackAudioForAnalysis(url, { allowPartial: true, signal: ctrl.signal });
+    clearInterval(guard);
+    if (!ab || ctrl.signal.aborted) return;
+    await whenVisible();
+    const buf = await decodeAudioArrayBuffer(ab);
+    if (_prep.url !== url) return;
+    if (buf && buf.duration <= VIZ_MAX_SEC) pcmCachePut(pcmFromBuffer(buf, url));
+    _prep.done.add(url);
+  } catch (e) { if (e.name !== 'AbortError') _prep.done.add(url); }   // a link that can't be read: don't keep trying
+  finally { clearInterval(guard); if (_prep.url === url) { _prep.url = null; _prep.ctrl = null; } }
+}
+setInterval(() => { prepareUpcoming().catch(() => {}); }, 3000);
+
 function nextTrack() {
   // Promo playing: advance within the inbox
   if (inboxCurIdx >= 0 && inbox.length) {
@@ -12991,8 +13059,8 @@ function nextTrack() {
   if (!indices.length) indices = playlist.map((_,i) => i);
 
   if (doShuffle && indices.length > 1) {
-    let next;
-    do { next = indices[Math.floor(Math.random() * indices.length)]; } while (next === curIdx);
+    let next = _shuffleNext; _shuffleNext = -1;   // chosen ahead, so it could be prepared
+    if (!indices.includes(next) || next === curIdx) do { next = indices[Math.floor(Math.random() * indices.length)]; } while (next === curIdx);
     queueLoad(next);
   } else {
     const pos = indices.indexOf(curIdx);
