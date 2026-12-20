@@ -842,6 +842,7 @@ body.disco-mode .disco-ball-wrap { display: flex; }
   width: 100%;
   flex: 1 1 0; min-height: 0;
 }
+#viz-canvas { display: none; width: 100%; }
 .viz-modes {
   display: flex; gap: 3px; justify-content: flex-end; flex: none;
   padding: 3px 5px; opacity: .75; transition: opacity .2s;
@@ -855,6 +856,14 @@ body.disco-mode .disco-ball-wrap { display: flex; }
   border: 1px solid color-mix(in srgb, var(--lcd-green) 30%, transparent);
 }
 .viz-mode-btn.on { background: color-mix(in srgb, var(--lcd-green) 22%, rgba(0,0,0,.6)); border-color: var(--lcd-green); }
+
+/* Desktop: waveform and levels on top, the live view under them */
+@media (min-width: 900px) {
+  #eq-canvas { order: 1; } .viz-modes { order: 2; border-top: 1px solid color-mix(in srgb, var(--lcd-green) 12%, transparent); }
+  #viz-canvas { display: block; order: 3; flex: 1.15 1 0; min-height: 0; }
+  .viz-mode-btn:is([data-mode="meter"], [data-mode="wave"]) { display: none; }
+}
+@media (min-width: 1700px) { body:not(.np-collapsed) #shell { grid-template-columns: 236px minmax(0,1fr) 456px !important; } }
 
 /* SEEK */
 .seek {
@@ -4493,6 +4502,10 @@ body { background: var(--s-base) !important; overflow: hidden !important; height
 .notif { bottom: 102px !important; top: auto !important; z-index: 100000 !important; background: #222526 !important; color: var(--s-text) !important; border: 1px solid var(--s-line) !important; border-radius: 9px !important; white-space: normal !important; width: max-content; max-width: min(440px, calc(100vw - 32px)) !important; box-sizing: border-box; }
 .notif > * { min-width: 0; overflow-wrap: anywhere; }
 @media (max-width: 899px) { .notif { bottom: 134px !important; } }
+@media (min-width: 900px) {
+  #now-panel .vis { flex: 1 1 380px !important; min-height: 300px; max-height: 760px; }
+  #now-panel .cat-deco { flex: 0 10 183px !important; min-height: 100px !important; }
+}
 #now-panel .lcd-time { white-space: nowrap; }
 #now-panel .lcd-bpm-display { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
 @media (min-width: 900px) and (max-width: 1239px) { #now-panel .lcd-time { font-size: 13px !important; } #now-panel .lcd-bpm-display { font-size: 12px !important; } }
@@ -5340,7 +5353,7 @@ html.guest body > :not(#landing):not(#login-modal):not(#notif) { visibility: hid
         </div>
 
         <!-- Visualiser -->
-        <div class="vis"><canvas id="eq-canvas"></canvas></div>
+        <div class="vis"><canvas id="eq-canvas"></canvas><canvas id="viz-canvas"></canvas></div>
 
       </div>
 
@@ -9365,6 +9378,11 @@ const VIZ_MODES = [
   { id: 'wave',     label: 'WAVE' },
 ];
 let vizMode = (() => { try { const m = localStorage.getItem('pc_viz_mode'); return VIZ_MODES.some(x => x.id === m) ? m : 'spectrum'; } catch (e) { return 'spectrum'; } })();
+// Desktop has room for both: waveform + levels above, and one of these below
+const _vizDesk = matchMedia('(min-width: 900px)'), VIZ_LIVE = ['spectrum', 'scope', 'xy'];
+const vizShown = () => _vizDesk.matches && !VIZ_LIVE.includes(vizMode) ? 'spectrum' : vizMode;
+function markVizMode() { document.querySelectorAll('.viz-mode-btn').forEach(b => b.classList.toggle('on', b.dataset.mode === vizShown())); }
+_vizDesk.addEventListener('change', () => { markVizMode(); vizDraw(performance.now()); });
 const VIZ_MAX_SEC = 30 * 60;   // longer than this (DJ mixes) → waveform only, to cap memory
 
 // ── one decode of the current track, shared by the visualizer and the background analysis ──
@@ -9528,11 +9546,16 @@ function vizAgc(pcm, s0, n) {
 function vizSample(ch, i) { return ch[i] / 32767 || 0; }
 const VIZ_QUIET = { sr: 22050, n: 0, L: new Int16Array(0), R: new Int16Array(0), mono: true };   // shown until the samples arrive
 
+const vizCanvas = document.getElementById('viz-canvas'), vizCtx = vizCanvas.getContext('2d');
+function vizFit(cv, dpr) {
+  const w = Math.round((cv.offsetWidth || 600) * dpr), h = Math.round((cv.offsetHeight || 80) * dpr);
+  if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
+}
 function vizDraw(now) {
-  const cv = eqCanvas, g = eqCtx;
+  const split = _vizDesk.matches, mode = vizShown();
+  const cv = split ? vizCanvas : eqCanvas, g = split ? vizCtx : eqCtx;
   const dpr = window.devicePixelRatio || 1;
-  const cssW = cv.offsetWidth || 600, cssH = cv.offsetHeight || 80;
-  if (cv.width !== Math.round(cssW * dpr) || cv.height !== Math.round(cssH * dpr)) { cv.width = Math.round(cssW * dpr); cv.height = Math.round(cssH * dpr); }
+  vizFit(eqCanvas, dpr); if (split) vizFit(vizCanvas, dpr);
   const W = cv.width, H = cv.height;
   const dt = Math.min(0.1, _vizLast ? (now - _vizLast) / 1000 : 0.016); _vizLast = now;
 
@@ -9548,24 +9571,23 @@ function vizDraw(now) {
     catRig.setLevel(Math.max(0, Math.min(1, (db + 30) / 24)));
   } else catRig.setLevel(null);
 
-  const live = pcm && inRange, wave = vizMode === 'wave', loading = !live && _vizPcmLoading && _vizPcmLoading === _vizCurUrl();
-  if (wave || !(live || loading)) {
-    const top = wave ? Math.round(H * WAVE_PART) : H, col = vizColors();
+  const live = pcm && inRange, loading = !live && _vizPcmLoading && _vizPcmLoading === _vizCurUrl(), col = vizColors();
+  const msg = loading ? 'Loading live view…' : _vizPcm?.none ? 'Live view unavailable for this track' : pcm && !inRange ? 'Live view covers the first part only' : '';
+  const src = live ? pcm : VIZ_QUIET, center = Math.floor(t * src.sr);   // always the chosen view, quiet until its samples load
+  const levels = split || mode === 'wave';
+  if (levels || !(live || loading)) {
+    const EH = eqCanvas.height, top = levels ? Math.round(EH * wavePart(EH / dpr)) : EH;
     paintWaveform(top);
-    if (wave) vizLevels(g, W, top, H, dpr, live ? vizMeasure(dt, pcm, Math.floor(t * pcm.sr), now) : null, col);
-    const msg = loading ? 'Loading live view…' : _vizPcm?.none ? 'Live view unavailable for this track' : pcm && !inRange ? 'Live view covers the first part only' : '';
-    if (msg && curIdx >= 0) vizLabel(g, msg, W, H, dpr, col.text);
-    return;
+    if (levels) vizLevels(eqCtx, eqCanvas.width, top, EH, dpr, live ? vizMeasure(dt, pcm, center, now) : null, col);
+    if (!split) { if (msg && curIdx >= 0) vizLabel(g, msg, W, H, dpr, col.text); return; }
   }
   g.clearRect(0, 0, W, H);
-  const col = vizColors();
-  const src = live ? pcm : VIZ_QUIET, center = Math.floor(t * src.sr);   // always the chosen view, quiet until its samples load
-
-  if (vizMode === 'spectrum') vizSpectrum(g, W, H, dpr, dt, src, center, col);
-  else if (vizMode === 'scope') vizScope(g, W, H, dpr, src, center, col);
-  else if (vizMode === 'xy') vizXY(g, W, H, dpr, src, center, col);
-  else if (vizMode === 'meter') vizLoudness(g, W, H, dpr, dt, src, center, col, now);
-  if (loading && vizMode !== 'meter') vizLabel(g, 'Loading live view…', W, H, dpr, col.text);
+  if (mode === 'spectrum') vizSpectrum(g, W, H, dpr, dt, src, center, col);
+  else if (mode === 'scope') vizScope(g, W, H, dpr, src, center, col);
+  else if (mode === 'xy') vizXY(g, W, H, dpr, src, center, col);
+  else if (mode === 'meter') vizLoudness(g, W, H, dpr, dt, src, center, col, now);
+  if (msg && mode !== 'meter') vizLabel(g, msg, W, H, dpr, col.text);
+  if (split) return;   // the waveform above shows the position
 
   // thin progress strip along the bottom so the position is always visible
   const prog = audio.duration ? audio.currentTime / audio.duration : 0;
@@ -9666,7 +9688,7 @@ function vizXY(g, W, H, dpr, pcm, center, col) {
   g.textAlign = 'left'; g.globalAlpha = 1;
 }
 
-const WAVE_PART = 0.6; // waveform above, level meter below
+const wavePart = h => Math.min(0.6, 1 - 72 / Math.max(h, 110)); // waveform above, level meter below (it needs 72px)
 function vizMeasure(dt, pcm, center, now) {
   const M = _vizMeter;
   // K-weighted mean square over a window ending now (BS.1770; 400 ms = momentary, 3 s = short-term)
@@ -9763,7 +9785,7 @@ function setVizMode(m) {
   if (!VIZ_MODES.some(x => x.id === m)) return;
   vizMode = m;
   try { localStorage.setItem('pc_viz_mode', m); } catch (e) {}
-  document.querySelectorAll('.viz-mode-btn').forEach(b => b.classList.toggle('on', b.dataset.mode === m));
+  markVizMode();
   if (_vizPcmFor) vizEnsurePcm(_vizPcmFor);
   vizDraw(performance.now());
 }
@@ -9772,7 +9794,7 @@ function buildVizModeButtons() {
   if (!host || host.querySelector('.viz-modes')) return;
   const bar = document.createElement('div');
   bar.className = 'viz-modes';
-  bar.innerHTML = VIZ_MODES.map(m => `<button type="button" class="viz-mode-btn${m.id === vizMode ? ' on' : ''}" data-mode="${m.id}" onclick="event.stopPropagation();setVizMode('${m.id}')">${m.label}</button>`).join('');
+  bar.innerHTML = VIZ_MODES.map(m => `<button type="button" class="viz-mode-btn${m.id === vizShown() ? ' on' : ''}" data-mode="${m.id}" onclick="event.stopPropagation();setVizMode('${m.id}')">${m.label}</button>`).join('');
   host.insertBefore(bar, host.firstChild);
   resizeEQ();
 }
@@ -9805,7 +9827,7 @@ eqCanvas.addEventListener('click', e => {
     if (track?.url) { _waveformUrl = null; buildWaveform(track.url); } // force re-fetch
     return;
   }
-  if (!audio.duration || (vizMode === 'wave' && fy > WAVE_PART)) return; // the meter isn't a timeline
+  if (!audio.duration || ((_vizDesk.matches || vizMode === 'wave') && fy > wavePart(rect.height))) return; // the meter isn't a timeline
   audio.currentTime = fx * audio.duration;
   drawWaveform();
 });
