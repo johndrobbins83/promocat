@@ -9374,12 +9374,13 @@ const VIZ_MODES = [
   { id: 'spectrum', label: 'SPECTRUM' },
   { id: 'scope',    label: 'SCOPE' },
   { id: 'xy',       label: 'STEREO' },
+  { id: 'dance',    label: 'DANCER' },
   { id: 'meter',    label: 'LUFS' },
   { id: 'wave',     label: 'WAVE' },
 ];
 let vizMode = (() => { try { const m = localStorage.getItem('pc_viz_mode'); return VIZ_MODES.some(x => x.id === m) ? m : 'spectrum'; } catch (e) { return 'spectrum'; } })();
 // Desktop has room for both: waveform + levels above, and one of these below
-const _vizDesk = matchMedia('(min-width: 900px)'), VIZ_LIVE = ['spectrum', 'scope', 'xy'];
+const _vizDesk = matchMedia('(min-width: 900px)'), VIZ_LIVE = ['spectrum', 'scope', 'xy', 'dance'];
 const vizShown = () => _vizDesk.matches && !VIZ_LIVE.includes(vizMode) ? 'spectrum' : vizMode;
 function markVizMode() { document.querySelectorAll('.viz-mode-btn').forEach(b => b.classList.toggle('on', b.dataset.mode === vizShown())); }
 _vizDesk.addEventListener('change', () => { markVizMode(); vizDraw(performance.now()); });
@@ -9575,7 +9576,7 @@ function vizDraw(now) {
   const msg = loading ? 'Loading live view…' : _vizPcm?.none ? 'Live view unavailable for this track' : pcm && !inRange ? 'Live view covers the first part only' : '';
   const src = live ? pcm : VIZ_QUIET, center = Math.floor(t * src.sr);   // always the chosen view, quiet until its samples load
   const levels = split || mode === 'wave';
-  if (levels || !(live || loading)) {
+  if (levels || !(live || loading || mode === 'dance')) {   // the dancer needs only the beat grid
     const EH = eqCanvas.height, top = levels ? Math.round(EH * wavePart(EH / dpr)) : EH;
     paintWaveform(top);
     if (levels) vizLevels(eqCtx, eqCanvas.width, top, EH, dpr, live ? vizMeasure(dt, pcm, center, now) : null, col);
@@ -9585,6 +9586,7 @@ function vizDraw(now) {
   if (mode === 'spectrum') vizSpectrum(g, W, H, dpr, dt, src, center, col);
   else if (mode === 'scope') vizScope(g, W, H, dpr, src, center, col);
   else if (mode === 'xy') vizXY(g, W, H, dpr, src, center, col);
+  else if (mode === 'dance') vizDancer(g, W, H, dpr, dt, src, center, col, t);
   else if (mode === 'meter') vizLoudness(g, W, H, dpr, dt, src, center, col, now);
   if (msg && mode !== 'meter') vizLabel(g, msg, W, H, dpr, col.text);
   if (split) return;   // the waveform above shows the position
@@ -9686,6 +9688,194 @@ function vizXY(g, W, H, dpr, pcm, center, col) {
   g.font = `${10 * dpr}px Inter, sans-serif`; g.fillStyle = col.text; g.globalAlpha = 0.7; g.textAlign = 'right';
   g.fillText('CORR ' + (c >= 0 ? '+' : '') + c.toFixed(2), bx - 6 * dpr, by + 8 * dpr);
   g.textAlign = 'left'; g.globalAlpha = 1;
+}
+
+// ═══════════════════════════════════════════════════════════════
+// DANCER — a figure drawn with the scope's own traces, dancing on the beat grid.
+// Every limb is a few milliseconds of the track (left limbs the left channel, right limbs
+// the right), so it crackles like the oscilloscope; the head is a little stereo loop.
+// The moves are real ones, picked by genre, changed every 4 bars, scaled by how loud it is.
+// ═══════════════════════════════════════════════════════════════
+// A pose: angles in degrees from straight down, positive = away from the body.
+// u/f upper arm & forearm, t/s thigh & shin (l = figure's left on screen, r = right),
+// lean (torso tilt), sx (hips sideways), nod (head drops), shrug (shoulders up), head (tilt).
+const DANCE_STAND = { lean: 0, sx: 0, nod: 0, shrug: 0, head: 0, lu: 12, lf: 16, ru: 12, rf: 16, lt: 5, ls: 3, rt: 5, rs: 3 };
+const _bend = { lt: 30, ls: -22, rt: 30, rs: -22 };
+const _dMirror = p => { const o = {}; for (const k in p) o[k] = p[k];
+  for (const [a, b] of [['lu', 'ru'], ['lf', 'rf'], ['lt', 'rt'], ['ls', 'rs']]) { if (a in p || b in p) { o[a] = p[b] ?? DANCE_STAND[b]; o[b] = p[a] ?? DANCE_STAND[a]; } }
+  for (const k of ['lean', 'sx', 'head']) if (k in p) o[k] = -p[k];
+  return o; };
+const DANCE_MOVES = {
+  bounce: { len: 2, keys: [[0, { ..._bend, lu: 35, lf: 80, ru: 35, rf: 80, lean: -4, nod: 0.015 }], [0.5, { lu: 25, lf: 55, ru: 25, rf: 55 }],
+                           [1, { ..._bend, lu: 35, lf: 80, ru: 35, rf: 80, lean: 4, nod: 0.015 }], [1.5, { lu: 25, lf: 55, ru: 25, rf: 55 }]] },
+  jack:   { len: 2, keys: [[0, { ..._bend, nod: 0.03, shrug: 0.015, lu: 30, lf: 95, ru: 30, rf: 95, lean: -6, sx: -0.02 }], [0.5, { lu: 18, lf: 40, ru: 18, rf: 40, nod: -0.005 }],
+                           [1, { ..._bend, nod: 0.03, shrug: 0.015, lu: 30, lf: 95, ru: 30, rf: 95, lean: 6, sx: 0.02 }], [1.5, { lu: 18, lf: 40, ru: 18, rf: 40, nod: -0.005 }]] },
+  pump:   { len: 1, keys: [[0, { ..._bend, ru: 168, rf: 172, lu: 35, lf: -40, nod: 0.01 }], [0.5, { ru: 100, rf: 175, lu: 35, lf: -40 }]] },
+  shuffle:{ len: 1, keys: [[0, { lt: 38, ls: 55, rt: 4, rs: 4, sx: -0.025, lean: -3, lu: 45, lf: 85, ru: 20, rf: 35 }],
+                           [0.5, { rt: 38, rs: 55, lt: 4, ls: 4, sx: 0.025, lean: 3, ru: 45, rf: 85, lu: 20, lf: 35 }]] },
+  skank:  { len: 2, keys: [[0, { lt: 55, ls: -15, rt: 8, rs: 2, lean: 5, nod: 0.03, ru: -25, rf: -50, lu: 50, lf: 30, sx: 0.01 }], [0.5, { ..._bend, lt: 20, ls: -12, rt: 20, rs: -12 }],
+                           [1, _dMirror({ lt: 55, ls: -15, rt: 8, rs: 2, lean: 5, nod: 0.03, ru: -25, rf: -50, lu: 50, lf: 30, sx: 0.01 })], [1.5, { lt: 20, ls: -12, rt: 20, rs: -12 }]] },
+  toprock:{ len: 4, keys: [[0, { lt: -15, ls: -6, rt: 12, rs: 6, sx: -0.02, lu: 85, lf: 95, ru: 85, rf: 95, lean: -5 }], [1, { lt: 22, ls: -10, rt: 22, rs: -10, lu: 20, lf: -50, ru: 20, rf: -50, nod: 0.02 }],
+                           [2, _dMirror({ lt: -15, ls: -6, rt: 12, rs: 6, sx: -0.02, lu: 85, lf: 95, ru: 85, rf: 95, lean: -5 })], [3, { lt: 22, ls: -10, rt: 22, rs: -10, lu: 20, lf: -50, ru: 20, rf: -50, nod: 0.02 }]] },
+  robot:  { len: 4, snap: true, keys: [[0, { ru: 90, rf: 180, lu: 90, lf: 0 }], [1, { ru: 90, rf: 0, lu: 90, lf: 180, head: 12 }],
+                           [2, { ru: 20, rf: 110, lu: 20, lf: 110, head: -12, lt: 15, ls: -10, rt: 15, rs: -10 }], [3, { ru: 90, rf: 90, lu: 90, lf: 90, sx: 0.02 }]] },
+  headbang:{ len: 1, keys: [[0, { nod: 0.055, shrug: 0.03, ru: 150, rf: 160, lu: 30, lf: 70, lt: 28, ls: -14, rt: 28, rs: -14 }], [0.5, { nod: -0.01, ru: 140, rf: 150, lu: 25, lf: 50, lt: 18, ls: 6, rt: 18, rs: 6 }]] },
+  sway:   { len: 4, keys: [[0, { lean: -7, sx: -0.035, lu: 35, lf: 60, ru: 20, rf: 25, head: -6, lt: 3, ls: 6, rt: 12, rs: -4 }],
+                           [2, _dMirror({ lean: -7, sx: -0.035, lu: 35, lf: 60, ru: 20, rf: 25, head: -6, lt: 3, ls: 6, rt: 12, rs: -4 })]] },
+  twostep:{ len: 2, keys: [[0, { rt: 24, rs: 14, lt: 4, ls: 4, sx: 0.03, lean: 5, shrug: 0.012, lu: 30, lf: 80, ru: 30, rf: 80 }], [0.5, { lt: 12, ls: -4, rt: 12, rs: -4, lu: 25, lf: 60, ru: 25, rf: 60 }],
+                           [1, _dMirror({ rt: 24, rs: 14, lt: 4, ls: 4, sx: 0.03, lean: 5, shrug: 0.012, lu: 30, lf: 80, ru: 30, rf: 80 })], [1.5, { lt: 12, ls: -4, rt: 12, rs: -4, lu: 25, lf: 60, ru: 25, rf: 60 }]] },
+  wave:   { len: 4, keys: [[0, { lu: 90, lf: 60, ru: 90, rf: 120, lean: -3 }], [1, { lu: 90, lf: 90, ru: 90, rf: 90, shrug: 0.02 }],
+                           [2, { lu: 90, lf: 120, ru: 90, rf: 60, lean: 3, lt: 14, ls: -8, rt: 14, rs: -8 }], [3, { lu: 90, lf: 90, ru: 90, rf: 90, shrug: -0.01 }]] },
+};
+function danceStyle(genre) {
+  const g = String(genre || '').toLowerCase();
+  if (CAT_DNB.test(g)) return ['skank', 'shuffle', 'skank', 'bounce'];
+  if (/dubstep|riddim|brostep/.test(g)) return ['headbang', 'wave', 'robot'];
+  if (/metal|hardcore|gabber|grind|punk|rock/.test(g)) return ['headbang', 'jack'];
+  if (/garage|ukg|2.?step/.test(g)) return ['twostep', 'bounce', 'jack'];
+  if (/breaks|hop|\brap\b|boom.?bap|trap|drill|grime/.test(g)) return ['toprock', 'bounce', 'robot'];
+  if (/idm|electro|glitch|industrial/.test(g)) return ['robot', 'wave'];
+  if (/techno|psy|minimal|hardstyle/.test(g)) return ['shuffle', 'pump', 'bounce'];
+  if (/trance|edm|pop/.test(g)) return ['pump', 'bounce', 'shuffle'];
+  if (/house|disco|afro|amapiano|latin|dancehall|reggaeton|funk|soul/.test(g)) return ['jack', 'bounce', 'pump', 'twostep'];
+  const grp = catGenreGroup(g);
+  if (grp === 'mellow' || grp === 'sad') return ['sway'];
+  if (grp === 'chilled') return ['twostep', 'sway', 'bounce'];
+  return ['bounce', 'pump', 'twostep'];
+}
+function dancePose(name, x, mirror) {
+  const m = DANCE_MOVES[name], k = m.keys, ph = ((x % m.len) + m.len) % m.len;
+  let i = k.length - 1; while (i > 0 && k[i][0] > ph) i--;
+  const [b0, p0] = k[i], [b1n, p1] = k[(i + 1) % k.length], b1 = i + 1 < k.length ? b1n : b1n + m.len;
+  let u = (ph - b0) / (b1 - b0);
+  u = m.snap ? (u < 0.22 ? (u / 0.22) * (u / 0.22) * (3 - 2 * u / 0.22) : 1) : u * u * (3 - 2 * u);
+  const a = mirror ? _dMirror(p0) : p0, b = mirror ? _dMirror(p1) : p1, o = {};
+  for (const key in DANCE_STAND) { const va = a[key] ?? DANCE_STAND[key], vb = b[key] ?? DANCE_STAND[key]; o[key] = va + (vb - va) * u; }
+  return o;
+}
+function danceJoints(p) {
+  const R = Math.PI / 180, L = p.lean * R, dir = a => [Math.sin(a), -Math.cos(a)];
+  const up = [Math.sin(L), Math.cos(L)], side = [Math.cos(L), -Math.sin(L)];
+  const add = (a, v, k) => [a[0] + v[0] * k, a[1] + v[1] * k];
+  const hip = [p.sx, 0], neck = add(hip, up, 0.30), J = { hip, neck };
+  const sh = add(neck, up, -0.025 + p.shrug);
+  const hl = p.head * R + L;
+  J.head = add(add(neck, [Math.sin(hl), Math.cos(hl)], 0.105), up, -p.nod);
+  for (const [s, k] of [[-1, 'l'], [1, 'r']]) {
+    const S = J[k + 'sh'] = add(sh, side, s * 0.085);
+    J[k + 'el'] = add(S, dir(s * p[k + 'u'] * R + L), 0.14);
+    J[k + 'ha'] = add(J[k + 'el'], dir(s * p[k + 'f'] * R + L), 0.13);
+    const Hh = J[k + 'hi'] = add(hip, side, s * 0.055);
+    J[k + 'kn'] = add(Hh, dir(s * p[k + 't'] * R), 0.21);
+    J[k + 'an'] = add(J[k + 'kn'], dir(s * p[k + 's'] * R), 0.21);
+    J[k + 'to'] = [J[k + 'an'][0] + s * 0.05, J[k + 'an'][1]];
+  }
+  const floor = Math.min(J.lan[1], J.ran[1]);
+  for (const k in J) J[k] = [J[k][0], J[k][1] - floor];   // the lower foot stands on the floor
+  return J;
+}
+const _dance = { lvl: 0, trail: [], key: '', list: null };
+function vizDancer(g, W, H, dpr, dt, pcm, center, col, t) {
+  const D = _dance, tr = nowTrack() || {};
+  // how loud right now: quiet breakdowns shrink the moves to a sway
+  const w = Math.floor(pcm.sr * 0.05); let e = 0;
+  for (let i = center - w; i < center; i++) { const v = vizSample(pcm.L, i); e += v * v; }
+  const lvl = Math.max(0, Math.min(1, (10 * Math.log10(e / w + 1e-12) + 32) / 24));
+  D.lvl += (lvl - D.lvl) * (1 - Math.exp(-dt / (lvl > D.lvl ? 0.08 : 0.6)));
+  // the beat grid, the same one the cat bangs its head to
+  const raw = +(tr.beatBpm || tr.bpm) || 0, bpm = raw >= 40 && raw <= 300 ? raw : 120;
+  const off = tr.beatOffset ?? 0, dOff = tr.downbeatOffset ?? off, genre = tr.genre || '';
+  const half = bpm >= 150 || (bpm >= 130 && (CAT_DNB.test(genre) || /dubstep|riddim|trap|drill/i.test(genre)));
+  const key = genre; if (key !== D.key) { D.key = key; D.list = danceStyle(genre); }
+  const beat = (t - off) * bpm / 60 / (half ? 2 : 1), bars = (t - dOff) * bpm / 240;
+  const phrase = Math.floor(bars / 4), list = D.list, n = list.length;
+  const pick = ph => [list[((ph % n) + n) % n], Math.floor(ph / n) % 2 === 1];
+  const [mv, mir] = pick(phrase);
+  let pose = dancePose(mv, beat, mir);
+  const into = (bars - phrase * 4) * 4 / (half ? 2 : 1);   // beats into this phrase
+  if (into < 1) { const [pm, pmir] = pick(phrase - 1), prev = dancePose(pm, beat, pmir), k = into * into * (3 - 2 * into); for (const q in pose) pose[q] = prev[q] + (pose[q] - prev[q]) * k; }
+  const amt = audio.paused ? 0.15 : 0.3 + 0.7 * D.lvl, breathe = Math.sin(t * 1.7) * (1 - amt);
+  for (const q in pose) pose[q] = DANCE_STAND[q] + (pose[q] - DANCE_STAND[q]) * amt;
+  pose.lean += breathe * 2;
+  const J = danceJoints(pose);
+
+  const sc = Math.min(H * 0.8 / 0.92, W / 0.8), gx = W / 2, gy = H * 0.9;
+  const P = ([x, y]) => [gx + x * sc, gy - y * sc];
+  const pts = {}; for (const k in J) pts[k] = P(J[k]);
+  g.save(); g.lineCap = 'round'; g.lineJoin = 'round';
+  const glow = g.createRadialGradient(pts.neck[0], pts.neck[1], 0, pts.neck[0], pts.neck[1], sc * 0.6);
+  glow.addColorStop(0, col.a); glow.addColorStop(1, 'transparent'); g.globalAlpha = 0.06 + 0.08 * D.lvl; g.fillStyle = glow; g.fillRect(0, 0, W, H);
+  // the floor: a scope trace of the mix
+  const fl = Math.floor(pcm.sr * 0.03), gain = vizAgc(pcm, center - fl, fl);
+  g.globalAlpha = 0.45; g.strokeStyle = col.dim; g.lineWidth = 1.2 * dpr; g.beginPath();
+  for (let x = W * 0.06; x <= W * 0.94; x += 3 * dpr) { const i = center - fl + Math.floor((x / W) * fl), v = (vizSample(pcm.L, i) + vizSample(pcm.R, i)) * 0.5 * gain; x === W * 0.06 ? g.moveTo(x, gy + v * H * 0.03) : g.lineTo(x, gy + v * H * 0.03); }
+  g.stroke();
+  // fading copies of the last few frames: a phosphor trail behind the moves
+  g.strokeStyle = col.a; g.lineWidth = 1 * dpr; g.shadowBlur = 0;
+  D.trail.forEach((p, i) => { g.globalAlpha = 0.04 + 0.035 * i; g.stroke(p); });
+  // the statue: smooth tapered shapes merged into one outline; the outline is the music
+  const span = Math.max(8, Math.floor(pcm.sr * 0.012)), cx = sc * (0.004 + 0.012 * D.lvl);
+  const body = danceBody(pts, sc, pcm, center, span, gain, cx, 0), aura = pcm.mono ? null : danceBody(pts, sc, pcm, center, span, gain, cx * 2.2, 9);
+  if (aura) { g.globalAlpha = 0.5; g.strokeStyle = col.b; g.lineWidth = 1.1 * dpr; g.shadowColor = col.b; g.shadowBlur = 6 * dpr; g.stroke(aura); }
+  g.globalAlpha = 1; g.strokeStyle = col.a; g.lineWidth = 3.2 * dpr; g.shadowColor = col.a; g.shadowBlur = 10 * dpr; g.stroke(body);
+  g.shadowBlur = 0; g.globalCompositeOperation = 'destination-out'; g.fillStyle = '#000'; g.fill(body);   // only the outside edge stays
+  g.globalCompositeOperation = 'source-over';
+  const top = pts.head[1] - sc * 0.08, sheen = g.createLinearGradient(0, top, 0, gy);
+  sheen.addColorStop(0, col.a); sheen.addColorStop(1, 'transparent');
+  g.globalAlpha = 0.16 + 0.1 * D.lvl; g.fillStyle = sheen; g.fill(body);
+  // inside: the stereo trace drifting through the form
+  g.save(); g.clip(body);
+  const xn = Math.floor(pcm.sr * 0.04), ox = pts.neck[0], oy = (pts.neck[1] + pts.hip[1]) / 2, rr = sc * 0.42;
+  g.globalAlpha = 0.14 + 0.14 * D.lvl; g.strokeStyle = pcm.mono ? col.a : col.b; g.lineWidth = 1 * dpr; g.beginPath();
+  for (let i = 0; i < xn; i += 2) { const l = vizSample(pcm.L, center - xn + i) * gain, q = vizSample(pcm.R, center - xn + i) * gain, x = ox + (q - l) * 0.5 * rr, y = oy - (l + q) * 0.5 * rr; i ? g.lineTo(x, y) : g.moveTo(x, y); }
+  g.stroke(); g.restore();
+  D.trail.push(danceBody(pts, sc, null)); if (D.trail.length > 6) D.trail.shift();
+  g.restore();
+}
+// The body as one path. Every piece is wound the same way, so overlaps merge into one shape.
+// With pcm, each edge carries a few milliseconds of the track (left channel on one side, right on the other).
+function danceBody(pts, sc, pcm, center, span, gain, amp, shift) {
+  const path = new Path2D(), r = k => k * sc;
+  const jit = (ch, s0, u) => pcm ? vizSample(ch, s0 + Math.floor(u * span)) * gain * amp * Math.sin(Math.PI * u) : 0;
+  const shape = p => {
+    let area = 0; for (let i = 0; i < p.length; i++) { const [x1, y1] = p[i], [x2, y2] = p[(i + 1) % p.length]; area += x1 * y2 - x2 * y1; }
+    if (area < 0) p.reverse();
+    path.moveTo(p[0][0], p[0][1]); for (let i = 1; i < p.length; i++) path.lineTo(p[i][0], p[i][1]); path.closePath();
+  };
+  let idx = 0;
+  const limb = (A, B, ra, rb) => {
+    const dx = B[0] - A[0], dy = B[1] - A[1], len = Math.hypot(dx, dy) || 1, d = [dx / len, dy / len], nrm = [-d[1], d[0]];
+    const m = Math.max(4, Math.min(18, Math.round(len / 5))), s0 = center - (++idx + (shift || 0)) * span, p = [];
+    const at = (u, side, ch) => { const w = ra + (rb - ra) * u + jit(ch, s0 + side * 3, u); return [A[0] + dx * u + nrm[0] * w * side, A[1] + dy * u + nrm[1] * w * side]; };
+    for (let i = 0; i <= m; i++) p.push(at(i / m, 1, pcm?.L));
+    for (let k = 1; k < 6; k++) { const f = Math.PI * k / 6; p.push([B[0] + rb * (nrm[0] * Math.cos(f) + d[0] * Math.sin(f)), B[1] + rb * (nrm[1] * Math.cos(f) + d[1] * Math.sin(f))]); }
+    for (let i = m; i >= 0; i--) p.push(at(i / m, -1, pcm?.R));
+    for (let k = 1; k < 6; k++) { const f = Math.PI * k / 6; p.push([A[0] - ra * (nrm[0] * Math.cos(f) + d[0] * Math.sin(f)), A[1] - ra * (nrm[1] * Math.cos(f) + d[1] * Math.sin(f))]); }
+    shape(p);
+  };
+  const mix = (A, B, k) => [A[0] + (B[0] - A[0]) * k, A[1] + (B[1] - A[1]) * k];
+  const chest = mix(pts.neck, pts.hip, 0.2), waist = mix(pts.neck, pts.hip, 0.68);
+  limb(pts.lsh, pts.rsh, r(0.04), r(0.04));            // shoulders
+  limb(chest, waist, r(0.072), r(0.043));               // a sculpted V: broad chest, narrow waist
+  limb(waist, pts.hip, r(0.043), r(0.05));
+  limb(pts.lhi, pts.rhi, r(0.05), r(0.05));            // hips
+  limb(pts.neck, mix(pts.neck, pts.head, 0.6), r(0.022), r(0.02));
+  for (const k of ['l', 'r']) {
+    limb(pts[k + 'sh'], pts[k + 'el'], r(0.029), r(0.021));
+    limb(pts[k + 'el'], pts[k + 'ha'], r(0.021), r(0.01));   // tapering to a point: no hands
+    limb(pts[k + 'hi'], pts[k + 'kn'], r(0.046), r(0.029));
+    limb(pts[k + 'kn'], pts[k + 'an'], r(0.029), r(0.015));
+    limb(pts[k + 'an'], pts[k + 'to'], r(0.015), r(0.008));
+  }
+  // the head: a smooth, faceless egg, tilted with the neck
+  const [hx, hy] = pts.head, tilt = Math.atan2(pts.head[0] - pts.neck[0], pts.neck[1] - pts.head[1]), hp = [], hs = center - ((shift || 0) + 30) * span;
+  for (let i = 0; i < 36; i++) {
+    const a = i / 36 * Math.PI * 2, egg = 1 + 0.12 * Math.sin(a), v = pcm ? vizSample(i < 18 ? pcm.L : pcm.R, hs + i * 3) * gain * amp : 0;
+    const x = Math.cos(a) * (r(0.05) + v * 0.6), y = Math.sin(a) * (r(0.066) * egg + v * 0.6);
+    hp.push([hx + x * Math.cos(tilt) - y * Math.sin(tilt), hy + x * Math.sin(tilt) + y * Math.cos(tilt)]);
+  }
+  shape(hp);
+  return path;
 }
 
 const wavePart = h => Math.min(0.6, 1 - 72 / Math.max(h, 110)); // waveform above, level meter below (it needs 72px)
