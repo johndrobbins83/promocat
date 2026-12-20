@@ -9576,6 +9576,58 @@ function vizFit(cv, dpr) {
   const w = Math.round((cv.offsetWidth || 600) * dpr), h = Math.round((cv.offsetHeight || 80) * dpr);
   if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
 }
+// ── Listening to the music as it plays ──
+// A track the visualizer hasn't decoded yet still gets a live view at once: it reads the
+// sound the player is making (a copy of it, through captureStream: the music itself is not
+// touched, and nothing extra is downloaded) until the full decoded copy is ready.
+// Only our own audio links (they allow the site to read them) and only where the browser can.
+const _cap = { ctx: null, stream: null, src: null, split: null, track: null, aL: null, aR: null, fL: null, fR: null, pcm: null, bad: false };
+const CAP_N = 32768;
+function audioFrom(url) {
+  if (audio.captureStream && !_cap.bad && typeof url === 'string' && url.startsWith(API_BASE)) audio.crossOrigin = 'anonymous';
+  else audio.removeAttribute('crossorigin');
+  audio.src = url;
+}
+// If the link won't load when read this way, stop asking (the player retries it the normal way)
+audio.addEventListener('error', () => { if (audio.crossOrigin && audio.readyState === 0) { _cap.bad = true; audio.removeAttribute('crossorigin'); } });
+function capStart() {
+  if (_cap.ctx || _cap.bad || !audio.captureStream || audio.crossOrigin !== 'anonymous') return;
+  try {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) { _cap.bad = true; return; }
+    const ctx = new AC({ latencyHint: 'playback' }), sp = ctx.createChannelSplitter(2);
+    const mk = () => { const a = ctx.createAnalyser(); a.fftSize = CAP_N; a.smoothingTimeConstant = 0; return a; };
+    _cap.aL = mk(); _cap.aR = mk(); sp.connect(_cap.aL, 0); sp.connect(_cap.aR, 1);   // never to the speakers: the player plays the music
+    _cap.ctx = ctx; _cap.split = sp; _cap.stream = audio.captureStream();
+    _cap.fL = new Float32Array(CAP_N); _cap.fR = new Float32Array(CAP_N);
+    _cap.pcm = { sr: ctx.sampleRate, L: new Int16Array(CAP_N), R: new Int16Array(CAP_N), n: CAP_N, mono: false, live: true, url: null };
+  } catch (e) { _cap.bad = true; }
+}
+audio.addEventListener('playing', capStart);
+document.addEventListener('visibilitychange', () => { if (_cap.ctx && document.hidden) _cap.ctx.suspend().catch(() => {}); });
+function capPcm() {
+  const c = _cap;
+  if (!c.ctx || audio.paused || document.hidden || audio.crossOrigin !== 'anonymous') return null;
+  if (c.ctx.state !== 'running') { c.ctx.resume().catch(() => {}); return null; }
+  const tr = c.stream.getAudioTracks().find(t => t.readyState === 'live');
+  if (!tr) return null;
+  if (tr !== c.track) {   // a new track: listen to it
+    try { c.src?.disconnect(); } catch (e) {}
+    c.track = tr; c.src = c.ctx.createMediaStreamSource(new MediaStream([tr])); c.src.connect(c.split);
+  }
+  c.aL.getFloatTimeDomainData(c.fL); c.aR.getFloatTimeDomainData(c.fR);
+  const P = c.pcm, L = P.L, R = P.R, fL = c.fL, fR = c.fR;
+  let pk = 0, pkR = 0, diff = 0;
+  for (let i = 0; i < CAP_N; i++) {
+    const l = fL[i], r = fR[i];
+    L[i] = l >= 1 ? 32767 : l <= -1 ? -32767 : l * 32767; R[i] = r >= 1 ? 32767 : r <= -1 ? -32767 : r * 32767;
+    const al = l < 0 ? -l : l, ar = r < 0 ? -r : r; if (al > pk) pk = al; if (ar > pkR) pkR = ar; diff += (l - r) * (l - r);
+  }
+  if (pk < 1e-5 && pkR < 1e-5) return null;    // nothing yet (just started, or the browser won't share it)
+  if (pkR < 1e-5) R.set(L);                    // a mono source
+  P.mono = diff < 1e-6 * CAP_N || pkR < 1e-5;
+  return P;
+}
 function vizDraw(now) {
   const split = _vizDesk.matches, mode = vizShown();
   const cv = split ? vizCanvas : eqCanvas, g = split ? vizCtx : eqCtx;
@@ -9596,11 +9648,12 @@ function vizDraw(now) {
     catRig.setLevel(Math.max(0, Math.min(1, (db + 30) / 24)));
   } else catRig.setLevel(null);
 
-  const live = pcm && inRange, loading = !live && _vizPcmLoading && _vizPcmLoading === _vizCurUrl(), col = vizColors();
-  const msg = loading ? 'Loading live view…' : _vizPcm?.none ? 'Live view unavailable for this track' : pcm && !inRange ? 'Live view covers the first part only' : '';
-  const src = live ? pcm : VIZ_QUIET, center = Math.floor(t * src.sr);   // always the chosen view, quiet until its samples load
+  const live = pcm && inRange, cap = !live && mode !== 'meter' ? capPcm() : null;
+  const loading = !live && !cap && _vizPcmLoading && _vizPcmLoading === _vizCurUrl(), col = vizColors();
+  const msg = cap ? '' : loading ? 'Loading live view…' : _vizPcm?.none ? 'Live view unavailable for this track' : pcm && !inRange ? 'Live view covers the first part only' : '';
+  const src = live ? pcm : cap || VIZ_QUIET, center = cap && !live ? cap.n - 1 : Math.floor(t * src.sr);   // always the chosen view, quiet until its samples load
   const levels = split || mode === 'wave';
-  if (levels || !(live || loading || mode === 'dance')) {   // the dancer needs only the beat grid
+  if (levels || !(live || cap || loading || mode === 'dance')) {   // the dancer needs only the beat grid
     const EH = eqCanvas.height, top = levels ? Math.round(EH * wavePart(EH / dpr)) : EH;
     paintWaveform(top);
     if (levels) vizLevels(eqCtx, eqCanvas.width, top, EH, dpr, live ? vizMeasure(dt, pcm, center, now) : null, col);
@@ -10170,7 +10223,7 @@ function vizDancer(g, W, H, dpr, dt, pcm, center, col, t) {
   const raw = +(tr.beatBpm || tr.bpm) || 0, bpm = raw >= 40 && raw <= 300 ? raw : 120;
   const off = tr.beatOffset ?? 0, dOff = tr.downbeatOffset ?? off, s = bpm >= 140 ? 2 : 1;
   const cbF = (t - dOff) * bpm / 60, cb = cbF / s;
-  const A = danceAnalysis(pcm.n ? pcm : null);
+  const A = danceAnalysis(pcm.n && !pcm.live ? pcm : null);
   const song = [tr.id, tr.title, tr.artist, tr.genre, bpm, A ? 1 : 0].join('|');
   if (song !== D.song || Math.abs(t - D.at) > 1) D.hitAt = -9;
   if (song !== D.song) { D.song = song; D.picks.clear(); D.sty = danceStyles(tr.genre); D.slowdown = s;
@@ -12164,7 +12217,7 @@ async function playPagePromo(id) {
   const url = await resolveTrackUrl(t.url);
   // A preview: leaves the queue alone, so it is not "the current track"
   curIdx = -1; inboxCurIdx = -1;
-  audio.src = url;
+  audioFrom(url);
   vizOnTrack(url);
   document.getElementById('lcd-title-text').textContent = String(t.title || '').toUpperCase();
   document.getElementById('lcd-artist').textContent = (t.artist || '').toUpperCase();
@@ -12834,7 +12887,7 @@ async function loadTrack(i) {
   const resolvedUrl = await resolveTrackUrl(t.url);
   if (curIdx !== i) return;   // another track was picked meanwhile
   if (_trackAudio.url !== resolvedUrl) dropTrackAudio();
-  audio.src = resolvedUrl;
+  audioFrom(resolvedUrl);
   buildWaveform(resolvedUrl); // decode waveform offline
   vizOnTrack(resolvedUrl);    // live visualizer samples
   maybeBackgroundAnalyze(t, savePlaylist);  // beat grid + loudness for tracks added before analysis v2
@@ -17807,7 +17860,7 @@ function loadInboxTrack(i) {
   resolveTrackUrl(t.url).then(resolvedUrl => {
     if (inboxCurIdx !== i) return;   // another track was picked meanwhile
     if (_trackAudio.url !== resolvedUrl) dropTrackAudio();
-    audio.src = resolvedUrl;
+    audioFrom(resolvedUrl);
     vizOnTrack(resolvedUrl);
     maybeBackgroundAnalyze(t, saveInbox);
     audio.load();
