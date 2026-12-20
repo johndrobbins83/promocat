@@ -28,6 +28,8 @@
  *   DELETE /admin/user/:username — remove a user + their files
  */
 
+import COMMON_PASSWORDS from './common-passwords.js';
+
 // ── Config ──────────────────────────────────────────────────────────────────
 const MAX_FILE_BYTES = 150 * 1024 * 1024; // 150MB absolute ceiling (Pro)
 
@@ -165,6 +167,21 @@ async function strengthen(weak, salt) {
   const enc = t => new TextEncoder().encode(t);
   const key = await crypto.subtle.importKey('raw', enc(weak), 'PBKDF2', false, ['deriveBits']);
   return STRONG + b64(await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: enc(salt), iterations: 100000 }, key, 256));
+}
+// Checked whenever a password is set, never at login, so nobody with an older password is locked out.
+const EASY_PASSWORD = 'That password is too easy to guess. Try a few random words together, and leave out your name and email.';
+const KEY_RUNS = ['01234567890123456789', 'abcdefghijklmnopqrstuvwxyz', 'qwertyuiop', 'asdfghjkl', 'zxcvbnm'];
+function easyPassword(password, ...names) {
+  const p = String(password).toLowerCase();
+  if (p.length > 100) return false;
+  const bare = x => x.replace(/[^a-z]{1,4}$/, ''); // "dragon2024!" is still "dragon"
+  const unswap = x => x.replace(/[@4013$57]/g, c => ({ '@': 'a', 4: 'a', 0: 'o', 1: 'i', 3: 'e', $: 's', 5: 's', 7: 't' })[c]); // "p@ssw0rd"
+  const forms = [p, bare(p), unswap(p), unswap(bare(p))];
+  if (forms.some(f => COMMON_PASSWORDS.has(f)) || /^(.{1,3})\1+$/.test(p)) return true;
+  if (KEY_RUNS.some(k => k.includes(p) || k.includes([...p].reverse().join('')))) return true;
+  const mine = names.filter(n => typeof n === 'string').flatMap(n => [n, n.split('@')[0]]).concat('promocat')
+    .map(n => n.toLowerCase().replace(/\s+/g, '')).filter(n => n.length >= 3);
+  return mine.some(n => forms.includes(n) || (bare(n).length >= 3 && forms.includes(bare(n))));
 }
 const hashPassword = async (password, salt) => strengthen(await weakHash(password, salt), salt);
 async function passwordMatches(password, salt, stored) {
@@ -372,6 +389,7 @@ async function handleRequest(request, env) {
 
       if (typeof username !== 'string' || typeof password !== 'string' || !username || !password)
         return json({ error: 'Missing fields' }, 400, CORS);
+      if (easyPassword(password, username, body.displayName)) return json({ error: EASY_PASSWORD }, 400, CORS);
       if (await guessing(request, env, 'register')) return json({ error: 'Too many sign-ups from here. Try again in a few minutes.' }, 429, CORS);
       if (RESERVED_NAMES.has(username.toLowerCase())) return json({ error: 'Username already taken' }, 409, CORS);
       if (!await passedTurnstile(request, env, body.turnstileToken))
@@ -1453,6 +1471,7 @@ async function handleRequest(request, env) {
       const { username, newPassword } = await request.json();
       if (!username || !newPassword || newPassword.length < 6)
         return json({ error: 'username and newPassword (6+ chars) required' }, 400, CORS);
+      if (easyPassword(newPassword, username)) return json({ error: EASY_PASSWORD }, 400, CORS);
       const userData = await loadUser(env, username.toLowerCase());
       if (!userData) return json({ error: 'User not found' }, 404, CORS);
       // Same scheme /login checks (salt + pwHash). This used to write an unused
@@ -1477,6 +1496,7 @@ async function handleRequest(request, env) {
       if (!userData) return json({ error: 'User not found' }, 404, CORS);
       if (!await passwordMatches(currentPassword, userData.salt, userData.pwHash))
         return json({ error: 'Current password is incorrect' }, 403, CORS);
+      if (easyPassword(newPassword, user.username, userData.preferences?.displayName)) return json({ error: EASY_PASSWORD }, 400, CORS);
       userData.salt   = randomSalt();
       userData.pwHash = await hashPassword(newPassword, userData.salt);
       userData.sessionsFrom = Date.now() + 1; // signs out every other device
