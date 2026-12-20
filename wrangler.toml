@@ -21,6 +21,15 @@ name = "TRIES_WIDE"
 namespace_id = "1002"
 simple = { limit = 40, period = 60 }
 
+# Exact guess counter (class Guesses in worker.js)
+[[durable_objects.bindings]]
+name = "GUESSES"
+class_name = "Guesses"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Guesses"]
+
 # Environment variables — set these in the Cloudflare dashboard
 # (never commit secrets to wrangler.toml in production)
 # [vars]

@@ -2617,16 +2617,45 @@ function visitorIp(request) {
   if (ip.includes('::')) h.push(...Array(Math.max(0, 8 - h.length - t.length)).fill('0'), ...t);
   return h.slice(0, 4).join(':');
 }
-// Password guessing, counted by Cloudflare across all its servers in a location. Both limits are per minute.
-// TRIES (8): one visitor on one account. TRIES_WIDE (40): one visitor on any account, or one account from anywhere.
+// Password guessing. Per minute: 8 for one visitor on one account, 40 for one visitor on any account,
+// 40 for one account from anywhere. The first two checks are loose but free, and keep floods away from the
+// exact counter (Guesses), which has the final say.
 async function guessing(request, env, what) {
-  const ip = visitorIp(request);
-  const over = async (limiter, key) => {
+  const ip = visitorIp(request), one = what + '|' + ip, any = 'ip|' + ip, wide = what === 'register' ? [any] : [any, what];
+  const loose = async (limiter, key) => {
     try { return limiter ? !(await limiter.limit({ key })).success : false; }
-    catch (e) { console.error('Rate limiter not working:', e.message); return false; } // the brake below still counts
+    catch (e) { console.error('Rate limiter not working:', e.message); return false; }
   };
-  return tooMany(request, what, 10, 300000) || tooMany(request, 'guess', 60, 300000) ||
-    await over(env.TRIES, what + '|' + ip) || await over(env.TRIES_WIDE, 'ip|' + ip) || (what !== 'register' && await over(env.TRIES_WIDE, what));
+  const exact = async (key, max) => {
+    try {
+      if (!env.GUESSES) return false;
+      const r = await env.GUESSES.get(env.GUESSES.idFromName(key)).fetch('https://guesses/?max=' + max, { signal: AbortSignal.timeout(3000) });
+      return (await r.text()) === 'over';
+    } catch (e) { console.error('Guess counter not working:', e.message); return false; } // the other checks still count
+  };
+  if (tooMany(request, what, 10, 300000) || tooMany(request, 'guess', 60, 300000) || await loose(env.TRIES, one)) return true;
+  for (const key of wide) if (await loose(env.TRIES_WIDE, key)) return true;
+  // One visitor's blocked tries stop here, so they can't use up the whole account's allowance and lock its owner out
+  if (await exact(one, 8)) return true;
+  return (await Promise.all(wide.map(key => exact(key, 40)))).includes(true);
+}
+// One exact counter per name, the same one wherever in the world the request arrives. Forgets itself after a minute.
+export class Guesses {
+  constructor(state) { this.storage = state.storage; }
+  async fetch(request) {
+    const max = +new URL(request.url).searchParams.get('max'), now = Date.now();
+    let c = await this.storage.get('c');
+    if (c && now < c.until && c.n >= max) return new Response('over');
+    if (!c || now >= c.until) { c = { n: 0, until: now + 60000 }; await this.storage.setAlarm(c.until); }
+    c.n++;
+    await this.storage.put('c', c);
+    return new Response('ok');
+  }
+  async alarm() {
+    const c = await this.storage.get('c');
+    if (c && Date.now() < c.until) await this.storage.setAlarm(c.until); // a new minute has already started
+    else await this.storage.deleteAll();
+  }
 }
 // Light brake on hammering (per server instance)
 const _hits = new Map();
