@@ -372,7 +372,7 @@ async function handleRequest(request, env) {
 
       if (typeof username !== 'string' || typeof password !== 'string' || !username || !password)
         return json({ error: 'Missing fields' }, 400, CORS);
-      if (tooMany(request, 'register', 10, 600000)) return json({ error: 'Too many sign-ups from here. Try again in a few minutes.' }, 429, CORS);
+      if (await guessing(request, env, 'register')) return json({ error: 'Too many sign-ups from here. Try again in a few minutes.' }, 429, CORS);
       if (RESERVED_NAMES.has(username.toLowerCase())) return json({ error: 'Username already taken' }, 409, CORS);
       if (!await passedTurnstile(request, env, body.turnstileToken))
         return json({ error: 'The security check didn\'t go through. Please try it again.' }, 403, CORS);
@@ -460,7 +460,7 @@ async function handleRequest(request, env) {
     if (path === '/login' && request.method === 'POST') {
       const { username, password } = await request.json();
       if (typeof username !== 'string' || typeof password !== 'string' || !username || !password) return json({ error: 'Missing credentials' }, 400, CORS);
-      if (tooMany(request, 'login:' + username.toLowerCase(), 10, 300000) || tooMany(request, 'login', 60, 300000))
+      if (await guessing(request, env, 'login:' + username.toLowerCase()))
         return json({ error: 'Too many tries. Wait a few minutes and try again.' }, 429, CORS);
 
       const userData = await loadUser(env, username);
@@ -1470,7 +1470,7 @@ async function handleRequest(request, env) {
       const user = await getUser(request, env);
       if (!user) return json({ error: 'Unauthorised' }, 401, CORS);
       const { currentPassword, newPassword } = await request.json().catch(() => ({}));
-      if (tooMany(request, 'changepw:' + user.username, 10, 300000)) return json({ error: 'Too many tries. Wait a few minutes and try again.' }, 429, CORS);
+      if (await guessing(request, env, 'changepw:' + user.username.toLowerCase())) return json({ error: 'Too many tries. Wait a few minutes and try again.' }, 429, CORS);
       if (!currentPassword || !newPassword) return json({ error: 'Current and new password required' }, 400, CORS);
       if (newPassword.length < 6) return json({ error: 'New password must be at least 6 characters' }, 400, CORS);
       const userData = await loadUser(env, user.username);
@@ -2609,10 +2609,29 @@ function shareTrackKey(t) {
   for (let i = 0; i < s.length; i++) h = (Math.imul(h, 33) ^ s.charCodeAt(i)) >>> 0;
   return h.toString(36);
 }
+// An IPv6 home or phone gets billions of addresses: count its whole /64 as one visitor
+function visitorIp(request) {
+  const ip = request.headers.get('CF-Connecting-IP') || '';
+  if (!ip.includes(':')) return ip;
+  const [head, tail = ''] = ip.split('::'), h = head ? head.split(':') : [], t = tail ? tail.split(':') : [];
+  if (ip.includes('::')) h.push(...Array(Math.max(0, 8 - h.length - t.length)).fill('0'), ...t);
+  return h.slice(0, 4).join(':');
+}
+// Password guessing, counted by Cloudflare across all its servers in a location. Both limits are per minute.
+// TRIES (8): one visitor on one account. TRIES_WIDE (40): one visitor on any account, or one account from anywhere.
+async function guessing(request, env, what) {
+  const ip = visitorIp(request);
+  const over = async (limiter, key) => {
+    try { return limiter ? !(await limiter.limit({ key })).success : false; }
+    catch (e) { console.error('Rate limiter not working:', e.message); return false; } // the brake below still counts
+  };
+  return tooMany(request, what, 10, 300000) || tooMany(request, 'guess', 60, 300000) ||
+    await over(env.TRIES, what + '|' + ip) || await over(env.TRIES_WIDE, 'ip|' + ip) || (what !== 'register' && await over(env.TRIES_WIDE, what));
+}
 // Light brake on hammering (per server instance)
 const _hits = new Map();
 function tooMany(request, what, max, ms = 60000) {
-  const k = what + ':' + (request.headers.get('CF-Connecting-IP') || ''), now = Date.now();
+  const k = what + ':' + visitorIp(request), now = Date.now();
   if (_hits.size > 5000) _hits.clear();
   const h = _hits.get(k);
   if (!h || now > h.until) { _hits.set(k, { n: 1, until: now + ms }); return false; }
@@ -2693,7 +2712,7 @@ async function handleShare(path, request, env, url, CORS) {
     const v = await visitShare(env, slug, url.searchParams.get('t'));
     let token;
     if (act === 'open' && v.state === 'password') {
-      if (tooMany(request, 'open', 10)) return fail('Too many tries. Wait a minute and try again.', 429, { state: 'password' });
+      if (await guessing(request, env, 'open:' + slug)) return fail('Too many tries. Wait a minute and try again.', 429, { state: 'password' });
       if (!await passwordMatches(String(body.password || ''), v.link.pass.salt, v.link.pass.hash)) return fail('That password isn\'t right.', 403, { state: 'password' });
       token = await signToken({ share: slug, v: v.link.pass.salt, exp: Date.now() + 30 * 864e5 }, sharePassKey(env));
       v.state = 'ok';

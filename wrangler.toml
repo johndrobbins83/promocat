@@ -10,6 +10,17 @@ id = "581cf8391dc940e99d825263caf2c269"
 binding = "PROMOCAT_R2"
 bucket_name = "promocat-audio"
 
+# Password guessing limits, see guessing() in worker.js
+[[ratelimits]]
+name = "TRIES"
+namespace_id = "1001"
+simple = { limit = 8, period = 60 }
+
+[[ratelimits]]
+name = "TRIES_WIDE"
+namespace_id = "1002"
+simple = { limit = 40, period = 60 }
+
 # Environment variables — set these in the Cloudflare dashboard
 # (never commit secrets to wrangler.toml in production)
 # [vars]
