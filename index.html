@@ -2045,7 +2045,7 @@ body.rave-mode .pl-item:hover {
 /* ── CAT SUNGLASSES — rave mode only ── */
 /* Rave grin — replaces normal mouth in rave mode */
 body.rave-mode #rave-grin { opacity: 1; }
-body.rave-mode #cat-mouth, body.rave-mode .cat-brow { display: none; }
+body.rave-mode #cat-mouth, body.rave-mode .cat-brow, body.rave-mode #idm-glasses { display: none; }
 body.rave-mode #grin-main {
   animation: rave-grin-stroke var(--rave-dur, 0.43s) steps(1) infinite;
 }
@@ -5162,6 +5162,7 @@ html.guest body > :not(#landing):not(#login-modal):not(#notif) { visibility: hid
         </g>
         <path id="brow-l" d="M62,0 L102,0" class="cat-brow" opacity="0"/>
         <path id="brow-r" d="M138,0 L178,0" class="cat-brow" opacity="0"/>
+        <g id="idm-stubble" opacity="0"><path d="M28,140 Q62,180 120,182 Q178,180 212,140 V200 H28Z" fill="#23252b" opacity=".3"/><path d="M147,169l2.2,3.1M141,174l0.7,2.9M105,177l-1.0,2.5M141,167l1.0,3.8M76,169l-3.1,2.0M137,171l0.6,4.0M159,161l2.6,1.7M69,158l-2.9,1.8M101,169l-1.3,2.7M167,166l2.2,2.9M121,176l-0.7,3.2M71,164l-1.8,2.1M178,156l2.4,1.5M115,172l0.3,4.1M63,157l-1.9,1.8M164,156l3.4,2.2M128,176l0.8,2.9M86,171l-1.5,3.5M151,164l2.6,2.7M89,164l-2.6,2.3M135,184l0.1,2.9M127,168l0.1,3.2M86,178l-1.4,2.6M173,147l3.0,1.9M66,152l-2.1,1.8M140,180l1.3,3.0M94,174l-1.7,2.9M62,146l-2.5,1.2M152,180l2.1,3.3M120,168l-0.2,3.8M104,149l-1.8,3.6M136,177l0.9,3.2M163,171l1.6,2.6M108,147l-2.1,3.4M135,147l1.3,3.3M173,158l2.4,1.1M78,160l-2.2,2.0M116,182l-0.6,3.4M109,186l-0.9,2.5M160,175l1.7,2.9M129,182l0.4,3.9M98,147l-2.6,2.3M141,148l2.3,3.5M94,169l-2.4,2.9M69,169l-1.8,2.3M154,174l1.9,3.4M147,183l1.8,3.4M172,153l3.6,1.5M99,176l-2.1,3.1M175,164l2.2,1.6M155,168l1.6,3.3M111,176l-0.6,3.1M80,172l-1.8,1.9M120,187l-0.3,3.9M84,166l-2.2,2.4M146,146l3.0,2.3M94,183l-1.5,2.9M75,174l-2.4,1.9M105,166l-0.8,3.7M171,170l2.3,3.3M103,185l-0.6,2.7M64,164l-2.9,1.7M135,166l1.9,3.4M75,155l-2.2,1.7M98,165l-1.0,4.0M124,183l-0.1,2.7M129,148l1.3,2.3M68,147l-3.4,1.6M131,172l0.2,3.1M128,187l0.9,4.0M167,161l3.3,2.2M109,169l-0.1,3.4M148,175l1.5,2.2M91,179l-1.9,2.7" stroke="#1d1f24" stroke-width="2" stroke-linecap="round" fill="none"/></g>
         <g id="cat-mouth">
           <path id="mouth-open" fill="#4a1220" stroke="#24262b" stroke-width="3.4" stroke-linejoin="round"/>
           <g clip-path="url(#clip-mouth)"><ellipse id="mouth-tongue" cx="120" cy="180" rx="14" ry="10" fill="#ee7f95"/></g>
@@ -5176,6 +5177,13 @@ html.guest body > :not(#landing):not(#login-modal):not(#notif) { visibility: hid
         <path id="cat-blep" d="M113,155 Q113,171 120,171 Q127,171 127,155Z" fill="#ee7f95" stroke="#24262b" stroke-width="2.6" stroke-linejoin="round" opacity="0"/>
         <path id="nose-wrinkle" d="M107,126 Q111,130 108,135 M133,126 Q129,130 132,135 M114,124 Q120,128 126,124" fill="none" stroke="#33363d" stroke-width="3" stroke-linecap="round" opacity="0"/>
         <path id="cat-nose" d="M111,137 Q120,133 129,137 Q130,141 120,147 Q110,141 111,137Z" fill="#f0899f" stroke="#24262b" stroke-width="2.4" stroke-linejoin="round"/>
+        <g id="idm-glasses" opacity="0" stroke-linecap="round" stroke-linejoin="round">
+          <g fill="#dff1ff" fill-opacity=".13" stroke="#121317" stroke-width="7.5"><rect x="51" y="85" width="60" height="57" rx="17"/><rect x="129" y="85" width="60" height="57" rx="17"/></g>
+          <path d="M51,104 L32,98 M189,104 L208,98" stroke="#121317" stroke-width="7" fill="none"/>
+          <path d="M62,108 L76,92 M66,116 L86,93 M140,108 L154,92 M144,116 L164,93" stroke="#fff" stroke-width="3" opacity=".5" fill="none"/>
+          <path d="M110,108 Q120,102 130,108" stroke="#121317" stroke-width="8" fill="none"/>
+          <path d="M113,98 L127,97 L128,113 L114,114Z" fill="#f5f2e6" stroke="#b9b4a0" stroke-width="1.2"/><path d="M114,103 L127,102 M114,108.5 L127.5,107.5" stroke="#cfcab6" stroke-width="1.2" fill="none"/>
+        </g>
       </g>
     </g>
     <g id="cat-whiskers-l"><path d="M78,146 L30,138 M77,154 L27,155 M79,162 L32,172" class="cat-whisker"/></g>
@@ -9762,6 +9770,7 @@ const CAT_FACES = {
   happy:   { top: 0,    tilt: 0,    bot: 0.46, brow: 0,    browO: 0, smile: 1,    open: 0.5, fang: 0, blush: 0.6,  heat: 0,   pupil: 17,   ear: -4, bang: 0.75, sway: 1.8 },
   cool:    { top: 0.42, tilt: 0,    bot: 0.08, brow: 0,    browO: 0, smile: 0.4,  open: 0,   fang: 0, blush: 0,    heat: 0,   pupil: 15,   ear: 2,  bang: 0.8,  sway: 1.5 },
   focused: { top: 0.2,  tilt: 0.35, bot: 0.16, brow: 0.45, browO: 1, smile: 0.05, open: 0,   fang: 0, blush: 0,    heat: 0,   pupil: 13.5, ear: 4,  bang: 0.95, sway: 0.7 },
+  deadpan: { top: 0.47, tilt: 0,    bot: 0.42, brow: 0,    browO: 0, smile: -0.2, open: 0,   fang: 0, blush: 0,    heat: 0,   pupil: 13,   ear: 3,  bang: 0.6,  sway: 0.5 },
   sad:     { top: 0.22, tilt: -0.5, bot: 0,    brow: -0.7, browO: 1, smile: -0.5, open: 0,   fang: 0, blush: 0,    heat: 0,   pupil: 17.5, ear: 14, bang: 0.4,  sway: 1.3 },
   cross:   { top: 0.2,  tilt: 0.55, bot: 0.18, brow: 0.6,  browO: 1, smile: -0.4, open: 0,   fang: 0, blush: 0,    heat: 0,   pupil: 12.5, ear: 8,  bang: 1.1,  sway: 0.5 },
   furious: { top: 0.3,  tilt: 0.9,  bot: 0.36, brow: 1,    browO: 1, smile: -1,   open: 0.6, fang: 1, blush: 0,    heat: 0.3, pupil: 9,    ear: 20, bang: 1.65, sway: 0.3 },
@@ -9787,6 +9796,7 @@ function catFaceFor(genre, bpm) {
   const ramp = (lo, hi) => ok ? Math.max(0, Math.min(1, (bpm - lo) / (hi - lo))) : 0;
   const a = ramp(100, 185);                         // how much the tempo alone winds the cat up
   const angry = k => catFaceMix(F.cross, F.furious, Math.min(1, k));
+  if (CAT_IDM.test(genre || '')) return F.deadpan;  // unmoved at any speed
   switch (catGenreGroup(genre)) {
     case 'heavy':   return angry(0.6 + 0.4 * a);
     case 'fierce':  return angry(0.1 + 0.7 * a);
@@ -9806,6 +9816,8 @@ function catFaceFor(genre, bpm) {
 
 // Drum and bass powers the cat up: gold fur, spiked hair, teal eyes and a flame aura
 const CAT_DNB = /drum.?(and|&|n).?bass|dnb|d&b|jungle|neuro/i;
+// IDM turns the cat into a nerd: taped-up glasses and a few days of stubble
+const CAT_IDM = /\bidm\b|intelligent dance|braindance/i;
 
 const catRig = (() => {
   const S = {
@@ -9818,6 +9830,7 @@ const catRig = (() => {
     lid: 0.06,
     act: null, actAt: 0, lastAct: '', nextAct: performance.now() + 4000, // nose twitches, yawns, sneezes…
     ssj: 0, flameAt: 0, bolt: 0,        // drum and bass power-up, 0..1
+    idm: 0,                             // IDM glasses and stubble, 0..1
     blinkAt: 0, blinkN: 0, nextBlink: performance.now() + 2500,
     look: { x: 2, y: 1, tx: 2, ty: 1, next: 0 },
     ear: { side: null, at: 0 }, nextEar: performance.now() + 5000,
@@ -9830,7 +9843,7 @@ const catRig = (() => {
 
   const ids = ['cat-head', 'cat-face', 'cat-ear-l', 'cat-ear-r', 'cat-whiskers-l', 'cat-whiskers-r', 'cat-heat', 'cat-blush',
     'eye-l-look', 'eye-r-look', 'eyelid-l', 'eyelid-r', 'eyelid-bl', 'eyelid-br', 'shine-l', 'shine-r', 'shut-l', 'shut-r', 'eye-l-ball', 'eye-r-ball',
-    'ssj-aura', 'ssj-flame', 'ssj-flame-in', 'ssj-ear-l', 'ssj-ear-r', 'ssj-fur', 'ssj-muzzle', 'cat-nose', 'nose-wrinkle', 'cat-mouth', 'cat-blep', 'cat-puff', 'ssj-iris-l', 'ssj-iris-r', 'ssj-hair', 'ssj-bolt',
+    'ssj-aura', 'ssj-flame', 'ssj-flame-in', 'ssj-ear-l', 'ssj-ear-r', 'ssj-fur', 'ssj-muzzle', 'cat-nose', 'nose-wrinkle', 'cat-mouth', 'cat-blep', 'cat-puff', 'ssj-iris-l', 'ssj-iris-r', 'ssj-hair', 'ssj-bolt', 'idm-glasses', 'idm-stubble',
     'eye-l-pupil', 'eye-r-pupil', 'brow-l', 'brow-r', 'mouth-open', 'mouth-clip', 'mouth-tongue', 'mouth-teeth', 'mouth-line'];
   function els() {
     if (S.el && S.el['cat-head'] && S.el['cat-head'].isConnected) return S.el;
@@ -9921,7 +9934,7 @@ const catRig = (() => {
     if (S.sleeping) { S.act = null; S.nextAct = now + 4000; return A; }
     if (!S.act) {
       if (now < S.nextAct) return A;
-      const pick = (S.playing ? ['sniff', 'bristle'] : IDLE_ACTS).filter(a => a !== S.lastAct);
+      const pick = (S.playing || S.mood === CAT_FACES.deadpan ? ['sniff', 'bristle'] : IDLE_ACTS).filter(a => a !== S.lastAct);
       S.act = S.lastAct = pick[Math.floor(Math.random() * pick.length)]; S.actAt = now;
     }
     const a = S.act, p = (now - S.actAt) / ACTS[a];
@@ -9992,6 +10005,17 @@ const catRig = (() => {
     set(E['ssj-bolt'], 'opacity', (S.bolt ? k * Math.max(0, 1 - (now - S.bolt) / 260) : 0).toFixed(2));
   }
 
+  // Stay on while the track is paused; the glasses slip down the nose a little on each hit.
+  function drawNerd(E, on, bang, dt) {
+    S.idm = ease(S.idm, on ? 1 : 0, dt, 0.25);
+    const k = S.idm < 0.01 ? 0 : S.idm;
+    if (!k && !S.idmShown) return;
+    S.idmShown = k > 0;
+    set(E['idm-stubble'], 'opacity', k.toFixed(2));
+    set(E['idm-glasses'], 'opacity', Math.min(1, k * 1.6).toFixed(2));
+    tr(E['idm-glasses'], `translate(0 ${n(bang * 2.5 - (1 - k) * 45)})`);
+  }
+
   function frame(now) {
     if (typeof _animPaused !== 'undefined' && _animPaused) { S.frame = null; S.last = 0; return; } // off the player tab — switchTab restarts us
     S.frame = requestAnimationFrame(frame);
@@ -10007,7 +10031,7 @@ const catRig = (() => {
     // ── expression: follows the track's genre and BPM, even if they change mid-song ──
     const T = S.demo || S.track, tb = T ? +(T.beatBpm || T.bpm) || 0 : 0, key = T ? (T.genre || '') + '|' + tb : '';
     if (key !== S.key) { S.key = key; S.mood = T ? catFaceFor(T.genre, tb) : CAT_FACES.content; }
-    const want = S.playing ? S.mood : CAT_FACES.content;
+    const want = S.playing || S.mood === CAT_FACES.deadpan ? S.mood : CAT_FACES.content;
     for (const k in S.f) S.f[k] = ease(S.f[k], want[k], dt, 0.4);
     const A = antic(now), f = A.f;
 
@@ -10106,6 +10130,7 @@ const catRig = (() => {
     set(E['cat-blush'], 'opacity', f.blush.toFixed(2));
     set(E['cat-heat'], 'opacity', (f.heat * (1 - S.ssj) * (0.7 + 0.5 * env)).toFixed(3));
     drawPowerUp(E, dnb && S.playing && !S.sleeping, env, dt, now);
+    drawNerd(E, CAT_IDM.test((T && T.genre) || ''), bang, dt);
   }
   function R(a, b) { return a + (b - a) * Math.random(); }
 
