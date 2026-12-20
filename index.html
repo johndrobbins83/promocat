@@ -3079,6 +3079,11 @@ html.is-mobile .roster-card-btn { padding: 5px 8px; font-size: 12px; min-height:
   border: 1px solid var(--border-lo); padding: 3px 7px; cursor: pointer;
 }
 .drop-picker-send:hover { border-color: var(--cat-orange); color: #fff; }
+@media (max-width: 899px) { /* a sheet along the bottom, above the full-screen player */
+  .drop-picker { left: 0 !important; right: 0; top: auto !important; bottom: 0; max-width: none; z-index: 99996; padding-bottom: env(safe-area-inset-bottom, 0px); }
+  .drop-picker-list { max-height: 55vh; max-height: 55dvh; }
+  .drop-picker-send { padding: 9px 12px; } .drop-picker-close { padding: 8px 12px; font-size: 15px; }
+}
 .drop-picker-empty {
   font-family: 'Inter', sans-serif; font-size: 12px;
   color: var(--text-muted); padding: 20px 12px; text-align: center; line-height: 2.2;
@@ -3529,20 +3534,21 @@ body.ska-mode .promocat-text {
 .drop-perm-overlay {
   position: fixed; inset: 0; background: rgba(0,0,0,.88);
   z-index: 99997; display: none;
-  align-items: center; justify-content: center; padding: 16px;
+  align-items: center; justify-content: center;
+  padding: max(16px, env(safe-area-inset-top, 0px)) 16px max(16px, env(safe-area-inset-bottom, 0px));
 }
 .drop-perm-overlay.open { display: flex; }
 .drop-perm-box {
   background: var(--win-bg);
   border: 2px solid var(--border-hi);
   width: 100%; max-width: 400px;
-  max-height: 92vh;
+  max-height: 100%;
   display: flex; flex-direction: column;
   box-shadow: 0 0 30px rgba(0,0,0,.8), 0 0 12px rgba(68,221,136,.15);
 }
 .drop-perm-body {
   overflow-y: auto;
-  flex: 1;
+  flex: 1; min-height: 0;
 }
 .drop-perm-hdr {
   background: var(--title-grad);
@@ -3594,7 +3600,7 @@ body.ska-mode .promocat-text {
   font-family: 'Inter', sans-serif; font-size: 12px;
   color: var(--text-muted); display: block;
 }
-.drop-perm-actions { display: flex; gap: 8px; margin-top: 14px; }
+.drop-perm-actions { display: flex; gap: 8px; flex: none; padding: 12px 16px; border-top: 1px solid var(--border-lo); } /* outside the scrolling part, so always in view */
 
 /* ── CLOUD STORAGE BROWSER ── */
 .storage-modal-overlay {
@@ -8778,6 +8784,7 @@ async function adminDMUser(username) {
   } catch(e) { notify('😾', 'Server error'); }
 }
 
+const _roleJustSet = {}; // username → { role, at }
 async function renderUserList() {
   const el = document.getElementById('user-list');
   if (!el) return;
@@ -8820,6 +8827,8 @@ async function renderUserList() {
       return (b.createdAt || 0) - (a.createdAt || 0);
     });
     el.innerHTML = users.map(u => {
+      const just = _roleJustSet[(u.username || '').toLowerCase()];
+      if (just && Date.now() - just.at < 90000) u.role = just.role; // the server's list can lag a minute behind
       const roleColor = u.role === 'admin' ? 'var(--cat-orange)' : u.role === 'pro' ? '#44aaff' : u.role === 'plus' ? '#aa88ff' : 'var(--lcd-green)';
       const roleLabel = u.role === 'pro' ? 'PRO' : u.role === 'plus' ? 'PLUS' : u.role === 'admin' ? 'ADMIN' : 'BASIC';
       const isNew = u.createdAt && (Date.now() - u.createdAt) < 7 * 24 * 60 * 60 * 1000;
@@ -8856,12 +8865,8 @@ async function renderUserList() {
                 + '<button class="promo-btn" onclick="adminSendRequest(\'' + jsq(u.username) + '\')" style="font-size:12px;padding:6px 10px;flex-shrink:0;width:auto;color:var(--cat-orange);" title="Send a normal connection request">📨 REQUEST</button>')
         +   '<button class="promo-btn" onclick="adminDMUser(\'' + jsq(u.username) + '\')" style="font-size:12px;padding:6px 10px;flex-shrink:0;width:auto;color:#44aaff;border-color:#44aaff;" title="Send this user a direct message">💬 DM</button>'
         +   '<button class="promo-btn" onclick="deleteUser(\'' + jsq(u.username) + '\')" style="font-size:12px;padding:6px 10px;flex-shrink:0;width:auto;color:#ff4444;border-color:#ff4444;" title="Permanently delete this account">🗑 DELETE</button>'
-        +   '<select onchange="adminUserAction(this,\'' + jsq(u.username) + '\')" style="width:auto;max-width:160px;font-family:Inter,sans-serif;font-size:12px;padding:6px 10px;background:var(--btn-bg);color:var(--lcd-green);border:1px solid var(--border-lo);cursor:pointer;">'
-        +     '<option value="">— SET TIER —</option>'
-        +     (u.role !== 'user'  ? '<option value="role:user">⬇ BASIC</option>' : '')
-        +     (u.role !== 'plus'  ? '<option value="role:plus">⬆ PLUS</option>' : '')
-        +     (u.role !== 'pro'   ? '<option value="role:pro">⬆ PRO</option>' : '')
-        +     '<option value="role:admin">👑 ADMIN</option>'
+        +   '<select aria-label="Tier" onchange="adminUserAction(this,\'' + jsq(u.username) + '\')" style="width:auto;max-width:160px;font-family:Inter,sans-serif;font-size:12px;padding:6px 10px;background:var(--btn-bg);color:var(--lcd-green);border:1px solid var(--border-lo);cursor:pointer;">'
+        +     [['user', 'BASIC'], ['plus', 'PLUS'], ['pro', 'PRO'], ['admin', '👑 ADMIN']].map(([r, l]) => '<option value="role:' + r + '"' + (r === (u.role || 'user') ? ' selected' : '') + '>' + l + '</option>').join('')
         +   '</select>'
         + '</div>' : '<div style="font-family:Inter,sans-serif;font-size:12px;color:var(--text-muted);padding:2px 0;">Protected — cannot be modified</div>')
         + '</div></div></div>';
@@ -21356,7 +21361,6 @@ async function resetUserPassword(username) {
 async function adminUserAction(sel, username) {
   const val = sel.value;
   if (!val) return;
-  sel.value = ''; // reset
   if (val.startsWith('role:')) {
     await setUserRole(username, val.replace('role:', ''));
   } else if (val === 'delete') {
@@ -21390,8 +21394,9 @@ async function adminSendRequest(username) {
 
 async function setUserRole(username, role) {
   const { ok, data } = await api('POST', '/admin/set-role', { username, role });
-  if (ok) { notify('✅', '@' + username + ' is now ' + role.toUpperCase()); renderUserList(); }
+  if (ok) { _roleJustSet[username.toLowerCase()] = { role, at: Date.now() }; notify('✅', '@' + username + ' is now ' + (role === 'user' ? 'BASIC' : role.toUpperCase())); }
   else notify('😾', data?.error || 'Failed');
+  renderUserList(); // on failure, puts the dropdown back to the real tier
 }
 
 function showDeleteOptions(e, i) {
@@ -22295,11 +22300,10 @@ function triggerPwaInstall(){if(_pwaPrompt){_pwaPrompt.prompt();_pwaPrompt.userC
           style="font-size:16px;min-height:60px;"
           autocorrect="off" spellcheck="false"></textarea>
       </div>
-
-      <div class="drop-perm-actions">
-        <button class="sub-btn" style="margin-top:0;flex:1;" onclick="confirmDropTrack()">⤓ DROP TO INBOX</button>
-        <button class="back-btn" style="margin-top:0;flex:0;width:auto;padding:10px 14px;" onclick="closeDropPerm()">CANCEL</button>
-      </div>
+    </div>
+    <div class="drop-perm-actions">
+      <button class="sub-btn" style="margin-top:0;flex:1;" onclick="confirmDropTrack()">⤓ DROP TO INBOX</button>
+      <button class="back-btn" style="margin-top:0;flex:0;width:auto;padding:10px 14px;" onclick="closeDropPerm()">CANCEL</button>
     </div>
   </div>
 </div>
