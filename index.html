@@ -10493,24 +10493,56 @@ function _dCurve(pts, u) {
   const c = (a, b, c2, d) => 0.5 * (2 * b + (c2 - a) * s + (2 * a - 5 * b + 4 * c2 - d) * s * s + (3 * b - a - 3 * c2 + d) * s * s * s);
   return [c(p0[0], p1[0], p2[0], p3[0]), c(p0[1], p1[1], p2[1], p3[1])];
 }
-const DANCE_PARTS = [   // [points, widths along them]: a curvy, tapering form
-  [['lsh', 'lel', 'lha', 'ltip'], [0.036, 0.026, 0.014, 0.002]], [['rsh', 'rel', 'rha', 'rtip'], [0.036, 0.026, 0.014, 0.002]],
-  [['lwa', 'lhi', 'lkn', 'lan', 'lto'], [0.03, 0.05, 0.036, 0.019, 0.003]], [['rwa', 'rhi', 'rkn', 'ran', 'rto'], [0.03, 0.05, 0.036, 0.019, 0.003]],
-  [null, [0.026, 0.05, 0.085, 0.03]],            // torso: from just under the waist (the legs make the hips), waist, chest, neck
+// The body's parts. Each runs through its joints; w gives every stretch between two joints its width
+// where it starts, at its middle and where it ends, so a limb swells along the muscle and narrows into
+// the joint. The arms grow out of the upper chest and make the shoulders, as the legs grow out of the
+// waist and make the hips. At the elbows and knees (bend) the line turns close to the joint itself,
+// so you can see exactly where a limb bends, and the turn stays smooth.
+const _dChest = J => { const m = [(J.lsh[0] + J.rsh[0]) / 2, (J.lsh[1] + J.rsh[1]) / 2]; return [J.neck[0] + (m[0] - J.neck[0]) * 0.4, J.neck[1] + (m[1] - J.neck[1]) * 0.4]; };
+const _dArmRoot = (J, k) => { const c = _dChest(J), S = J[k + 'sh']; return [c[0] + (S[0] - c[0]) * 0.3 + (J.waist[0] - c[0]) * 0.12, c[1] + (S[1] - c[1]) * 0.3 + (J.waist[1] - c[1]) * 0.12]; };
+const _dArm = k => ({ pts: J => [_dArmRoot(J, k), J[k + 'sh'], J[k + 'el'], J[k + 'ha'], J[k + 'tip']], bend: [2],
+  w: [[0.03, 0.038, 0.036], [0.036, 0.034, 0.024], [0.024, 0.026, 0.013], [0.013, 0.009, 0.002]] });   // shoulder cap, upper arm, forearm, hand
+const _dLeg = k => ({ pts: J => [J[k + 'wa'], J[k + 'hi'], J[k + 'kn'], J[k + 'an'], J[k + 'to']], bend: [2],
+  w: [[0.03, 0.044, 0.05], [0.05, 0.047, 0.034], [0.034, 0.035, 0.018], [0.018, 0.012, 0.003]] });   // hip, thigh, calf, foot
+const DANCE_PARTS = [_dArm('l'), _dArm('r'), _dLeg('l'), _dLeg('r'),
+  { pts: J => [[J.hip[0] + (J.waist[0] - J.hip[0]) * 0.72, J.hip[1] + (J.waist[1] - J.hip[1]) * 0.72], J.waist, _dChest(J), J.neck],   // torso: from just under the waist (the legs make the hips) to the neck
+    w: [[0.026, 0.04, 0.05], [0.05, 0.068, 0.074], [0.074, 0.05, 0.03]] },
 ];
+// A part's line: its joints, plus a point close to each side of a bending joint so it turns there;
+// pos says where each point lies along the part, in joints (1.5 = halfway from the second to the third)
+const DANCE_BEND = 0.16;
+function _dPartLine(part, J) {
+  const P = part.pts(J), pts = [P[0]], pos = [0];
+  for (let i = 1; i < P.length; i++) {
+    const a = P[i - 1], c = P[i], near = (k, t) => [a[0] + (c[0] - a[0]) * t, a[1] + (c[1] - a[1]) * t];
+    if (part.bend?.includes(i - 1)) { pts.push(near(0, DANCE_BEND)); pos.push(i - 1 + DANCE_BEND); }
+    if (part.bend?.includes(i)) { pts.push(near(0, 1 - DANCE_BEND)); pos.push(i - DANCE_BEND); }
+    pts.push(c); pos.push(i);
+  }
+  return { pts, pos };
+}
+function _dPartWidth(part, at) {   // width at a place along the part, in joints
+  const i = Math.min(part.w.length - 1, Math.floor(at)), t = at - i, [w0, wm, w1] = part.w[i];
+  return w0 + (w1 - w0) * t + (wm - (w0 + w1) / 2) * Math.sin(Math.PI * t);
+}
 const _DS = 48;   // points per body curve
 // One figure of light. Each part is a smooth curve; the stereo trace sweeps along it, swinging
 // across the part as the stereo image moves, over a soft glow that gives the form its volume.
 function danceLight(b, J, sc, pcm, center, gain, color, alpha, dpr, lvl, passes, lite) {
   if (!J) return;
   const mix = (a, c, k) => [a[0] + (c[0] - a[0]) * k, a[1] + (c[1] - a[1]) * k];
-  const parts = DANCE_PARTS.map(([names, widths]) => {
-    const pts = names ? names.map(k => J[k]) : [mix(J.hip, J.waist, 0.72), J.waist, mix(J.neck, mix(J.lsh, J.rsh, 0.5), 0.4), J.neck];
+  const parts = DANCE_PARTS.map(part => {
+    const { pts, pos } = _dPartLine(part, J), m = pts.length - 1;
     const X = new Float32Array(_DS), Y = new Float32Array(_DS), NX = new Float32Array(_DS), NY = new Float32Array(_DS), Wd = new Float32Array(_DS);
     let len = 0;
-    for (let i = 0; i < _DS; i++) {
-      const u = i / (_DS - 1), p = _dCurve(pts, u); X[i] = p[0]; Y[i] = p[1];
-      const wf = u * (widths.length - 1), wi = Math.min(widths.length - 2, Math.floor(wf)); Wd[i] = (widths[wi] + (widths[wi + 1] - widths[wi]) * (wf - wi)) * sc;
+    // spaced evenly along the part's length, so the light lies evenly too (a bend's close points don't bunch it up)
+    const F = _DS * 4, cu = new Float32Array(F), cx = new Float32Array(F), cy = new Float32Array(F);
+    for (let i = 0; i < F; i++) { const p = _dCurve(pts, i / (F - 1)); cx[i] = p[0]; cy[i] = p[1]; cu[i] = i ? cu[i - 1] + Math.hypot(cx[i] - cx[i - 1], cy[i] - cy[i - 1]) : 0; }
+    for (let i = 0, c = 0; i < _DS; i++) {
+      const d = cu[F - 1] * i / (_DS - 1); while (c < F - 2 && cu[c + 1] < d) c++;
+      const r = cu[c + 1] > cu[c] ? Math.min(1, (d - cu[c]) / (cu[c + 1] - cu[c])) : 0, u = (c + r) / (F - 1);
+      X[i] = cx[c] + (cx[c + 1] - cx[c]) * r; Y[i] = cy[c] + (cy[c + 1] - cy[c]) * r;
+      const f = Math.min(m - 1e-6, u * m), j = Math.floor(f); Wd[i] = _dPartWidth(part, pos[j] + (pos[j + 1] - pos[j]) * (f - j)) * sc;
       if (i) len += Math.hypot(X[i] - X[i - 1], Y[i] - Y[i - 1]);
     }
     for (let i = 0; i < _DS; i++) { const a = Math.max(0, i - 1), c = Math.min(_DS - 1, i + 1), dx = X[c] - X[a], dy = Y[c] - Y[a], d = Math.hypot(dx, dy) || 1; NX[i] = -dy / d; NY[i] = dx / d; }
