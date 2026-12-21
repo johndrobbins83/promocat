@@ -1384,7 +1384,7 @@ body.punk-mode .ssj, body.ska-mode .ssj { display: none; } /* one hairdo at a ti
 :is(.cat-svg, .cat-thumb) .cat-accent-fill   { fill: var(--cat-orange); }
 :is(.cat-svg, .cat-thumb) .cat-accent-stroke { stroke: var(--cat-orange); }
 /* gold fur needs dark lines, whatever the coat underneath */
-.cat-svg.powered { --cat-line: #24262b !important; --cat-brow: #24262b !important; }
+:is(.cat-svg, .cat-thumb).powered { --cat-line: #24262b !important; --cat-brow: #24262b !important; }
 /* a theme's own hair or glasses win over the cat's */
 :is(body.punk-mode, body.ska-mode) :is(#coat-back, #coat-front), body.rave-mode #coat-shades { display: none; }
 #cat-picker { display: grid; grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); gap: 8px; }
@@ -9777,8 +9777,10 @@ function vizXY(g, W, H, dpr, pcm, center, col) {
 // The choreography reads the whole track first: where the intro, drops, breakdowns and
 // sudden stops are, and every kick and snare. Legs, torso, arms and head each choose
 // their own moves on their own schedule from the styles that suit the genre (house
-// footwork, popping, locking, toprock, drum & bass steps, vogue, contemporary, ballet),
-// so they combine differently all the time. Before a drop the dancer gathers in, and on
+// footwork, rave shuffling and liquid, popping, locking, toprock, drum & bass steps, ska skank,
+// vogue, contemporary, ballet), so they combine differently all the time; busy, loud parts
+// change moves two to four times as often. Strong snares pop and lock, and it jumps when the
+// music crashes back in and now and then on a big phrase. Before a drop the dancer gathers in, and on
 // the drop it explodes out; breakdowns turn to ballet; a stop in the music freezes it
 // dead; kicks and snares land as small hits through the body.
 // ═══════════════════════════════════════════════════════════════
@@ -9962,6 +9964,60 @@ _mv('head', 'roll', 'contemp house pop', 0.35, 4, { f: x => { const p = 2 * Math
 _mv('head', 'snapLook', 'locking vogue funk', 0.6, 4, { mode: 'hit', k: [[0, { head: -16, hs: -0.01 }], [2, { head: 16, hs: 0.01 }]] });
 _mv('head', 'bop', 'pop funk house hiphop', 0.4, 2, { f: x => ({ nod: 0.012 * _pul(x, 6), head: 8 * _sn(x, 2, 0.25) }) });
 _mv('head', 'lookUp', 'ballet contemp', 0.3, 4, { k: [[0, {}], [1.5, { head: -14, nod: -0.012 }], [3, { head: 10 }]] });
+// ── rave: shuffling, liquid and flowing arms, glowstick pumping, and jumping ──
+_mv('legs', 'melbourne', 'rave house', 0.8, 2, { fast: true, mode: 'ease', k: [   // Melbourne shuffle: heel, toe, kick out on the eighths
+  [0, { lt: 26, ls: 34, rt: 8, rs: -8, sx: 0.014 }], [0.5, { lt: 2, ls: -4, rt: 10, rs: -8 }],
+  [1, { rt: 26, rs: 34, lt: 8, ls: -8, sx: -0.014 }], [1.5, { rt: 2, rs: -4, lt: 10, ls: -8 }]] });
+_mv('legs', 'cutShapes', 'rave house', 0.75, 2, { fast: true, mode: 'ease', k: [   // knees twist in and out, the feet stay down
+  [0, { lt: -12, ls: 12, rt: -12, rs: 12, sx: 0.02, hx: 0.01 }], [0.5, { lt: 18, ls: -8, rt: 18, rs: -8 }],
+  [1, { lt: -12, ls: 12, rt: -12, rs: 12, sx: -0.02 }], [1.5, { lt: 18, ls: -8, rt: 18, rs: -8 }]] });
+_mv('legs', 'raveStep', 'rave pop house', 0.65, 4, { mode: 'ease', k: [
+  [0, { sx: -0.06, rk: 45, lt: 10, ls: -8 }], [1, { sx: -0.02, lt: 12, ls: -10, rt: 12, rs: -10 }],
+  [2, { sx: 0.06, lk: 45, rt: 10, rs: -8 }], [3, { sx: 0.02, lt: 12, ls: -10, rt: 12, rs: -10 }]] });
+_mv('legs', 'hop', 'rave skank dnb house pop', 0.9, 1, { f: x => { const u = _fr(x), a = u < 0.42 ? Math.sin(Math.PI * u / 0.42) : 0, d = (1 - a) * _dn(x);
+  return { jump: 0.045 * a, lk: 28 * a, rk: 28 * a, lt: 8 + 14 * d, ls: -6 - 14 * d, rt: 8 + 14 * d, rs: -6 - 14 * d }; } });
+_mv('legs', 'tuckJump', 'rave skank dnb house pop hiphop', 0.95, 4, { w: 0.6, mode: 'ease', k: [
+  [0, { lt: 8, ls: -6, rt: 8, rs: -6 }], [0.75, { lt: 34, ls: -28, rt: 34, rs: -28 }],
+  [1.1, { jump: 0.11, lk: 65, rk: 65, lt: 22, ls: 34, rt: 22, rs: 34 }], [1.5, { lt: 32, ls: -28, rt: 32, rs: -28 }],
+  [2.5, { lt: 8, ls: -6, rt: 8, rs: -6 }], [3.5, { lt: 14, ls: -12, rt: 14, rs: -12 }]] });
+_mv('legs', 'scissor', 'rave skank dnb', 0.9, 2, { fast: true, mode: 'ease', k: [
+  [0, { jump: 0.05, lt: 42, ls: 46, rt: -10, rs: -6 }], [0.5, { lt: 12, ls: -10, rt: 12, rs: -10 }],
+  [1, { jump: 0.05, rt: 42, rs: 46, lt: -10, ls: -6 }], [1.5, { lt: 12, ls: -10, rt: 12, rs: -10 }]] });
+_mv('legs', 'popKnees', 'popping dubstep rave', 0.6, 1, { mode: 'hit', k: [[0, { lt: 4, ls: 0, rt: 4, rs: 0 }], [0.5, { lt: 16, ls: -14, rt: 16, rs: -14, lk: 18, rk: 18 }]] });
+_mv('legs', 'scooby', 'locking funk', 0.75, 2, { mode: 'hit', k: [   // locking's kick-and-step
+  [0, { rk: 60, rt: 10, lt: 12, ls: -10, sx: 0.01 }], [0.5, { rt: 44, rs: 54, lt: 12, ls: -10 }],
+  [1, { lk: 60, lt: 10, rt: 12, rs: -10, sx: -0.01 }], [1.5, { lt: 44, ls: 54, rt: 12, rs: -10 }]] });
+_mv('body', 'bodyWave', 'rave contemp popping', 0.55, 2, { f: x => { const p = Math.PI * x;   // a ripple down the spine, chest to hips
+  return { shrug: 0.012 * Math.sin(p), lean: 7 * Math.sin(p - 0.6), cs: 0.012 * Math.sin(p - 0.9), hx: 0.02 * Math.sin(p - 1.3), ht: 6 * Math.sin(p - 1.5) }; } });
+_mv('body', 'chestIso', 'popping rave dubstep', 0.65, 1, { mode: 'hit', k: [[0, { cs: 0.03, shrug: 0.006 }], [0.5, { cs: -0.03, shrug: 0.006 }]] });
+_mv('body', 'raveBounce', 'rave dnb skank', 0.85, 1, { fast: true, f: x => ({ shrug: -0.012 * _dn(2 * x), lean: 2 * _sn(x, 2), ht: 4 * _sn(x, 2) }) });
+_mv('arms', 'liquid', 'rave contemp popping', 0.55, 2, { f: x => { const p = Math.PI * x, s = Math.sin, c = Math.cos;   // hands flow round each other
+  return { lu: 45 + 25 * s(p), lf: -40 + 110 * s(p + 1.2), lh: 50 * s(p + 2.4), la: 40 + 25 * c(p),
+    ru: 45 + 25 * s(p + 1.6), rf: -40 + 110 * s(p + 2.8), rh: 50 * s(p + 4), ra: 40 + 25 * c(p + 1.6) }; } });
+_mv('arms', 'contour', 'rave contemp', 0.45, 4, { f: x => { const p = Math.PI * x / 2, c = Math.cos(p), s = Math.sin(p);   // tracing an invisible ball
+  return { lu: 60 + 22 * c, lf: 30 + 120 * c, lh: 40 * s, la: 30 + 20 * s, ru: 60 + 22 * c, rf: 30 + 120 * c, rh: 40 * s, ra: 30 + 20 * s }; } });
+_mv('arms', 'flowArms', 'rave contemp', 0.6, 2, { f: x => { const p = Math.PI * x, s = Math.sin;   // big glowstick circles
+  return { lu: 100 + 70 * s(p), lf: 100 + 100 * s(p + 0.9), lh: 45 * s(p + 1.8), ru: 100 + 70 * s(p + Math.PI), rf: 100 + 100 * s(p + Math.PI + 0.9), rh: 45 * s(p + Math.PI + 1.8) }; } });
+_mv('arms', 'pump', 'rave house dnb pop skank', 0.9, 1, { mode: 'hit', k: [[0, { ru: 150, rf: 175, lu: 30, lf: 120 }], [0.5, { ru: 118, rf: 120, lu: 30, lf: 120 }]] });
+_mv('arms', 'doublePump', 'rave house dnb', 0.95, 1, { w: 0.6, mode: 'hit', k: [[0, { lu: 150, lf: 175, ru: 150, rf: 175 }], [0.5, { lu: 115, lf: 112, ru: 115, rf: 112 }]] });
+_mv('arms', 'laser', 'rave pop', 0.8, 1, { mode: 'hit', k: [[0, { ru: 150, rf: 150, lu: 30, lf: 60 }], [0.5, { lu: 150, lf: 150, ru: 30, rf: 60 }]] });
+_mv('arms', 'shuffleArms', 'rave house', 0.7, 1, { fast: true, f: x => { const s = _sn(x, 1);   // forearms swinging across together
+  return { lu: 25 + 10 * s, ru: 25 - 10 * s, lf: 10 - 70 * s, rf: 10 + 70 * s, la: 20, ra: 20 }; } });
+_mv('arms', 'strobe', 'rave popping', 0.85, 2, { mode: 'hit', f: (x, h) => {   // a new frozen shape on every eighth, like a strobe light
+  const at = b => { const r = j => _dHash(h * 1e6, b, j); const lu = 70 + 100 * r(1), ru = 70 + 100 * r(3);
+    return { lu, lf: lu - 60 + 140 * r(2), ru, rf: ru - 60 + 140 * r(4), la: 40 * r(5), ra: 40 * r(7) }; };
+  const b = Math.floor(x * 2), u = 1 - (1 - Math.min(1, _fr(x * 2) / 0.18)) ** 3, p = at(b - 1), q = at(b), o = {};
+  for (const k in q) o[k] = p[k] + (q[k] - p[k]) * u; return o; } });
+_mv('arms', 'puppet', 'popping dubstep', 0.6, 2, { mode: 'hit', k: [   // popping: lifted at the elbows, as if on strings
+  [0, { lu: 60, lf: -10, ru: 60, rf: -10, lh: -30, rh: -30 }], [0.5, { lu: 92, lf: 0, lh: -50, ru: 60, rf: -10 }],
+  [1, { ru: 92, rf: 0, rh: -50, lu: 60, lf: -10 }], [1.5, { lu: 92, lf: 92, ru: 92, rf: 92, lh: 0, rh: 0 }]] });
+_mv('arms', 'wristRoll', 'locking funk', 0.7, 2, { mode: 'ease', k: [   // locking: roll the wrists, then point
+  [0, { lu: 40, lf: 130, lh: 60, ru: 40, rf: 130, rh: -60 }], [0.25, { lu: 40, lf: 130, lh: -60, ru: 40, rf: 130, rh: 60 }],
+  [0.5, { lu: 40, lf: 130, lh: 60, ru: 40, rf: 130, rh: -60 }], [0.75, { lu: 40, lf: 130, lh: -60, ru: 40, rf: 130, rh: 60 }],
+  [1, { ru: 100, rf: 100, lu: 40, lf: -100 }], [1.75, { ru: 100, rf: 100, lu: 40, lf: -100 }]] });
+_mv('head', 'isolate', 'rave popping vogue', 0.5, 2, { f: x => ({ hs: 0.022 * _sn(x, 2), head: -4 * _sn(x, 2) }) });
+_mv('head', 'raveNod', 'rave dnb skank house', 0.85, 1, { fast: true, f: x => ({ nod: 0.012 * _pul(2 * x, 6) }) });
+_mv('head', 'popNeck', 'popping dubstep', 0.6, 1, { mode: 'hit', k: [[0, { hs: 0.02, nod: 0.004 }], [0.5, { hs: -0.02, head: 6 }]] });
 // ── whole-body phrases (chosen in place of the legs; they take over everything) ──
 const BP = {
   first: {}, seconde: { lu: 88, lf: 100, ru: 88, rf: 100 },
@@ -10001,7 +10057,7 @@ const DANCE_GATHER = { name: 'gather', g: 'all', len: 4, mode: 'ease', loop: fal
   [2, { lt: 26, ls: -6, rt: 26, rs: -6, lu: 30, lf: -100, ru: 30, rf: -100, la: 40, ra: 40, nod: 0.012, shrug: -0.015 }],
   [3.4, BP.crouch], [4, BP.crouch]] };
 const DANCE_DROPS = [
-  { name: 'star', st: 'house pop dnb dubstep hiphop funk vogue popping locking skank', k: [[0, BP.crouch],
+  { name: 'star', st: 'house pop dnb dubstep hiphop funk vogue popping locking skank rave', k: [[0, BP.crouch],
     [0.35, { jump: 0.17, lt: 38, ls: 42, rt: 38, rs: 42, lu: 150, lf: 155, ru: 150, rf: 155, lh: 20, rh: 20, nod: -0.012 }],
     [0.9, { lt: 28, ls: -30, rt: 28, rs: -30, lu: 120, lf: 130, ru: 120, rf: 130 }], [2, { lu: 95, lf: 100, ru: 95, rf: 100 }], [4, {}]] },
   { name: 'leap', st: 'ballet contemp house pop', k: [[0, BP.crouch], [0.4, BP.jete], [1, BP.land],
@@ -10133,70 +10189,120 @@ function danceAt(A, t) {
   let kind = 'main'; for (const s of A.sections) if (t >= s.a && t < s.b) { kind = s.kind; break; }
   return { I: A.I[i], kind };
 }
-function danceHit(o, t, tau) {   // the most recent hit, fading
-  const T = o.t; let lo = 0, hi = T.length - 1, k = -1;
-  while (lo <= hi) { const m = (lo + hi) >> 1; if (T[m] <= t) { k = m; lo = m + 1; } else hi = m - 1; }
-  let v = 0; for (let j = k; j >= 0 && t - T[j] < tau * 4; j--) v = Math.max(v, o.s[j] * Math.exp(-(t - T[j]) / tau));
-  return v;
+const _dFind = (T, t) => { let lo = 0, hi = T.length - 1, k = -1; while (lo <= hi) { const m = (lo + hi) >> 1; if (T[m] <= t) { k = m; lo = m + 1; } else hi = m - 1; } return k; };
+function danceHit(o, t, tau) {   // the most recent hit, fading: [strength, which hit]
+  const T = o.t, k = _dFind(T, t);
+  let v = 0, w = -1; for (let j = k; j >= 0 && t - T[j] < tau * 4; j--) { const x = o.s[j] * Math.exp(-(t - T[j]) / tau); if (x > v) { v = x; w = j; } }
+  return [v, w];
 }
+// Jumps: when the music crashes back in after a stop, and now and then on the first beat of a
+// loud phrase, taking off on the kick. (Drops have their own leap.)
+function danceJumps(A, D, bpm, dOff) {
+  const out = [], jp = D.sty.jump, beat = 60 / bpm, dur = A.n * A.hs; if (jp < 0.15 || !A.kick.t.length) return out;
+  const near = (t, r) => { const K = A.kick.t; let k = _dFind(K, t + r), best = null; for (; k >= 0 && K[k] >= t - r; k--) if (A.kick.s[k] >= 0.3) best = K[k]; return best; };
+  const loud = t => { const c = danceAt(A, t); return c.kind === 'main' && c.I > 0.5; };
+  for (const [, b] of A.stops) if (loud(b + 0.2)) out.push(near(b, 0.12) ?? b);
+  for (let n = Math.max(1, Math.ceil(-dOff / beat / 16)), t; (t = dOff + n * 16 * beat) < dur - 2; n++)
+    if (loud(t) && _dHash(D.seed, n, 31) < 0.5 * jp) out.push(near(t, 0.1) ?? t);   // on the kick, or on the beat if none is clear
+  out.sort((a, b) => a - b);
+  return out.filter((t, i) => (i === 0 || t - out[i - 1] > 1.5) && !A.drops.some(d => Math.abs(d - t) < 2.5));
+}
+// Each hit lands somewhere different: the knees, the chest, the hips, the head, one arm or both hands
+const DANCE_KICKS = [
+  (p, v, s) => { p.lt += 7 * v; p.rt += 7 * v; p.ls -= 6 * v; p.rs -= 6 * v; p.nod += 0.01 * v; },
+  (p, v, s) => { p.shrug -= 0.014 * v; p.nod += 0.014 * v; p.lean += 3 * v * s; },
+  (p, v, s) => { p.hx += 0.02 * v * s; p.ht += 8 * v * s; p.cs -= 0.008 * v * s; },
+  (p, v, s) => { p.lt += 11 * v; p.rt += 11 * v; p.ls -= 10 * v; p.rs -= 10 * v; p.shrug -= 0.008 * v; },
+  (p, v, s) => { p.cs += 0.022 * v * s; p.shrug -= 0.006 * v; p.head -= 6 * v * s; },
+];
+const DANCE_SNARES = [
+  (p, v, s) => { p.shrug += 0.014 * v; p.lf += 12 * v; p.rf += 12 * v; p.lh += 15 * v; p.rh += 15 * v; },
+  (p, v, s) => { const a = s > 0 ? 'r' : 'l'; p[a + 'u'] += 34 * v; p[a + 'f'] += 50 * v; p[a + 'a'] += 25 * v; },
+  (p, v, s) => { p.cs += 0.03 * v * s; p.shrug += 0.01 * v; },
+  (p, v, s) => { p.head += 15 * v * s; p.hs += 0.013 * v * s; },
+  (p, v, s) => { p.shrug += 0.024 * v; p.lu += 12 * v; p.ru += 12 * v; },
+  (p, v, s) => { p.lh += 45 * v * s; p.rh -= 45 * v * s; p.lf += 15 * v; p.rf += 15 * v; },
+  (p, v, s) => { p.lean += 7 * v * s; p.cs -= 0.01 * v * s; },
+];
 
 // ── Styles for each kind of music ──
-const DANCE_ACCENT = { skank: 0.75, popping: 1, dubstep: 1, locking: 0.85, funk: 0.7, hiphop: 0.75, dnb: 0.65, vogue: 0.6, house: 0.55, pop: 0.55, contemp: 0.25, ballet: 0.1 };
+const DANCE_ACCENT = { rave: 0.8, skank: 0.75, popping: 1, dubstep: 1, locking: 0.85, funk: 0.7, hiphop: 0.75, dnb: 0.65, vogue: 0.6, house: 0.55, pop: 0.55, contemp: 0.25, ballet: 0.1 };
+// how often each style jumps, and how much it pops and locks on the hits
+const DANCE_JUMPY = { skank: 1, rave: 1, dnb: 0.9, pop: 0.7, house: 0.6, locking: 0.6, hiphop: 0.5, dubstep: 0.5, ballet: 0.5, funk: 0.4, contemp: 0.4, popping: 0.2, vogue: 0.2 };
+const DANCE_POPPY = { popping: 1, locking: 0.9, dubstep: 0.8, rave: 0.45, hiphop: 0.35, vogue: 0.3, funk: 0.25 };
 function danceStyles(genre, bpm) {
   const g = String(genre || '').toLowerCase();
   let w;
   if (/\bska\b|two.?tone|2.?tone|rocksteady|ska.?punk/.test(g)) w = { skank: 4, locking: 1, funk: 1, hiphop: 0.6 };
-  else if (CAT_DNB.test(g)) w = { dnb: 3, skank: 2.2, hiphop: 1.2, popping: 1.2, house: 0.6 };
-  else if (/dubstep|riddim|glitch|idm|electro(?!.?pop)|bass music|halftime/.test(g)) w = { popping: 3, dubstep: 2.2, hiphop: 1.2 };
+  else if (/hardstyle|hardcore|gabber|jumpstyle|\brave\b|psy|happy.?hard|freeform|bounce/.test(g)) w = { rave: 3.5, house: 1, skank: 1, popping: 0.6 };
+  else if (CAT_DNB.test(g)) w = { dnb: 3, skank: 2.2, rave: 1.6, hiphop: 1.2, popping: 1.2, house: 0.6 };
+  else if (/dubstep|riddim|glitch|idm|electro(?!.?pop)|bass music|halftime/.test(g)) w = { popping: 3, dubstep: 2.2, hiphop: 1.2, rave: 0.8 };
   else if (/hip.?hop|trap|drill|rap|r&b|rnb|grime|boom.?bap|breaks|breakbeat/.test(g)) w = { hiphop: 3, popping: 1.4, locking: 1, dubstep: 0.6 };
   else if (/funk|disco|boogie|soul/.test(g)) w = { locking: 3, funk: 2.2, house: 1.4, vogue: 1 };
-  else if (/house|garage|techno|tech|trance|minimal|progressive|deep|afro|amapiano/.test(g)) w = { house: 3, popping: 0.8, vogue: 0.7, contemp: 0.7 };
+  else if (/house|garage|techno|tech|trance|minimal|progressive|deep|afro|amapiano/.test(g)) w = { house: 3, rave: 2.6, popping: 0.8, vogue: 0.7, contemp: 0.7 };
   else if (/ambient|chill|downtempo|lo.?fi|classical|cinematic|piano|trip|acoustic|folk|jazz|orchestral|new age/.test(g)) w = { contemp: 3, ballet: 2.5, house: 0.3 };
-  else if (/pop|dance|edm|synth|electro.?pop|k.?pop|latin/.test(g)) w = { pop: 2.4, vogue: 1.6, house: 1.4, locking: 0.8, contemp: 0.6 };
-  else w = { house: 1.5, hiphop: 1.2, popping: 1, pop: 1, contemp: 0.8 };
+  else if (/pop|dance|edm|synth|electro.?pop|k.?pop|latin/.test(g)) w = { pop: 2.4, rave: 1.8, vogue: 1.6, house: 1.4, locking: 0.8, contemp: 0.6 };
+  else w = { house: 1.5, rave: 1.2, hiphop: 1.2, popping: 1, pop: 1, contemp: 0.8 };
   if (bpm >= 160) w.skank = Math.max(w.skank || 0, 2);
   w.ballet = (w.ballet || 0) + 0.3; w.contemp = (w.contemp || 0) + 0.3;
   const b = {}; for (const k in w) b[k] = w[k] * 0.35; b.ballet += 2.5; b.contemp += 2.5;   // breakdowns go to ballet
-  const acc = o => { let s = 0, c = 0; for (const k in o) { s += o[k] * (DANCE_ACCENT[k] ?? 0.5); c += o[k]; } return s / c; };
-  return { main: w, soft: b, acc: acc(w), accSoft: acc(b) * 0.6 };
+  const avg = (o, M, d = 0.5) => { let s = 0, c = 0; for (const k in o) { s += o[k] * (M[k] ?? d); c += o[k]; } return s / c; };
+  return { main: w, soft: b, acc: avg(w, DANCE_ACCENT), accSoft: avg(b, DANCE_ACCENT) * 0.6, jump: avg(w, DANCE_JUMPY, 0.4), pop: avg(w, DANCE_POPPY, 0) };
 }
-// Each part of the body has its own schedule: [part, beats per choice, offset]
+// Each part of the body has its own schedule: [part, beats per slot, offset]. A slot is danced
+// as one move, or split into two or four when the music is loud, busy and danceable.
 const DANCE_LAYERS = [['legs', 8, 0], ['body', 4, 0], ['arms', 8, 4], ['head', 4, 2]];
 const _dCands = {};
 function danceCands(layer, seg) {
-  return _dCands[layer] ||= DANCE_MOVES.filter(m => (m.g === layer || (layer === 'legs' && m.g === 'all')) && m.len <= seg && (m.loop === false || seg % m.len === 0));
+  return _dCands[layer + seg] ||= DANCE_MOVES.filter(m => (m.g === layer || (layer === 'legs' && m.g === 'all')) && m.len <= seg && (m.loop === false || seg % m.len === 0));
 }
-function dancePick(D, li, idx, ctxAt) {
-  const key = li * 1e6 + idx; if (D.picks.has(key)) return D.picks.get(key);
-  const [layer, seg, offs] = DANCE_LAYERS[li], cands = danceCands(layer, seg);
-  const choose = (j, salt, not) => {
-    const c = ctxAt(j * seg + offs + 1), soft = c.kind !== 'main', w = soft ? D.sty.soft : D.sty.main;
+function danceSlot(D, li, idx, ctxAt) {   // how many moves this slot holds: 1, 2 or 4
+  const key = li + '|' + idx; let dv = D.divs.get(key); if (dv) return dv;
+  const [, seg, offs] = DANCE_LAYERS[li], b0 = idx * seg + offs, c = ctxAt(b0 + 1);
+  if (c.kind === 'break') dv = 1;   // breakdowns stay long and graceful
+  else {
+    const busy = D.busyAt ? D.busyAt(b0, b0 + seg) : 0.5;
+    const score = 0.45 * c.I + 0.35 * busy + 0.3 * D.sty.acc + 0.3 * Math.max(0, Math.min(1, (D.beatSec - 0.45) / 0.3)) + 0.3 * (_dHash(D.seed + 11, idx, li) - 0.5);
+    dv = c.kind !== 'main' ? (score > 0.45 ? 2 : 1) : seg >= 8 && score > 0.62 ? 4 : score > 0.2 ? 2 : 1;
+  }
+  if (D.divs.size > 400) D.divs.clear();
+  D.divs.set(key, dv); return dv;
+}
+function dancePick(D, li, idx, k, ctxAt) {
+  const key = li + '|' + idx + '|' + k; if (D.picks.has(key)) return D.picks.get(key);
+  const [layer, seg, offs] = DANCE_LAYERS[li];
+  const choose = (idx, k, salt, not) => {
+    const dv = danceSlot(D, li, idx, ctxAt), sub = seg / dv, cands = danceCands(layer, sub), j = idx * 4 + k;
+    const c = ctxAt(idx * seg + k * sub + offs + Math.min(1, sub / 2)), soft = c.kind !== 'main', w = soft ? D.sty.soft : D.sty.main;
     let tot = 0; const ws = cands.map(m => {
       if (m === not) return 0;
       let s = 0; for (const t of m.st) s = Math.max(s, t === 'all' ? 0.45 : w[t] || 0);
       let v = s * (m.w ?? 1) * Math.exp(-((m.e - (0.2 + 0.65 * c.I)) ** 2) / 0.16);   // loud parts lean energetic, but keep a wide mix
       if (m.g === 'all') v *= c.kind === 'intro' ? 0.1 : c.kind === 'break' ? 0.9 : 0.3;
       tot += v; return v; });
-    let r = _dHash(D.seed + salt, j, li) * tot;
+    let r = _dHash(D.seed + salt + dv * 131, j, li) * tot;
     for (let i = 0; i < cands.length; i++) { r -= ws[i]; if (r <= 0 && ws[i] > 0) return cands[i]; }
     return cands[0];
   };
-  const prev = choose(idx - 1, 0), m0 = choose(idx, 0), m = m0 === prev ? choose(idx, 1, prev) : m0;
-  const pick = { m, mirror: _dHash(D.seed + 7, idx, li) < 0.5, h: _dHash(D.seed + 3, idx, li) };
+  const [pi, pk] = danceBefore(D, li, idx, k, ctxAt);
+  const prev = choose(pi, pk, 0), m0 = choose(idx, k, 0), m = m0 === prev ? choose(idx, k, 1, prev) : m0;
+  const j = idx * 4 + k, pick = { m, mirror: _dHash(D.seed + 7, j, li) < 0.5, h: _dHash(D.seed + 3, j, li), sub: seg / danceSlot(D, li, idx, ctxAt) };
   if (D.picks.size > 400) D.picks.clear();
   D.picks.set(key, pick); return pick;
 }
+const danceBefore = (D, li, idx, k, ctxAt) => k > 0 ? [idx, k - 1] : [idx - 1, danceSlot(D, li, idx - 1, ctxAt) - 1];
 const _dSway = DANCE_MOVES.find(m => m.name === 'sway');
 // The whole pose at dance beat cb (cbF: the same at the track's own tempo)
 function danceCompose(D, cb, ctxAt, amps, drop) {
   const pose = { ...DANCE_STAND }; let all = null, allW = 0, snap = 0;
-  const at = (pk, li, x) => { const [, seg] = DANCE_LAYERS[li], m = pk.m, xm = m.fast ? x * D.slowdown : x; return danceMove(m, m.loop === false ? x : xm, pk.mirror, pk.h); };
+  const at = (pk, x) => { const m = pk.m, xm = m.fast ? x * D.slowdown : x; return danceMove(m, m.loop === false ? x : xm, pk.mirror, pk.h); };
   DANCE_LAYERS.forEach(([layer, seg, offs], li) => {
-    const u = cb - offs, idx = Math.floor(u / seg), x = u - idx * seg;
-    const pk = dancePick(D, li, idx, ctxAt);
-    let p = at(pk, li, x);
-    const bl = pk.m.mode === 'hit' ? 0.25 : 0.75;   // ease out of the last choice
-    if (x < bl) { const pp = dancePick(D, li, idx - 1, ctxAt), q = at(pp, li, pp.m.loop === false ? pp.m.len : seg), w = x / bl, s = w * w * (3 - 2 * w);
+    const u = cb - offs, idx = Math.floor(u / seg), dv = danceSlot(D, li, idx, ctxAt), sub = seg / dv, xs = u - idx * seg;
+    const k = Math.min(dv - 1, Math.floor(xs / sub)), x = xs - k * sub;
+    const pk = dancePick(D, li, idx, k, ctxAt);
+    let p = at(pk, x);
+    const bl = pk.m.mode === 'hit' ? 0.2 : Math.min(0.75, sub * 0.3);   // ease out of the last choice
+    if (x < bl) { const [pi, pkk] = danceBefore(D, li, idx, k, ctxAt), pp = dancePick(D, li, pi, pkk, ctxAt), q = at(pp, pp.m.loop === false ? pp.m.len : pp.sub), w = x / bl, s = w * w * (3 - 2 * w);
       const r = {}; for (const k of new Set([...Object.keys(p), ...Object.keys(q)])) r[k] = _dLerp(k, q[k] ?? DANCE_STAND[k], p[k] ?? DANCE_STAND[k], s); p = r; }
     if (pk.m.mode === 'hit' && (layer === 'arms' || layer === 'legs')) snap = 1;
     if (pk.m.g === 'all') { const fb = danceMove(_dSway, x, false, 0); for (const k of DANCE_GROUPS.legs) if (k in fb) pose[k] = DANCE_STAND[k] + (fb[k] - DANCE_STAND[k]) * amps.legs;
@@ -10231,15 +10337,18 @@ function danceJoints(p) {
     J[k + 'kn'] = add(Hh, dir(s * p[k + 't'] * R), 0.22 * kk);
     J[k + 'an'] = add(J[k + 'kn'], dir(sa), 0.22);
     J[k + 'to'] = add(J[k + 'an'], dir(sa), 0.06);                  // pointed feet
+    J[k + 'to0'] = Hh[1] + dir(s * p[k + 't'] * R)[1] * 0.22 + dir(sa)[1] * 0.28;   // the same foot with the knee straight down
   }
-  const floor = Math.min(J.lto[1], J.rto[1]), jump = Math.min(0.18, Math.max(0, p.jump));
+  // the feet stand on the floor, except in the air, where tucked knees lift them off it
+  const jump = Math.min(0.18, Math.max(0, p.jump)), air = Math.min(1, jump / 0.03);
+  const floor = Math.min(J.lto[1], J.rto[1]) * (1 - air) + Math.min(J.lto0, J.rto0) * air; delete J.lto0; delete J.rto0;
   for (const k in J) J[k] = [J[k][0], J[k][1] - floor + jump];
   // a turn: the body narrows and comes round, about its own centre
   const c = Math.cos(p.turn * Math.PI * 2), cx = hip[0];
   if (Math.abs(c) < 0.9999) for (const k in J) J[k] = [cx + (J[k][0] - cx) * c, J[k][1]];
   return J;
 }
-const _dance = { t: 0, lvl: 0, slow: 0.4, I: 0.5, J: null, hist: [], buf: null, at: -1, picks: new Map(), song: '', seed: 1, sty: null, slowdown: 1, lagK: 1, stopped: false, hitAt: -9 };
+const _dance = { t: 0, lvl: 0, slow: 0.4, I: 0.5, J: null, hist: [], buf: null, at: -1, picks: new Map(), divs: new Map(), song: '', seed: 1, sty: null, slowdown: 1, lagK: 1, stopped: false, hitAt: -9, beatSec: 0.5, busyAt: null, jumps: [], lockAt: -9, lockI: -1 };
 function vizDancer(g, W, H, dpr, dt, pcm, center, col, t) {
   const D = _dance, tr = nowTrack() || {}; D.t = t;
   // loudness now (for the light) and over the last few seconds
@@ -10256,10 +10365,14 @@ function vizDancer(g, W, H, dpr, dt, pcm, center, col, t) {
   const A = danceAnalysis(pcm.n && !pcm.live ? pcm : null);
   const song = [tr.id, tr.title, tr.artist, tr.genre, bpm, A ? 1 : 0].join('|');
   if (song !== D.song || Math.abs(t - D.at) > 1) D.hitAt = -9;
-  if (song !== D.song) { D.song = song; D.picks.clear(); D.sty = danceStyles(tr.genre, raw); D.slowdown = s;
-    let h = 7; for (const ch of song) h = Math.imul(h ^ ch.charCodeAt(0), 16777619); D.seed = h & 0xffff; }
+  if (song !== D.song) { D.song = song; D.picks.clear(); D.divs.clear(); D.sty = danceStyles(tr.genre, raw); D.slowdown = s; D.lockAt = -9;
+    let h = 7; for (const ch of song) h = Math.imul(h ^ ch.charCodeAt(0), 16777619); D.seed = h & 0xffff; D.jumps = A ? danceJumps(A, D, bpm, dOff) : []; }
   const live = () => ({ I: pcm.n ? Math.max(0, Math.min(1, (D.slow - 0.25) / 0.55)) : 0.55, kind: 'main' });
-  const ctxAt = b => A ? danceAt(A, dOff + b * s * 60 / bpm) : live();
+  const tAt = b => dOff + b * s * 60 / bpm, ctxAt = b => A ? danceAt(A, tAt(b)) : live();
+  D.beatSec = s * 60 / bpm;
+  // how busy a stretch is: kicks, snares and hats per dance beat
+  D.busyAt = A && A.kick.t.length ? (b0, b1) => { const a = tAt(b0), z = tAt(b1), c = o => Math.max(0, _dFind(o.t, z) - _dFind(o.t, a));
+    return Math.min(1, (c(A.kick) + c(A.snare)) / Math.max(1, b1 - b0) / 3); } : null;
   const now = A ? danceAt(A, t) : live();
   D.I += (now.I - D.I) * (1 - Math.exp(-dt / 0.6));
   // intros and outros build up and wind down: head first, then torso, arms, and the legs last
@@ -10280,13 +10393,30 @@ function vizDancer(g, W, H, dpr, dt, pcm, center, col, t) {
   const { pose, snap } = danceCompose(D, cb, ctxAt, amps, drop);
   // kicks and snares land as hits through the body; harder in popping, softest in ballet
   const soft = now.kind !== 'main', ak = soft ? D.sty.accSoft : D.sty.acc, side = Math.floor(cbF) % 2 ? 1 : -1;
-  let K, Sn;
-  if (A && A.kick.t.length) { K = danceHit(A.kick, t, 0.07); Sn = danceHit(A.snare, t, 0.08); }
-  else { K = 0.7 * _pul(cbF, 9); Sn = 0.6 * _pul((cbF - 1) / 2, 14); }   // no samples: hits from the beat grid
+  let K, Sn, kI, sI;
+  if (A && A.kick.t.length) { [K, kI] = danceHit(A.kick, t, 0.07); [Sn, sI] = danceHit(A.snare, t, 0.08); }
+  else { K = 0.7 * _pul(cbF, 9); kI = Math.floor(cbF); Sn = 0.6 * _pul((cbF - 1) / 2, 14); sI = Math.floor((cbF - 1) / 2); }   // no samples: hits from the beat grid
   if (t >= D.hitAt && t - D.hitAt < 1) Sn = Math.max(Sn, 1.2 * Math.exp(-(t - D.hitAt) / 0.15));   // the music starting again
-  K *= ak; Sn *= ak;
-  pose.lt += 7 * K; pose.rt += 7 * K; pose.ls -= 6 * K; pose.rs -= 6 * K; pose.nod += 0.01 * K; pose.shrug -= 0.006 * K;
-  pose.shrug += 0.014 * Sn; pose.cs += 0.014 * Sn * side; pose.hs -= 0.008 * Sn * side; pose.lf += 12 * Sn; pose.rf += 12 * Sn; pose.lh += 15 * Sn; pose.rh += 15 * Sn;
+  const hg = soft ? 1 : 1.3;
+  K *= ak * hg; Sn *= ak * hg;
+  const hh = (i, salt) => _dHash(D.seed + salt, i, 5);
+  pose.lt += 3 * K; pose.rt += 3 * K; pose.ls -= 3 * K; pose.rs -= 3 * K;   // every kick reaches the knees a little
+  if (K > 0.01) DANCE_KICKS[Math.floor(hh(kI, 21) * DANCE_KICKS.length)](pose, K, hh(kI, 22) < 0.5 ? -1 : 1);
+  if (Sn > 0.01) DANCE_SNARES[Math.floor(hh(sI, 23) * DANCE_SNARES.length)](pose, Sn, hh(sI, 24) < 0.5 ? -1 : side);
+  // jumps: crouch, take off on the kick, tuck, land soft
+  if (D.jumps && D.jumps.length) {
+    const air = Math.max(0.32, Math.min(0.5, 60 / bpm)), j = _dFind(D.jumps, t + 0.22), u = j >= 0 ? t - D.jumps[j] : -9;
+    const sm = w => w * w * (3 - 2 * w), bend = (w, a) => { pose.lt += a * w; pose.rt += a * w; pose.ls -= a * 0.9 * w; pose.rs -= a * 0.9 * w; };
+    if (u >= -0.22 && u < 0) { bend(sm((u + 0.22) / 0.22), 24); pose.shrug -= 0.012 * sm((u + 0.22) / 0.22); }
+    else if (u >= 0 && u < air) { const v = u / air, a = Math.sin(Math.PI * v);
+      pose.jump += 0.11 * 4 * v * (1 - v); pose.lk += 55 * a; pose.rk += 55 * a;
+      for (const q of ['l', 'r']) { pose[q + 'u'] += (155 - pose[q + 'u']) * 0.75 * a; pose[q + 'f'] += (170 - pose[q + 'f']) * 0.75 * a; } }
+    else if (u >= air && u < air + 0.28) bend(1 - sm((u - air) / 0.28), 20);
+    D.inJump = u >= -0.22 && u < air + 0.28;
+  } else D.inJump = false;
+  // pop and lock: on a strong snare, snap to the hit and hold it dead for a moment
+  if (A && !soft && !D.inJump && sI >= 0 && sI !== D.lockI && A.snare.s[sI] > 0.55 && t - A.snare.t[sI] < 0.05 && hh(sI, 25) < D.sty.pop) { D.lockI = sI; D.lockAt = A.snare.t[sI]; }
+
   if (pose.flutter > 0.05) { const f = Math.sin(cbF * Math.PI * 8) * 7 * pose.flutter; pose.lt += f; pose.rt -= f; pose.lf += f; pose.rf -= f; }
   // the hips: weight over one leg lifts that hip, a bent or lifted knee drops its own; the chest answers
   const hipX = pose.sx + pose.hx;
@@ -10302,10 +10432,12 @@ function vizDancer(g, W, H, dpr, dt, pcm, center, col, t) {
   if (D.stopped && !stopped && Math.abs(t - D.at) < 0.5) D.hitAt = t;
   D.stopped = stopped;
   // the body follows the pose; the ends trail behind it (much less when the moves are sharp hits)
-  D.lagK += ((snap ? 0.35 : 1) - D.lagK) * (1 - Math.exp(-dt / 0.3));
+  const la = t - D.lockAt, held = la >= 0.035 && la < 0.035 + 0.07 + 0.06 * D.sty.pop;
+  D.lagK += ((snap ? 0.35 : soft ? 1 : 1 - 0.3 * I) - D.lagK) * (1 - Math.exp(-dt / 0.3));
+  if (la >= 0 && la < 0.035) D.lagK = 0.15;   // snap onto the hit
   if (!D.J || Math.abs(t - D.at) > 1 || D.W !== W || D.H !== H) { D.J = {}; for (const k in T) D.J[k] = P(T[k]); D.hist = []; }
   D.at = t;
-  if (!stopped) for (const k in T) { const p = P(T[k]), q = D.J[k], a = 1 - Math.exp(-dt / (DANCE_LAG[k] * D.lagK)); q[0] += (p[0] - q[0]) * a; q[1] += (p[1] - q[1]) * a; }
+  if (!stopped && !held) for (const k in T) { const p = P(T[k]), q = D.J[k], a = 1 - Math.exp(-dt / (DANCE_LAG[k] * D.lagK)); q[0] += (p[0] - q[0]) * a; q[1] += (p[1] - q[1]) * a; }
   D.hist.push(Object.fromEntries(Object.entries(D.J).map(([k, v]) => [k, [v[0], v[1]]]))); if (D.hist.length > 40) D.hist.shift();
 
   // the light lingers: draw into a buffer that fades a little each frame, then show it
@@ -10577,7 +10709,6 @@ function catFaceFor(genre, bpm) {
   const ramp = (lo, hi) => ok ? Math.max(0, Math.min(1, (bpm - lo) / (hi - lo))) : 0;
   const a = ramp(100, 185);                         // how much the tempo alone winds the cat up
   const angry = k => catFaceMix(F.cross, F.furious, Math.min(1, k));
-  if (CAT_IDM.test(genre || '')) return F.deadpan;  // unmoved at any speed
   switch (catGenreGroup(genre)) {
     case 'heavy':   return angry(0.6 + 0.4 * a);
     case 'fierce':  return angry(0.1 + 0.7 * a);
@@ -10627,6 +10758,9 @@ const CAT_COATS = {
               back: '<g fill="#3a1d0f" stroke="#1c0c05" stroke-width="4"><circle cx="200" cy="106" r="21"/><circle cx="202" cy="84" r="23"/><circle cx="197" cy="61" r="21"/><circle cx="185" cy="41" r="23"/><circle cx="167" cy="25" r="21"/><circle cx="144" cy="15" r="23"/><circle cx="120" cy="12" r="21"/><circle cx="96" cy="15" r="23"/><circle cx="73" cy="25" r="21"/><circle cx="55" cy="41" r="23"/><circle cx="43" cy="61" r="21"/><circle cx="38" cy="84" r="23"/><circle cx="40" cy="106" r="21"/></g><g fill="#3a1d0f"><ellipse cx="120" cy="88" rx="86" ry="80"/><circle cx="200" cy="106" r="19"/><circle cx="202" cy="84" r="21"/><circle cx="197" cy="61" r="19"/><circle cx="185" cy="41" r="21"/><circle cx="167" cy="25" r="19"/><circle cx="144" cy="15" r="21"/><circle cx="120" cy="12" r="19"/><circle cx="96" cy="15" r="21"/><circle cx="73" cy="25" r="19"/><circle cx="55" cy="41" r="21"/><circle cx="43" cy="61" r="19"/><circle cx="38" cy="84" r="21"/><circle cx="40" cy="106" r="19"/></g><path d="M199,107q0,-8 6,-7q6,2 3,7q-4,3 -5,-1M202,80q0,-8 6,-7q6,2 3,7q-4,3 -5,-1M198,59q0,-8 6,-7q6,2 3,7q-4,3 -5,-1M183,38q0,-8 6,-7q6,2 3,7q-4,3 -5,-1M164,21q0,-8 6,-7q6,2 3,7q-4,3 -5,-1M141,13q0,-8 6,-7q6,2 3,7q-4,3 -5,-1M116,8q0,-8 6,-7q6,2 3,7q-4,3 -5,-1M93,14q0,-8 6,-7q6,2 3,7q-4,3 -5,-1M70,20q0,-8 6,-7q6,2 3,7q-4,3 -5,-1M50,40q0,-8 6,-7q6,2 3,7q-4,3 -5,-1M39,60q0,-8 6,-7q6,2 3,7q-4,3 -5,-1M32,81q0,-8 6,-7q6,2 3,7q-4,3 -5,-1M32,109q0,-8 6,-7q6,2 3,7q-4,3 -5,-1M181,102q0,-8 6,-7q6,2 3,7q-4,3 -5,-1M184,82q0,-8 6,-7q6,2 3,7q-4,3 -5,-1M173,59q0,-8 6,-7q6,2 3,7q-4,3 -5,-1M163,42q0,-8 6,-7q6,2 3,7q-4,3 -5,-1M139,31q0,-8 6,-7q6,2 3,7q-4,3 -5,-1M120,26q0,-8 6,-7q6,2 3,7q-4,3 -5,-1M96,28q0,-8 6,-7q6,2 3,7q-4,3 -5,-1M75,43q0,-8 6,-7q6,2 3,7q-4,3 -5,-1M61,58q0,-8 6,-7q6,2 3,7q-4,3 -5,-1M50,83q0,-8 6,-7q6,2 3,7q-4,3 -5,-1M53,105q0,-8 6,-7q6,2 3,7q-4,3 -5,-1" fill="none" stroke="#7a4526" stroke-width="3" stroke-linecap="round"/>', front: '<g fill="#3a1d0f"><circle cx="72" cy="62" r="11"/><circle cx="88" cy="58" r="13"/><circle cx="104" cy="55" r="11"/><circle cx="120" cy="54" r="13"/><circle cx="136" cy="55" r="11"/><circle cx="152" cy="58" r="13"/><circle cx="168" cy="62" r="11"/></g><path d="M67,64q0,-8 6,-7q6,2 3,7q-4,3 -5,-1M83,60q0,-8 6,-7q6,2 3,7q-4,3 -5,-1M99,57q0,-8 6,-7q6,2 3,7q-4,3 -5,-1M115,56q0,-8 6,-7q6,2 3,7q-4,3 -5,-1M131,57q0,-8 6,-7q6,2 3,7q-4,3 -5,-1M147,60q0,-8 6,-7q6,2 3,7q-4,3 -5,-1M163,64q0,-8 6,-7q6,2 3,7q-4,3 -5,-1" fill="none" stroke="#7a4526" stroke-width="3" stroke-linecap="round"/>',
               shades: '<g fill="url(#g-lens)" stroke="url(#g-gold)" stroke-width="5.5" stroke-linejoin="round"><path d="M54,92 Q82,82 110,94 Q113,122 97,137 Q78,147 62,133 Q50,116 54,92Z"/><path d="M186,92 Q158,82 130,94 Q127,122 143,137 Q162,147 178,133 Q190,116 186,92Z"/></g><path d="M110,97 Q120,91 130,97 M110,108 Q120,103 130,108 M54,96 L34,92 M186,96 L206,92" fill="none" stroke="#e8b020" stroke-width="4.5" stroke-linecap="round"/><path d="M64,108 L76,92 M140,108 L152,92" stroke="#fff" stroke-width="3" opacity=".6" stroke-linecap="round"/>' },
 };
+// Two looks that are more than fur: the gold power-up and the IDM nerd
+CAT_COATS.anime = { name: 'Anime', power: true };
+CAT_COATS.nerd  = { name: 'Nerd', nerd: true };
 const CAT_LOOK_KEY = 'promocat_cat_v1';
 const CAT_ART = document.querySelector('.cat-svg').outerHTML;   // before the first frame: a clean, still cat
 let _catLook = 'classic', _catLookAt = 0;
@@ -10663,7 +10797,15 @@ function catThumb(id) {
   const svg = box.firstElementChild, at = n => svg.querySelector(`#${n}-t-${id}`);
   svg.setAttribute('class', 'cat-thumb'); svg.setAttribute('viewBox', '2 -18 236 236'); svg.setAttribute('aria-hidden', 'true'); svg.removeAttribute('aria-label');
   dressCat(svg, id, '-t-' + id);
-  if (catCoat(id).grin) at('rave-grin').setAttribute('opacity', 1);
+  const coat = catCoat(id);
+  if (coat.power) {
+    svg.classList.add('powered');
+    for (const p of ['ssj-ear-l', 'ssj-ear-r', 'ssj-iris-l', 'ssj-iris-r', 'ssj-hair']) at(p).setAttribute('opacity', 1);
+    at('ssj-fur').setAttribute('opacity', 0.8); at('ssj-muzzle').setAttribute('opacity', 0.9);
+    at('ssj-hair').setAttribute('transform', 'translate(120 72) scale(1 0.8) translate(-120 -72)');
+  }
+  if (coat.nerd) { at('idm-stubble').setAttribute('opacity', 1); at('idm-glasses').setAttribute('opacity', 1); }
+  if (coat.grin) at('rave-grin').setAttribute('opacity', 1);
   else at('mouth-line').setAttribute('d', 'M120,146 V153 M97,148 Q108.5,160.6 120,153 Q131.5,160.6 143,148');
   return svg;
 }
@@ -10679,8 +10821,6 @@ function buildCatPicker() {
   }
 }
 
-// IDM turns the cat into a nerd: taped-up glasses and a few days of stubble
-const CAT_IDM = /\bidm\b|intelligent dance|braindance/i;
 
 const catRig = (() => {
   const S = {
@@ -10692,9 +10832,9 @@ const catRig = (() => {
     f: { ...CAT_FACES.content },        // expression on screen right now (eased toward the mood)
     lid: 0.06,
     act: null, actAt: 0, lastAct: '', nextAct: performance.now() + 4000, // nose twitches, yawns, sneezes…
-    ssj: 0, flameAt: 0, bolt: 0,        // drum and bass power-up, 0..1
+    ssj: 0, aura: 0, flameAt: 0, bolt: 0, // the Anime coat's power-up, 0..1; the aura burns while music plays
     coat: CAT_COATS.classic, grin: 0,   // fur colours and artwork from Settings; grin: the Cheshire's teeth
-    idm: 0,                             // IDM glasses and stubble, 0..1
+    idm: 0,                             // the Nerd coat's glasses and stubble, 0..1
     blinkAt: 0, blinkN: 0, nextBlink: performance.now() + 2500,
     look: { x: 2, y: 1, tx: 2, ty: 1, next: 0 },
     ear: { side: null, at: 0 }, nextEar: performance.now() + 5000,
@@ -10829,7 +10969,7 @@ const catRig = (() => {
     return A;
   }
 
-  // ── drum and bass power-up ──
+  // ── the Anime coat's power-up ──
   // Flames are redrawn about 10 times a second, like hand-drawn animation.
   function flame(base, lick, n0) {
     let d = '';
@@ -10844,9 +10984,10 @@ const catRig = (() => {
     }
     return d + 'Z';
   }
-  function drawPowerUp(E, on, env, dt, now) {
+  function drawPowerUp(E, on, playing, env, dt, now) {
     S.ssj = ease(S.ssj, on ? 1 : 0, dt, on ? 0.45 : 0.3);
-    const k = S.ssj < 0.01 ? 0 : S.ssj;
+    S.aura = ease(S.aura, on && playing ? 1 : 0, dt, playing ? 0.45 : 0.6);
+    const k = S.ssj < 0.01 ? 0 : S.ssj, ka = S.aura < 0.01 ? 0 : S.aura;
     if (!k && !S.ssjShown) return;
     S.ssjShown = k > 0;
     E['cat-head'].parentNode.classList.toggle('powered', k > 0.5);
@@ -10855,20 +10996,20 @@ const catRig = (() => {
     set(E['ssj-hair'], 'opacity', Math.min(1, k * 3).toFixed(2));
     const grow = k * (1 + 0.25 * Math.sin(k * Math.PI)) * (1 + env * 0.05);            // hair shoots up, overshoots, settles
     tr(E['ssj-hair'], `translate(120 72) scale(${(0.6 + 0.4 * k).toFixed(3)} ${(grow * 0.8).toFixed(3)}) translate(-120 -72)`);
-    set(E['ssj-aura'], 'opacity', (k * (0.82 + 0.18 * env)).toFixed(2));
+    set(E['ssj-aura'], 'opacity', (ka * (0.82 + 0.18 * env)).toFixed(2));
     if (now - S.flameAt > (S.reduced ? 220 : 95)) {
       S.flameAt = now;
       set(E['ssj-flame'], 'd', flame(97, 26, 17)); set(E['ssj-flame-in'], 'd', flame(92, 15, 15));
     }
     // a short crackle of lightning as the head drops
-    if (env > 0.9 && !S.bolt && k > 0.8) {
+    if (env > 0.9 && !S.bolt && ka > 0.8) {
       S.bolt = now;
       const side = Math.random() < 0.5 ? -1 : 1; let x = 120 + side * 88, y = 62 + Math.random() * 30, d = `M${n(x)},${n(y)}`;
       for (let i = 0; i < 5; i++) { x += side * (i % 2 ? -9 : 14) * (0.6 + Math.random() * 0.6); y += 12 + Math.random() * 9; d += `L${n(x)},${n(y)}`; }
       set(E['ssj-bolt'], 'd', d);
     }
     if (S.bolt && env < 0.3) S.bolt = 0;
-    set(E['ssj-bolt'], 'opacity', (S.bolt ? k * Math.max(0, 1 - (now - S.bolt) / 260) : 0).toFixed(2));
+    set(E['ssj-bolt'], 'opacity', (S.bolt ? ka * Math.max(0, 1 - (now - S.bolt) / 260) : 0).toFixed(2));
   }
 
   // Power-up hair and nerd glasses take the place of the coat's own; the Cheshire shows its teeth when pleased.
@@ -10907,7 +11048,8 @@ const catRig = (() => {
     // ── expression: follows the track's genre and BPM, even if they change mid-song ──
     const T = S.demo || S.track, tb = T ? +(T.beatBpm || T.bpm) || 0 : 0, key = T ? (T.genre || '') + '|' + tb : '';
     if (key !== S.key) { S.key = key; S.mood = T ? catFaceFor(T.genre, tb) : CAT_FACES.content; }
-    const want = S.playing || S.mood === CAT_FACES.deadpan ? S.mood : CAT_FACES.content;
+    const mood = S.coat.nerd ? CAT_FACES.deadpan : S.mood;   // the nerd is unmoved by anything
+    const want = S.playing || mood === CAT_FACES.deadpan ? mood : CAT_FACES.content;
     for (const k in S.f) S.f[k] = ease(S.f[k], want[k], dt, 0.4);
     const A = antic(now), f = A.f;
 
@@ -11006,9 +11148,9 @@ const catRig = (() => {
     set(E['cat-puff'], 'opacity', A.puff.toFixed(2));
     set(E['cat-blush'], 'opacity', f.blush.toFixed(2));
     set(E['cat-heat'], 'opacity', (f.heat * (1 - S.ssj) * (0.7 + 0.5 * env)).toFixed(3));
-    drawPowerUp(E, dnb && S.playing && !S.sleeping, env, dt, now);
+    drawPowerUp(E, !!S.coat.power && !S.sleeping, S.playing, env, dt, now);
     drawCoat(E, f, dt);
-    drawNerd(E, CAT_IDM.test((T && T.genre) || ''), bang, dt);
+    drawNerd(E, !!S.coat.nerd, bang, dt);
   }
   function R(a, b) { return a + (b - a) * Math.random(); }
 

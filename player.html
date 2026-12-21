@@ -815,7 +815,6 @@ function catFaceFor(genre, bpm) {
   const ramp = (lo, hi) => ok ? Math.max(0, Math.min(1, (bpm - lo) / (hi - lo))) : 0;
   const a = ramp(100, 185);                         // how much the tempo alone winds the cat up
   const angry = k => catFaceMix(F.cross, F.furious, Math.min(1, k));
-  if (CAT_IDM.test(genre || '')) return F.deadpan;  // unmoved at any speed
   switch (catGenreGroup(genre)) {
     case 'heavy':   return angry(0.6 + 0.4 * a);
     case 'fierce':  return angry(0.1 + 0.7 * a);
@@ -1146,8 +1145,8 @@ const catRig = (() => {
     set(E['cat-puff'], 'opacity', A.puff.toFixed(2));
     set(E['cat-blush'], 'opacity', f.blush.toFixed(2));
     set(E['cat-heat'], 'opacity', (f.heat * (1 - S.ssj) * (0.7 + 0.5 * env)).toFixed(3));
-    drawPowerUp(E, dnb && S.playing && !S.sleeping, env, dt, now);
-    drawNerd(E, CAT_IDM.test((T && T.genre) || ''), bang, dt);
+    drawPowerUp(E, false, env, dt, now);   // the anime and nerd looks are coats the listener picks in the app
+    drawNerd(E, false, bang, dt);
   }
   function R(a, b) { return a + (b - a) * Math.random(); }
 
