@@ -11,20 +11,21 @@
 <style>
 /* ── CSS VARS (default theme — overridden by skin) ── */
 :root {
-  --cat-orange:  #ff8c42;
-  --lcd-green:   #00ff88;
-  --win-bg:      #0a1a10;
-  --panel-bg:    #0d1e14;
-  --lcd-bg:      #020e08;
-  --btn-bg:      #0e3020;
-  --border-lo:   #004422;
-  --border-hi:   #66ffaa;
-  --text-muted:  #336633;
-  --body-bg:     #061410;
-  --wave-color:  #ff8c42;
-  --wave-bg:     #010804;
-  --title-grad:  linear-gradient(180deg,#0a1e14 0%,#061410 100%);
-  --skin-title-font:    'Righteous', cursive;
+  /* Basic: plain greys and white, until the sender picks a theme for the link */
+  --cat-orange:  #f4f4f5;
+  --lcd-green:   #e4e4e7;
+  --win-bg:      #18181b;
+  --panel-bg:    #1c1c20;
+  --lcd-bg:      #111113;
+  --btn-bg:      #27272a;
+  --border-lo:   #2e2e33;
+  --border-hi:   #a1a1aa;
+  --text-muted:  #8b8b94;
+  --body-bg:     #0f0f11;
+  --wave-color:  #d4d4d8;
+  --wave-bg:     #111113;
+  --title-grad:  linear-gradient(180deg,#1b1b1f 0%,#121214 100%);
+  --skin-title-font:    'Inter', sans-serif;
   --skin-lcd-font:      'Inter', sans-serif;
   --skin-playlist-font: 'Inter', sans-serif;
   --skin-body-font:     'Inter', sans-serif;
@@ -116,7 +117,7 @@ body.punk-mode .ssj, body.ska-mode .ssj { display: none; } /* one hairdo at a ti
   top: -10px; left: -6px;
   letter-spacing: 1px;
   opacity: .85;
-  text-shadow: 0 0 6px rgba(68,221,136,.5);
+  text-shadow: 0 0 6px color-mix(in srgb, var(--lcd-green) 50%, transparent);
 }
 .promocat-text {
   font-family: var(--skin-title-font);
@@ -124,7 +125,7 @@ body.punk-mode .ssj, body.ska-mode .ssj { display: none; } /* one hairdo at a ti
   font-weight: 400;
   color: var(--cat-orange);
   letter-spacing: 3px;
-  text-shadow: 0 0 10px rgba(255,140,66,.6), 1px 1px 0 #441100;
+  text-shadow: 0 0 10px color-mix(in srgb, var(--cat-orange) 60%, transparent), 1px 1px 0 color-mix(in srgb, var(--cat-orange) 25%, #000);
   white-space: nowrap;
   animation: slide-in-left 0.7s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
@@ -248,7 +249,7 @@ body.ska-mode #cat-ear-l, body.ska-mode #cat-ear-r { display: none; } /* tucked 
   position: absolute;
   top: 0; left: 0; bottom: 0;
   width: 0%;
-  background: rgba(255,140,66,.12);
+  background: color-mix(in srgb, var(--cat-orange) 12%, transparent);
   pointer-events: none;
   transition: width .1s linear;
 }
@@ -293,7 +294,7 @@ body.ska-mode #cat-ear-l, body.ska-mode #cat-ear-r { display: none; } /* tucked 
   transition: background .12s, border-color .12s;
   flex-shrink: 0;
 }
-.tbtn:hover { background: rgba(68,221,136,.12); border-color: var(--border-hi); }
+.tbtn:hover { background: color-mix(in srgb, var(--lcd-green) 12%, transparent); border-color: var(--border-hi); }
 .tbtn.play-btn { width: 54px; height: 44px; font-size: 20px; }
 .tbtn.active { color: var(--cat-orange); border-color: var(--cat-orange); }
 .vol-wrap {
@@ -313,6 +314,16 @@ input[type=range]::-webkit-slider-thumb {
   background: var(--cat-orange);
 }
 
+/* Basic look: quieter, no glow */
+body.basic .promocat-text { font-weight: 700; letter-spacing: 1px; text-shadow: none; }
+body.basic .promocat-the { text-shadow: none; }
+body.basic .cat-svg, body.basic .cat-svg.bobbing { filter: drop-shadow(0 2px 6px rgba(0,0,0,.5)); }
+/* 30-second previews */
+.pv-note { flex-shrink: 0; margin: 0 0 14px; padding: 10px 14px; border-radius: 10px; border: 1px solid var(--border-lo); background: color-mix(in srgb, var(--win-bg) 80%, #fff 4%); color: var(--lcd-green); font: 400 14px/1.45 'Inter', sans-serif; }
+.pv-note[hidden] { display: none; }
+.pv-note a { color: inherit; font-weight: 700; }
+.track-row.no-src { opacity: .45; cursor: default; }
+.track-pv { font-size: 11px; color: var(--text-muted); }
 /* ── FEEDBACK ── */
 .fb { flex-shrink: 0; margin-bottom: 14px; border-radius: 10px; background: #14191a; color: #f1f4f2; font: 400 15px/1.5 'Inter', sans-serif; }
 .fb[hidden], .fb [hidden] { display: none !important; }
@@ -355,9 +366,9 @@ input[type=range]::-webkit-slider-thumb {
   cursor: pointer;
   transition: background .1s;
 }
-.track-row:hover { background: rgba(68,221,136,.05); }
+.track-row:hover { background: color-mix(in srgb, var(--lcd-green) 5%, transparent); }
 .track-row.playing {
-  background: rgba(68,221,136,.08);
+  background: color-mix(in srgb, var(--lcd-green) 8%, transparent);
   border-left: 3px solid var(--lcd-green);
   padding-left: 11px;
 }
@@ -380,7 +391,7 @@ input[type=range]::-webkit-slider-thumb {
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.track-row.playing .track-title { color: #88ffaa; }
+.track-row.playing .track-title { color: color-mix(in srgb, var(--lcd-green) 70%, #fff); }
 .track-sub {
   font-family: var(--skin-body-font);
   font-size: 12px;
@@ -709,19 +720,7 @@ body.ska-mode .brand { color: #fff; -webkit-text-stroke: 2px #000; font-family: 
     </div>
   </div>
 
-  <!-- Feedback on the track that's playing -->
-  <form class="fb" id="fb" hidden onsubmit="event.preventDefault();sendFeedback()">
-    <div class="fb-row">
-      <span class="fb-q" id="fb-q"></span>
-      <div class="fb-stars" id="fb-stars" role="group" aria-labelledby="fb-q"></div>
-    </div>
-    <div class="fb-more" id="fb-more" hidden>
-      <label class="fb-yes"><input type="checkbox" id="fb-yes"><span>I'll play this one</span></label>
-      <label>Comment (optional)<textarea id="fb-comment" maxlength="300" rows="2"></textarea></label>
-      <label id="fb-name-row">Your name<input id="fb-name" maxlength="60" autocomplete="name"></label>
-      <div class="fb-go"><button class="fb-btn" id="fb-send">Send feedback</button><span class="fb-msg" id="fb-msg" role="status"></span></div>
-    </div>
-  </form>
+  <div class="pv-note" id="pv-note" role="note" hidden></div>
 
   <!-- Track list -->
   <div class="track-list" id="track-list"></div>
@@ -740,7 +739,7 @@ body.ska-mode .brand { color: #fff; -webkit-text-stroke: 2px #000; font-family: 
     Powered by <a href="https://thepromocat.com" target="_blank">PromoCat</a>
     &nbsp;·&nbsp;
     <a href="https://thepromocat.com" target="_blank">Upload your own music</a>
-    <div class="footer-note">Whoever sent this link can see plays and feedback.</div>
+    <div class="footer-note">Whoever sent this link can see what's played.</div>
   </div>
   <a id="dl-btn" class="download-btn" href="#" download>⬇ Download</a>
 </div>
@@ -1255,7 +1254,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
 // ── WHO'S LISTENING ───────────────────────────────────────────────────
 // A random id per link and browser, so repeat visits count as the same listener.
-let slug = '', fbOn = false, memberAs = '', heard = 0, lastT = 0, counted = null;
+let slug = '', memberAs = '', heard = 0, lastT = 0, counted = null;
 const _store = k => { try { return JSON.parse(localStorage.getItem(k)) || {}; } catch(e) { return {}; } };
 let me = { sid: '', plays: {}, fb: {}, ..._store('pc_listen_' + location.hash.replace('#p=', '').split('&')[0]) };
 if (!me.sid) me.sid = [...crypto.getRandomValues(new Uint8Array(12))].map(b => b.toString(16).padStart(2, '0')).join('');
@@ -1293,40 +1292,6 @@ async function tryPassword(form) {
   btn.disabled = false; form.pw.select();
 }
 
-// ── FEEDBACK ──────────────────────────────────────────────────────────
-let fbTrack = null, fbStars = 0;
-const $fb = id => document.getElementById('fb' + (id ? '-' + id : ''));
-function showFeedback(t) { // called as each track loads
-  $fb().hidden = !fbOn || !t?.k;
-  if ($fb().hidden) return;
-  // Someone writing about the last track? Let them finish; the form moves on once it's sent.
-  if (fbTrack && fbTrack !== t && !$fb('more').hidden && ($fb('comment').value.trim() || $fb().contains(document.activeElement)) && !$fb('send').dataset.sent) return;
-  const old = me.fb[t.k];
-  fbTrack = t; fbStars = old?.rating || 0;
-  $fb('q').textContent = (old ? 'You rated ' : 'Rate ') + (t.title || 'this track');
-  $fb('yes').checked = !!old?.support; $fb('comment').value = old?.comment || '';
-  $fb('more').hidden = true; delete $fb('send').dataset.sent; fbMsg('');
-  drawStars();
-}
-function drawStars() {
-  $fb('stars').innerHTML = [1, 2, 3, 4, 5].map(n => `<button type="button" class="${n <= fbStars ? 'on' : ''}" aria-pressed="${n === fbStars}" aria-label="${n} star${n > 1 ? 's' : ''}" onclick="pickStar(${n})">★</button>`).join('');
-}
-function pickStar(n) { fbStars = n; drawStars(); $fb('more').hidden = false; delete $fb('send').dataset.sent; fbMsg(''); $fb('stars').children[n - 1].focus(); }
-function fbMsg(t, bad) { $fb('msg').textContent = t; $fb('msg').classList.toggle('bad', !!bad); }
-async function sendFeedback() {
-  const t = fbTrack, name = $fb('name').value.trim(), b = { track: t.k, rating: fbStars, support: $fb('yes').checked, comment: $fb('comment').value.trim(), name };
-  if (!memberAs && !name) { fbMsg('Add your name so they know who it\'s from.', true); $fb('name').focus(); return; }
-  $fb('send').disabled = true; fbMsg('Sending…');
-  try {
-    const data = await (await shareFetch('/feedback', b)).json();
-    if (!data.ok) throw new Error(data.error);
-    me.fb[t.k] = { rating: b.rating, support: b.support, comment: b.comment }; me.name = name; saveMe();
-    $fb('send').dataset.sent = 1; document.activeElement?.blur();
-    if (nowTrack() !== t) showFeedback(nowTrack()); else { $fb('more').hidden = true; $fb('q').textContent = 'Thanks! Your feedback was sent.'; }
-  } catch(e) { fbMsg(e.message && e.message !== 'Failed to fetch' ? e.message : 'That didn\'t send. Check your connection and try again.', true); }
-  $fb('send').disabled = false;
-}
-
 // ── LOAD PLAYLIST FROM HASH ───────────────────────────────────────────
 async function init() {
   const hash = window.location.hash;
@@ -1357,15 +1322,18 @@ function openPlaylist(data) {
       applySkin(data.skin);
       // Force body bg directly as a fallback
       if (data.skin.bodyBg) document.body.style.background = data.skin.bodyBg;
-    }
+    } else document.body.classList.add('basic');
+    // Everyone but the person the link was made for hears 30-second previews
+    const pv = document.getElementById('pv-note'), back = encodeURIComponent(location.pathname + location.hash);
+    pv.hidden = !!data.full;
+    if (!data.full) pv.innerHTML = data.forSomeone
+      ? (data.you ? 'These are 30-second previews. This link was made for someone else.' : `These are 30-second previews. If this link was made for you, <a href="/?next=${back}">sign in to PromoCat</a> to hear the full tracks.`)
+      : 'These are 30-second previews.';
     document.getElementById('loading-screen').style.display = 'none';
     document.getElementById('player-wrap').style.display    = 'flex';
-    fbOn = data.feedback === true && !data.mine; // senders don't rate their own tracks
     memberAs = data.you || '';
-    document.getElementById('fb-name-row').hidden = !!memberAs;
-    document.getElementById('fb-name').value = me.name || '';
     renderList();
-    loadTrack(0, false);
+    loadTrack(Math.max(0, playlist.findIndex(t => t.src)), false);
     listened(); // opened it
     // Show signup modal after 45 seconds
     modalTimer = setTimeout(showModal, 45000);
@@ -1465,22 +1433,22 @@ function loadTrack(idx, autoplay) {
   lcdTitle.textContent = t.title    || 'Unknown';
   lcdMeta.textContent  = [t.artist, t.album].filter(Boolean).join(' · ') || '—';
   updateTimeDisplay(0, 0);
-  // Resolve r2:// URLs
-  const url = t.url ? t.url.replace(/^r2:\/\//, 'https://pub-' + (t.r2pubid || '') + '.r2.dev/') : t.url;
-  audio.src = t.url || '';
+  if (!t.src) { lcdMeta.textContent = 'No preview of this track yet'; audio.removeAttribute('src'); audio.load(); renderList(); return; }
+  audio.src = t.src;
   audio.load();
   if (autoplay !== false) audio.play().catch(() => {});
   updateCatForTrack(t);
-  showFeedback(t);
   renderList();
   // Download button
   const dlBtn = document.getElementById('dl-btn');
   const canDl = t.permission === 'download' || t.permission === 'free' || t.downloadable;
   dlBtn.classList.toggle('visible', !!canDl);
-  if (canDl) { dlBtn.href = [t.wavLink, t.mp3Link, t.url].find(u => { try { return u && /^https?:$/.test(new URL(u, location.href).protocol); } catch { return false; } }) || '#'; dlBtn.download = (t.title || 'track').replace(/[^a-zA-Z0-9 _-]/g, '_'); }
+  if (canDl) { dlBtn.href = [t.wavLink, t.mp3Link, t.preview ? '' : t.src].find(u => { try { return u && /^https?:$/.test(new URL(u, location.href).protocol); } catch { return false; } }) || '#'; dlBtn.download = (t.title || 'track').replace(/[^a-zA-Z0-9 _-]/g, '_'); }
   // Waveform
   if (t.waveform && Array.isArray(t.waveform)) {
-    waveformPeaks = t.waveform;
+    // a preview shows just its own part of the track
+    const n = t.waveform.length, a = t.preview && t.clipDur > 0 ? Math.floor(n * t.clipStart / t.clipDur) : 0, b = t.preview && t.clipDur > 0 ? Math.ceil(n * (t.clipStart + t.clipLen) / t.clipDur) : n;
+    waveformPeaks = t.waveform.slice(a, Math.max(a + 8, b));
     drawWaveform(0);
   } else {
     waveformPeaks = [];
@@ -1504,13 +1472,15 @@ function togglePlay() {
   }
 }
 
+// the next track along that can play (a preview that isn't ready yet is skipped)
+function stepTrack(d) { for (let k = 1; k <= playlist.length; k++) { const i = ((curIdx + d * k) % playlist.length + playlist.length) % playlist.length; if (playlist[i].src) return i; } return curIdx; }
 function prevTrack() {
   if (audio.currentTime > 3) { audio.currentTime = 0; return; }
-  loadTrack((curIdx - 1 + playlist.length) % playlist.length);
+  loadTrack(stepTrack(-1));
 }
 
 function nextTrack() {
-  loadTrack((curIdx + 1) % playlist.length);
+  loadTrack(stepTrack(1));
 }
 
 audio.addEventListener('play',  () => { _wanted = true; btnPlay.textContent = '⏸'; updateCatForTrack(nowTrack()); setCatPlaying(true); });
@@ -1611,11 +1581,11 @@ window.addEventListener('resize', () => drawWaveform(audio.duration ? audio.curr
 // ── TRACK LIST ─────────────────────────────────────────────────────────
 function renderList() {
   trackList.innerHTML = playlist.map((t, i) => `
-    <div class="track-row${i === curIdx ? ' playing' : ''}" onclick="loadTrack(${i})">
+    <div class="track-row${i === curIdx ? ' playing' : ''}${t.src ? '' : ' no-src'}" onclick="loadTrack(${i})">
       <div class="track-num">${String(i+1).padStart(2,'0')}</div>
       <div class="track-info">
         <div class="track-title">${esc(t.title || 'Unknown')}</div>
-        <div class="track-sub">${esc([t.artist, String(t.genre || '').toUpperCase(), t.bpm ? t.bpm + ' BPM' : ''].filter(Boolean).join(' · '))}</div>
+        <div class="track-sub">${esc([t.artist, String(t.genre || '').toUpperCase(), t.bpm ? t.bpm + ' BPM' : ''].filter(Boolean).join(' · '))}${t.src ? '' : ' <span class="track-pv">· no preview yet</span>'}</div>
       </div>
     </div>
   `).join('');
@@ -1628,7 +1598,6 @@ function esc(s) {
 // ── SIGNUP MODAL ───────────────────────────────────────────────────────
 function showModal() {
   if (modalShown || memberAs) return;
-  if (!$fb('more').hidden) { modalTimer = setTimeout(showModal, 20000); return; } // not while they're writing feedback
   modalShown = true;
   document.getElementById('signup-modal').classList.add('open');
 }

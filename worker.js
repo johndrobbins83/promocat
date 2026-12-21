@@ -258,7 +258,7 @@ async function deleteUserAndFiles(env, username) {
         const raw = await env.PROMOCAT_KV.get(k.name);
         if (raw) {
           const rec = JSON.parse(raw);
-          if (rec.key) await env.PROMOCAT_R2.delete(rec.key);
+          if (rec.key) { await env.PROMOCAT_R2.delete(rec.key); await env.PROMOCAT_R2.delete(clipKey(rec.key)).catch(() => {}); }
         }
         await env.PROMOCAT_KV.delete(k.name);
       } catch(e) { /* keep going even if one fails */ }
@@ -794,48 +794,65 @@ async function handleRequest(request, env) {
     // ════════════════════════════════════════════════════════════════════════
     // GET /audio/*  — serve audio from R2 with range request support
     //
-    // No auth required — URLs are unguessable UUIDs.
-    // Add auth here later if you need private/permissioned streams.
+    // Locked: the address must carry a signature from POST /audio-pass, which only someone
+    // allowed to hear the file can get, and it stops working after a day. A copied address
+    // dies on its own; a shared link plays through its own route (/share/:slug/a/:i).
     // ════════════════════════════════════════════════════════════════════════
     if (path.startsWith('/audio/') && request.method === 'GET') {
       const key      = path.slice('/audio/'.length);
       if (!key) return json({ error: 'Missing key' }, 400, CORS);
-      const isDownload = url.searchParams.get('download') === '1';
+      const e = Number(url.searchParams.get('e'));
+      if (!(e > Date.now()) || !sameText(url.searchParams.get('t') || '', await audioHmac(env, 'a|' + key + '|' + e)))
+        return json({ error: 'This audio address has expired. Reload to get a new one.' }, 403, CORS);
+      // Extract filename from key (e.g. john/abc123/mysong.mp3 → mysong.mp3)
+      return serveR2(env, key, request, CORS, url.searchParams.get('download') === '1' ? key.split('/').pop() || 'track' : '');
+    }
 
-      let object;
-      try {
-        object = await env.PROMOCAT_R2.get(key, { range: request.headers.get('Range') ? request.headers : undefined });
-      } catch (e) {
-        if (/range/i.test(e.message)) return json({ error: 'Range not available' }, 416, CORS);
-        throw e;
+    // ════════════════════════════════════════════════════════════════════════
+    // POST /audio-pass  — signed addresses for the files this account may hear
+    // Body: { items: [{ u: url, p?: pageId }] }  →  { passes: { url: signedUrl } }
+    // ════════════════════════════════════════════════════════════════════════
+    if (path === '/audio-pass' && request.method === 'POST') {
+      const user = await getUser(request, env);
+      if (!user) return json({ error: 'Unauthorised' }, 401, CORS);
+      const body = await request.json().catch(() => ({}));
+      const items = Array.isArray(body.items) ? body.items.slice(0, 300) : [];
+      const memo = { conn: {}, page: {} }, exp = passExp(), passes = {};
+      for (const it of items) {
+        const u = String(it?.u || ''), key = audioKeyOf(u);
+        if (!key || passes[u]) continue;
+        if (await canHear(env, user, key, it.p, memo)) passes[u] = await audioUrl(env, key, exp);
       }
+      return json({ ok: true, passes, exp }, 200, CORS);
+    }
 
-      if (!object) return json({ error: 'File not found' }, 404, CORS);
-
-      const headers = new Headers({
-        'Content-Type':  object.httpMetadata?.contentType || 'audio/mpeg',
-        'Accept-Ranges': 'bytes',
-        'Cache-Control': 'private, max-age=3600',
-        ...CORS,
-      });
-
-      if (isDownload) {
-        // Extract filename from key (e.g. file:john/abc123_mysong.mp3 → mysong.mp3)
-        const filename = key.split('/').pop() || 'track';
-        headers.set('Content-Disposition', `attachment; filename="${filename}"`);
-      }
-
-      if (object.range) {
-        const total  = object.size, rg = object.range;
-        const offset = rg.suffix ? Math.max(0, total - rg.suffix) : (rg.offset || 0);
-        const length = rg.suffix ? total - offset : (rg.length ?? total - offset);
-        headers.set('Content-Range',  `bytes ${offset}-${offset + length - 1}/${total}`);
-        headers.set('Content-Length', String(length));
-        return new Response(object.body, { status: 206, headers });
-      }
-
-      headers.set('Content-Length', String(object.size));
-      return new Response(object.body, { status: 200, headers });
+    // ════════════════════════════════════════════════════════════════════════
+    // 30-second previews. The owner's app cuts them (it has the decoded audio) and sends a WAV;
+    // they are what a shared link plays to anyone the link wasn't made for.
+    // PUT /clip  headers: X-Track-Key, X-Clip-Start, X-Clip-Len, X-Clip-Dur (the whole track)   body: audio/wav
+    // POST /clips-missing { keys } → { missing: [keys of yours with no preview yet] }
+    // ════════════════════════════════════════════════════════════════════════
+    if (path === '/clip' && request.method === 'PUT') {
+      const user = await getUser(request, env);
+      if (!user) return json({ error: 'Unauthorised' }, 401, CORS);
+      const key = String(request.headers.get('X-Track-Key') || '');
+      if (!key || key.split('/')[0] !== user.username.toLowerCase() || !await env.PROMOCAT_KV.get('file:' + key))
+        return json({ error: 'Not your track' }, 403, CORS);
+      if (Number(request.headers.get('Content-Length') || 0) > 8e6) return json({ error: 'Preview too large' }, 413, CORS);
+      const buf = await request.arrayBuffer();
+      const head = new TextDecoder().decode(new Uint8Array(buf, 0, Math.min(12, buf.byteLength)));
+      if (buf.byteLength > 8e6 || buf.byteLength < 1000 || !head.startsWith('RIFF') || head.slice(8) !== 'WAVE') return json({ error: 'Not a WAV preview' }, 400, CORS);
+      const num = (h, max) => String(Math.max(0, Math.min(max, Number(request.headers.get(h)) || 0)).toFixed(2));
+      await env.PROMOCAT_R2.put(clipKey(key), buf, { httpMetadata: { contentType: 'audio/wav' }, customMetadata: { start: num('X-Clip-Start', 36000), len: num('X-Clip-Len', 40), dur: num('X-Clip-Dur', 36000) } });
+      return json({ ok: true }, 200, CORS);
+    }
+    if (path === '/clips-missing' && request.method === 'POST') {
+      const user = await getUser(request, env);
+      if (!user) return json({ error: 'Unauthorised' }, 401, CORS);
+      const body = await request.json().catch(() => ({})), me = user.username.toLowerCase();
+      const keys = (Array.isArray(body.keys) ? body.keys : []).map(String).filter(k => k.split('/')[0] === me).slice(0, 100);
+      const have = await Promise.all(keys.map(k => env.PROMOCAT_R2.head(clipKey(k)).catch(() => null)));
+      return json({ ok: true, missing: keys.filter((k, i) => !have[i]) }, 200, CORS);
     }
 
     // ════════════════════════════════════════════════════════════════════════
@@ -855,6 +872,7 @@ async function handleRequest(request, env) {
         return json({ error: 'Forbidden — you do not own this file' }, 403, CORS);
 
       await env.PROMOCAT_R2.delete(key);
+      await env.PROMOCAT_R2.delete(clipKey(key)).catch(() => {});
       await env.PROMOCAT_KV.delete('file:' + key);
       await adjustUserStorage(env, user.username, -record.size);
 
@@ -1609,13 +1627,13 @@ async function handleRequest(request, env) {
           { status, headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' } });
       }
       const data = visit.main;
-      const tracks = (data.tracks || []).slice(0, 50);
+      const tracks = (await shareTracks(env, slug, { ...data, tracks: (data.tracks || []).slice(0, 50) }, false)).filter(t => t.src);   // an embed is public: previews only
       const skin   = data.skin || {};
       const css    = (v, or) => typeof v === 'string' && v.length < 300 && /^[\w\s#%(),.'\-]+$/.test(v) && !/url\(/i.test(v) ? v : or; // colours and fonts only
-      const bg     = css(skin.bodyBg,   '#030e06');
-      const winBg  = css(skin.winBg,    '#061410');
-      const accent = css(skin.orange,   '#ff8c42');
-      const green  = css(skin.lcdGreen, '#44dd88');
+      const bg     = css(skin.bodyBg,   '#0f0f11');   // Basic, unless the sender picked a look
+      const winBg  = css(skin.winBg,    '#18181b');
+      const accent = css(skin.orange,   '#f4f4f5');
+      const green  = css(skin.lcdGreen, '#e4e4e7');
       const font   = css(skin.font,     'Inter,sans-serif');
       const logo   = skin.logo    || '';
       const title  = data.name    || 'PromoCat';
@@ -1715,7 +1733,7 @@ audio{display:none;}
 <div id="tracklist">${trackListHtml}</div>
 <audio id="audio"></audio>
 <script>
-const tracks=${JSON.stringify(tracks.map(t=>({url:t.url,title:t.title||'Untitled',artist:t.artist||'',bpm:Number(t.bpm)||0,key:t.key||'',k:shareTrackKey(t)}))).replace(/</g, '\\u003c')};
+const tracks=${JSON.stringify(tracks.map(t=>({url:t.src,title:t.title||'Untitled',artist:t.artist||'',bpm:Number(t.bpm)||0,key:t.key||'',k:shareTrackKey(t)}))).replace(/</g, '\\u003c')};
 const slug=${JSON.stringify(slug)};
 const audio=document.getElementById('audio');
 let cur=-1,playing=false,bobTimer=null;
@@ -2718,10 +2736,84 @@ async function ownerCat(env, owner) {
   const c = (await loadUser(env, owner).catch(() => null))?.preferences?.catLook;
   return typeof c === 'string' && /^[a-z]{1,20}$/.test(c) ? c : '';
 }
+// ── Locked audio ──
+let _audioKey = null;
+async function audioHmac(env, text) {
+  _audioKey ||= await crypto.subtle.importKey('raw', new TextEncoder().encode(env.JWT_SECRET + ':audio'), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+  const s = new Uint8Array(await crypto.subtle.sign('HMAC', _audioKey, new TextEncoder().encode(text)));
+  return btoa(String.fromCharCode(...s)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+function sameText(a, b) { if (a.length !== b.length) return false; let d = 0; for (let i = 0; i < a.length; i++) d |= a.charCodeAt(i) ^ b.charCodeAt(i); return d === 0; }
+const passExp = () => (Math.floor(Date.now() / 3600e3) + 25) * 3600e3;   // a day ahead, the same for an hour so browsers can reuse what they fetched
+const clipKey = key => 'clips/' + key + '.wav';
+// The R2 key inside one of our audio addresses (r2://key or …/audio/key?…), or '' for anything else
+function audioKeyOf(u) {
+  u = String(u || '');
+  if (u.startsWith('r2://')) return u.slice(5);
+  const i = u.indexOf('/audio/');
+  if (i < 0 || !(/^https:\/\/[\w.-]+\//.test(u) || u.startsWith(API_ORIGIN + '/audio/'))) return '';
+  const k = u.slice(i + 7).split(/[?#]/)[0];
+  return k && !k.includes('..') ? k : '';
+}
+async function audioUrl(env, key, exp = passExp()) { return API_ORIGIN + '/audio/' + key + '?e=' + exp + '&t=' + await audioHmac(env, 'a|' + key + '|' + exp); }
+// Who may hear a file: whoever uploaded it, admins, the people they're connected with (only they
+// can be sent it), and the team of a label page it was submitted to.
+async function canHear(env, user, key, pageId, memo) {
+  const me = user.username.toLowerCase(), owner = key.split('/')[0];
+  if (!owner || owner === 'clips') return false;
+  if (owner === me || user.role === 'admin') return true;
+  if (!(owner in memo.conn)) memo.conn[owner] = (await kvJson(env, connectionKey(me, owner), null))?.status === 'accepted';
+  if (memo.conn[owner]) return true;
+  if (typeof pageId === 'string' && /^[\w-]{1,80}$/.test(pageId)) {
+    if (!(pageId in memo.page)) {
+      const p = await loadPage(env, pageId);
+      memo.page[pageId] = p && pageRank(p, me) >= PAGE_RANK.staff ? JSON.stringify(await kvJson(env, 'pageinbox:' + pageId, [])) : '';
+    }
+    if (memo.page[pageId].includes(key)) return true;
+  }
+  return false;
+}
+async function serveR2(env, key, request, CORS, download = '') {
+  let object;
+  try {
+    object = await env.PROMOCAT_R2.get(key, { range: request.headers.get('Range') ? request.headers : undefined });
+  } catch (e) {
+    if (/range/i.test(e.message)) return json({ error: 'Range not available' }, 416, CORS);
+    throw e;
+  }
+  if (!object) return json({ error: 'File not found' }, 404, CORS);
+  const headers = new Headers({ 'Content-Type': object.httpMetadata?.contentType || 'audio/mpeg', 'Accept-Ranges': 'bytes', 'Cache-Control': 'private, max-age=3600', ...CORS });
+  if (download) headers.set('Content-Disposition', `attachment; filename="${download.replace(/["\\]/g, '')}"`);
+  if (object.range) {
+    const total  = object.size, rg = object.range;
+    const offset = rg.suffix ? Math.max(0, total - rg.suffix) : (rg.offset || 0);
+    const length = rg.suffix ? total - offset : (rg.length ?? total - offset);
+    headers.set('Content-Range',  `bytes ${offset}-${offset + length - 1}/${total}`);
+    headers.set('Content-Length', String(length));
+    return new Response(object.body, { status: 206, headers });
+  }
+  headers.set('Content-Length', String(object.size));
+  return new Response(object.body, { status: 200, headers });
+}
+// A shared link's own address for track i: the full track, or its preview ('c')
+async function shareSrc(env, slug, i, m, exp) { return API_ORIGIN + '/share/' + slug + '/a/' + i + '?m=' + m + '&e=' + exp + '&t=' + await audioHmac(env, 's|' + slug + '|' + i + '|' + m + '|' + exp); }
+// What a visitor gets for each track: no file addresses, only the link's own, and only previews
+// unless the link was made for them (or it's the sender's own)
+async function shareTracks(env, slug, main, full) {
+  const exp = passExp();
+  return Promise.all(main.tracks.map(async (t, i) => {
+    const { url: u, ...rest } = t, out = { ...rest, k: shareTrackKey(t) };
+    if (full) { out.src = await shareSrc(env, slug, i, 'f', exp); return out; }
+    const key = audioKeyOf(u), c = key ? await env.PROMOCAT_R2.head(clipKey(key)).catch(() => null) : null;
+    out.preview = true;
+    if (c) { out.src = await shareSrc(env, slug, i, 'c', exp); out.clipStart = Number(c.customMetadata?.start) || 0; out.clipLen = Number(c.customMetadata?.len) || 30; out.clipDur = Number(c.customMetadata?.dur) || 0; }
+    return out;
+  }));
+}
 const shareBase = (main, link) => main.owner.toLowerCase() + ':' + main.slug + ':' + link.slug + ':';
 function shareSettings(s) {
   return { slug: s.slug, label: s.label || '', main: !s.parent, createdAt: s.createdAt, expiresAt: s.expiresAt || null,
-    off: !!s.off, password: !!s.pass, feedback: s.feedback !== false };
+    off: !!s.off, password: !!s.pass, member: s.member || '' };
 }
 async function dropShareKeys(env, prefixes) {
   for (const p of prefixes) for (const k of await listReviews(env, p)) await env.PROMOCAT_KV.delete(k.name);
@@ -2745,7 +2837,6 @@ async function handleShare(path, request, env, url, CORS) {
       const s = out[of(k)[2]]; if (!s) continue;
       s.listeners++; s.plays += Object.values(k.metadata?.p || {}).reduce((a, b) => a + b, 0);
     }
-    for (const k of await listReviews(env, 'sharefb:' + me + ':')) { const s = out[of(k)[2]]; if (s) s.feedback++; }
     return done({ shares: Object.values(out).sort((a, b) => b.at - a.at) });
   }
 
@@ -2759,7 +2850,29 @@ async function handleShare(path, request, env, url, CORS) {
     return done({ slug: s.slug });
   }
 
-  const [slug, act = ''] = path.slice('/share/'.length).split('/');
+  const [slug, act = '', arg = ''] = path.slice('/share/'.length).split('/');
+
+  // ── a track playing from a link: checked again on every request, so turning the link off stops it ──
+  if (act === 'a' && method === 'GET') {
+    const m = url.searchParams.get('m') === 'f' ? 'f' : 'c', e = Number(url.searchParams.get('e'));
+    if (!/^\d{1,3}$/.test(arg) || !(e > Date.now()) || !sameText(url.searchParams.get('t') || '', await audioHmac(env, 's|' + slug + '|' + arg + '|' + m + '|' + e)))
+      return fail('This address has expired. Open the playlist again.', 403);
+    const v = await visitShare(env, slug, null);
+    if (['missing', 'off', 'expired'].includes(v.state)) return fail('Link not available', 410);
+    const t = v.main.tracks[Number(arg)];
+    if (!t) return fail('Track not found', 404);
+    const key = audioKeyOf(t.url);
+    // a link plays only files its sender may hear: nobody can put someone else's file in a playlist to get it out
+    if (key && !await canHear(env, { username: v.main.owner, role: roleOf({ username: v.main.owner }) }, key, undefined, { conn: {}, page: {} })) return fail('Track not found', 404);
+    if (m === 'c') return key ? serveR2(env, clipKey(key), request, CORS) : fail('No preview', 404);
+    if (key) return serveR2(env, key, request, CORS);
+    // a track linked from elsewhere is relayed, so its address stays private too
+    if (!/^https?:\/\//.test(t.url) || !isPublicHost(t.url)) return fail('Track not found', 404);
+    const r = await fetch(t.url, { headers: request.headers.get('Range') ? { Range: request.headers.get('Range') } : {} });
+    const h = new Headers({ ...CORS, 'Content-Type': r.headers.get('Content-Type') || 'audio/mpeg', 'Accept-Ranges': 'bytes', 'Cache-Control': 'private, max-age=3600' });
+    for (const k of ['Content-Length', 'Content-Range']) if (r.headers.get(k)) h.set(k, r.headers.get(k));
+    return new Response(r.body, { status: r.status, headers: h });
+  }
 
   // ── visitors ──
   if ((act === '' && method === 'GET') || (act === 'open' && method === 'POST')) {
@@ -2773,9 +2886,11 @@ async function handleShare(path, request, env, url, CORS) {
     }
     if (v.state === 'missing') return fail('Playlist not found', 404, { state: 'missing' });
     if (v.state !== 'ok') return fail({ off: 'This link has been turned off', expired: 'This link has expired', password: 'This link needs a password' }[v.state], v.state === 'password' ? 401 : 410, { state: v.state });
-    if (me === v.main.owner.toLowerCase()) await indexShare(env, v.main); // links from before there was an index
-    return done({ name: v.main.name, tracks: v.main.tracks.map(t => ({ ...t, k: shareTrackKey(t) })), skin: v.main.skin || null, cat: await ownerCat(env, v.main.owner),
-      feedback: v.link.feedback !== false, mine: me === v.main.owner.toLowerCase(), you: me ? await memberName(env, me) : '', ...(token ? { token } : {}) });
+    const mine = me === v.main.owner.toLowerCase();
+    if (mine) await indexShare(env, v.main); // links from before there was an index
+    const full = mine || (!!me && !!v.link.member && me === v.link.member);
+    return done({ name: v.main.name, tracks: await shareTracks(env, slug, v.main, full), full, forSomeone: !!v.link.member,
+      skin: v.main.skin || null, cat: await ownerCat(env, v.main.owner), mine, you: me ? await memberName(env, me) : '', ...(token ? { token } : {}) });
   }
 
   if ((act === 'play' || act === 'feedback') && method === 'POST') {
@@ -2794,7 +2909,7 @@ async function handleShare(path, request, env, url, CORS) {
       return done({});
     }
 
-    if (v.link.feedback === false) return fail('Feedback is off for this link', 403);
+    return fail('Shared links no longer take feedback', 410);
     if (!keys.has(body.track)) return fail('Track not found', 404);
     const rating = Math.max(0, Math.min(5, Math.floor(Number(body.rating) || 0))), comment = clipText(body.comment, 600);
     if (!rating && !body.support && !comment) return fail('Add a rating or a comment first');
@@ -2839,7 +2954,6 @@ async function handleShare(path, request, env, url, CORS) {
       link.expiresAt = at;
     }
     if ('off' in body) link.off = !!body.off;
-    if ('feedback' in body) link.feedback = !!body.feedback;
     if ('password' in body) {
       const pw = String(body.password || '');
       if (pw && pw.length < 4) return fail('Use at least 4 characters for the password');
@@ -2853,13 +2967,23 @@ async function handleShare(path, request, env, url, CORS) {
     if (link.parent) return fail('Add links to the main link');
     const links = link.links || [];
     if (links.length >= 50) return fail('That\'s 50 links for this playlist. Delete one you no longer need.');
-    const label = clipText(body.label, 90);
+    // Made for a PromoCat member: once signed in, they (and only they) hear the full tracks
+    let member = '';
+    if (body.member) {
+      const u = await loadUser(env, String(body.member).replace(/^@/, ''));
+      if (!u) return fail('There\'s no PromoCat member called @' + clipText(body.member, 60));
+      member = u.username.toLowerCase();
+      if (member === me) return fail('That\'s you. Pick someone else.');
+    }
+    const label = clipText(body.label, 90) || (member ? await memberName(env, member) : '');
     if (!label) return fail('Who is the link for?');
     const child = { slug: randomId() + randomId(), parent: link.slug, owner: link.owner, label, createdAt: Date.now(),
-      expiresAt: link.expiresAt || null, pass: link.pass || null, feedback: link.feedback !== false }; // starts with the main link's rules
+      expiresAt: link.expiresAt || null, pass: link.pass || null, ...(member ? { member } : {}) }; // starts with the main link's rules
     await putShare(env, child);
     link.links = [...links, child.slug];
     await putShare(env, link);
+    if (member) await addNotification(env, member, { type: 'share_link', from: user.username, shareSlug: child.slug,
+      message: '@' + user.username + ' shared "' + clipText(link.name, 90) + '" with you' }).catch(() => {});
     return done({ link: shareSettings(child) });
   }
   if (act === 'feedback' && method === 'DELETE') {
@@ -2882,11 +3006,11 @@ async function handleShare(path, request, env, url, CORS) {
     const kids = (await Promise.all((main.links || []).map(s => kvJson(env, 'share:' + s, null)))).filter(Boolean);
     await indexShare(env, main); // links made before there was an index
     const base = me + ':' + main.slug + ':', rest = (k, p) => k.name.slice(p.length + base.length).split(':');
-    const [plays, notes] = await Promise.all([listReviews(env, 'shareplay:' + base), listReviews(env, 'sharefb:' + base)]);
-    return done({ name: main.name, links: [main, ...kids].map(shareSettings),
+    const plays = await listReviews(env, 'shareplay:' + base);
+    return done({ name: main.name, skin: main.skin || null, links: [main, ...kids].map(shareSettings),
       tracks: main.tracks.map(t => ({ k: shareTrackKey(t), title: t.title, artist: t.artist })),
       listeners: plays.map(k => { const [link, sid] = rest(k, 'shareplay:'), d = k.metadata || {}; return { link, sid, at: d.at || 0, user: d.u || '', plays: d.p || {} }; }).sort((a, b) => b.at - a.at),
-      feedback: notes.map(k => { const r = rest(k, 'sharefb:'), d = k.metadata || {}; return { id: r.join(':'), link: r[0], sid: r[1], track: r[2], title: d.t || '', name: d.n || 'Someone', member: !!d.m, rating: d.r || 0, support: !!d.s, comment: d.c || '', at: d.at || 0 }; }).sort((a, b) => b.at - a.at) });
+      feedback: [] });
   }
   return fail('Not found', 404);
 }
