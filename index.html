@@ -9225,8 +9225,9 @@ async function maybeBackgroundAnalyze(t, save) {
   _bgAnalysisBusy = true;
   try {
     await new Promise(r => setTimeout(r, 4000)); // let playback buffer first
+    if (nowTrack() !== t) { _bgAnalysisDone.delete(key); return; }   // moved on: never take the download from the track playing now
     const url = await resolveTrackUrl(t.url);
-    if (!url) return;
+    if (!url || url !== _vizPcmFor) { _bgAnalysisDone.delete(key); return; }
     const external = !url.startsWith(API_BASE);
     const buf = await getTrackAudioBuffer(url, { allowPartial: true }); // shared with the live visualizer
     if (!buf) return;
@@ -9426,6 +9427,7 @@ function extraDownloadOk() {
 }
 function getTrackAudioBuffer(url, { allowPartial = false } = {}) {
   if (_trackAudio.url === url && _trackAudio.promise) return _trackAudio.promise;
+  if (_trackAudio.promise && _trackAudio.url === _vizPcmFor && url !== _vizPcmFor) return Promise.resolve(null);   // the track playing comes first
   dropTrackAudio();
   const job = { url, promise: null, timer: null, ctrl: null, waiting: true }, stale = () => _trackAudio !== job;
   const pause = ms => new Promise(r => setTimeout(r, ms));
@@ -9499,12 +9501,13 @@ async function vizEnsurePcm(url) {
   if (_vizPcm && _vizPcm.url === url) return;
   const hit = _pcmCache.get(url);
   if (hit) { _vizPcmSeq++; _vizPcmLoading = null; _vizPcm = hit; pcmCachePut(hit); return; }
-  if (_vizPcmLoading === url) return;
+  if (_vizPcmLoading === url && _trackAudio.url === url) return;   // already on its way
   _vizPcmLoading = url; _vizPcm = null;
   const seq = ++_vizPcmSeq;
   try {
     const buf = await getTrackAudioBuffer(url, { allowPartial: true });
     if (seq !== _vizPcmSeq) return;                // track changed meanwhile
+    if (!buf && _trackAudio.url !== url) { _vizPcmLoading = null; return; }   // its download was stopped for another: tried again below
     if (buf && buf.duration <= VIZ_MAX_SEC) pcmCachePut(_vizPcm = pcmFromBuffer(buf, url));
     else _vizPcm = { url, none: true };
   } catch (e) { if (seq === _vizPcmSeq) _vizPcm = { url, none: true }; }
@@ -9588,15 +9591,16 @@ function vizFit(cv, dpr) {
 // sound the player is making (a copy of it, through captureStream: the music itself is not
 // touched, and nothing extra is downloaded) until the full decoded copy is ready.
 // Only our own audio links (they allow the site to read them) and only where the browser can.
-const _cap = { ctx: null, stream: null, src: null, split: null, track: null, aL: null, aR: null, fL: null, fR: null, pcm: null, bad: false };
+const _cap = { failed: '', ctx: null, stream: null, src: null, split: null, track: null, aL: null, aR: null, fL: null, fR: null, pcm: null, bad: false };
 const CAP_N = 32768;
 function audioFrom(url) {
-  if (audio.captureStream && !_cap.bad && typeof url === 'string' && url.startsWith(API_BASE)) audio.crossOrigin = 'anonymous';
+  if (audio.captureStream && !_cap.bad && typeof url === 'string' && url.startsWith(API_BASE) && url !== _cap.failed) audio.crossOrigin = 'anonymous';
   else audio.removeAttribute('crossorigin');
   audio.src = url;
 }
 // If the link won't load when read this way, stop asking (the player retries it the normal way)
-audio.addEventListener('error', () => { if (audio.crossOrigin && audio.readyState === 0) { _cap.bad = true; audio.removeAttribute('crossorigin'); } });
+// one track that won't load this way is played the normal way; the next track gets live view again
+audio.addEventListener('error', () => { if (audio.crossOrigin && audio.readyState === 0) { _cap.failed = audio.src; audio.removeAttribute('crossorigin'); } });
 function capStart() {
   if (_cap.ctx || _cap.bad || !audio.captureStream || audio.crossOrigin !== 'anonymous') return;
   try {
@@ -9656,6 +9660,8 @@ function vizDraw(now) {
   } else catRig.setLevel(null);
 
   const live = pcm && inRange, cap = !live && mode !== 'meter' ? capPcm() : null;
+  // nothing on its way for this track (its download was cut off): start again, at most once a second
+  if (!live && _vizPcmFor && !(_vizPcm && _vizPcm.url === _vizPcmFor) && !(_vizPcmLoading === _vizPcmFor && _trackAudio.url === _vizPcmFor) && now - (_vizRetryAt || 0) > 1000) { _vizRetryAt = now; vizEnsurePcm(_vizPcmFor); }
   const loading = !live && !cap && _vizPcmLoading && _vizPcmLoading === _vizCurUrl(), col = vizColors();
   const msg = cap ? '' : loading ? 'Loading live view…' : _vizPcm?.none ? 'Live view unavailable for this track' : pcm && !inRange ? 'Live view covers the first part only' : '';
   const src = live ? pcm : cap || VIZ_QUIET, center = cap && !live ? cap.n - 1 : Math.floor(t * src.sr);   // always the chosen view, quiet until its samples load
@@ -9682,6 +9688,7 @@ function vizDraw(now) {
 }
 function _vizCurUrl() { return _vizPcmFor; }
 let _vizPcmFor = null;   // resolved URL of the track now playing
+let _vizRetryAt = 0;
 
 function vizLabel(g, msg, W, H, dpr, color) {
   g.save(); g.font = `${11 * dpr}px Inter, sans-serif`; g.fillStyle = color; g.globalAlpha = 0.55;
@@ -10683,7 +10690,7 @@ eqCanvas.addEventListener('click', e => {
   const b = eqCanvas._analyzeBounds, x = fx * eqCanvas.width, y = fy * eqCanvas.height;
   if (b && x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h) {
     const track = curIdx >= 0 ? playlist[curIdx] : null;
-    if (track?.url) { _waveformUrl = null; buildWaveform(track.url); } // force re-fetch
+    if (track?.url) { _waveformUrl = null; buildWaveform(_vizPcmFor || track.url); } // force re-fetch
     return;
   }
   if (!audio.duration || ((_vizDesk.matches || vizMode === 'wave') && fy > wavePart(rect.height))) return; // the meter isn't a timeline
@@ -21838,6 +21845,7 @@ function resolveDownloadUrl(url) {
 // Our files only play from signed addresses that last a day; the server gives them only to
 // someone allowed to hear the track. They're fetched in batches and kept until near the end.
 const _pass = new Map();   // file key → { url, exp }
+const _passDenied = new Set();
 let _passQ = null;
 function audioKeyOf(u) {
   u = String(u || '');
@@ -21848,7 +21856,8 @@ function audioKeyOf(u) {
 // A track from a label's promos is heard as part of that label's team
 function passPageFor(url) {
   if (_pageInbox?.some(s => s.track?.url === url)) return _openPageId;
-  return (typeof inbox !== 'undefined' && inbox.find(t => t.url === url && t.viaPage)?.viaPage) || undefined;
+  const via = t => t.viaPage && (t.url === url || resolveDownloadUrl(t.url) === url);
+  return (typeof inbox !== 'undefined' && inbox.find(via)?.viaPage) || playlist.find(via)?.viaPage || undefined;
 }
 async function resolveTrackUrl(url) {
   if (!url) return url;
@@ -21868,7 +21877,12 @@ async function flushPasses() {
   const q = _passQ; _passQ = null;
   let passes = {}, exp = 0;
   try { const { ok, data } = await api('POST', '/audio-pass', { items: [...q.items.values()] }); if (ok) { passes = data.passes || {}; exp = data.exp || 0; } } catch(e) {}
-  for (const [u, key, res] of q.waiters) { const p = passes[u]; if (p) _pass.set(key, { url: p, exp }); res(p || u); }
+  for (const [u, key, res] of q.waiters) {
+    const p = passes[u];
+    if (p) _pass.set(key, { url: p, exp });
+    else if (exp && !_passDenied.has(key)) { _passDenied.add(key); notify('🔒', 'A track here is no longer shared with you, so it can\'t play. Ask its owner to send it again.'); }
+    res(p || u);
+  }
 }
 
 // Download a track by fetching it as a blob — bypasses cross-origin download attribute restrictions
