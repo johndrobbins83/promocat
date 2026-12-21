@@ -2713,6 +2713,11 @@ async function memberName(env, username) {
   const u = await loadUser(env, username);
   return clipText(u?.preferences?.displayName, 90) || (username.includes('@') ? 'PromoCat member' : username);
 }
+// The sender's cat from Settings, shown on their shared links: just its id, nothing else of theirs
+async function ownerCat(env, owner) {
+  const c = (await loadUser(env, owner).catch(() => null))?.preferences?.catLook;
+  return typeof c === 'string' && /^[a-z]{1,20}$/.test(c) ? c : '';
+}
 const shareBase = (main, link) => main.owner.toLowerCase() + ':' + main.slug + ':' + link.slug + ':';
 function shareSettings(s) {
   return { slug: s.slug, label: s.label || '', main: !s.parent, createdAt: s.createdAt, expiresAt: s.expiresAt || null,
@@ -2769,7 +2774,7 @@ async function handleShare(path, request, env, url, CORS) {
     if (v.state === 'missing') return fail('Playlist not found', 404, { state: 'missing' });
     if (v.state !== 'ok') return fail({ off: 'This link has been turned off', expired: 'This link has expired', password: 'This link needs a password' }[v.state], v.state === 'password' ? 401 : 410, { state: v.state });
     if (me === v.main.owner.toLowerCase()) await indexShare(env, v.main); // links from before there was an index
-    return done({ name: v.main.name, tracks: v.main.tracks.map(t => ({ ...t, k: shareTrackKey(t) })), skin: v.main.skin || null,
+    return done({ name: v.main.name, tracks: v.main.tracks.map(t => ({ ...t, k: shareTrackKey(t) })), skin: v.main.skin || null, cat: await ownerCat(env, v.main.owner),
       feedback: v.link.feedback !== false, mine: me === v.main.owner.toLowerCase(), you: me ? await memberName(env, me) : '', ...(token ? { token } : {}) });
   }
 

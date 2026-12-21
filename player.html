@@ -86,14 +86,18 @@ body {
   filter: drop-shadow(0 0 10px color-mix(in srgb, var(--cat-orange) 55%, transparent));
 }
 /* Cat face — every shape is drawn by catRig; these are just the inks */
-.cat-lid { stroke: #24262b; stroke-width: 3.4; }
-.cat-lash { fill: none; stroke: #24262b; stroke-width: 5; stroke-linecap: round; }
-.cat-brow { stroke: #24262b; stroke-width: 8; stroke-linecap: round; fill: none; }
-.cat-whisker { stroke: #d5d8de; stroke-width: 2.4; stroke-linecap: round; fill: none; opacity: .85; }
+.cat-lid { stroke: var(--cat-ink, #24262b); stroke-width: 3.4; }
+.cat-lash { fill: none; stroke: var(--cat-brow, #24262b); stroke-width: 5; stroke-linecap: round; }
+.cat-brow { stroke: var(--cat-brow, #24262b); stroke-width: 8; stroke-linecap: round; fill: none; }
+.cat-whisker { stroke: var(--cat-whisker, #d5d8de); stroke-width: 2.4; stroke-linecap: round; fill: none; opacity: .85; }
 .cat-svg { overflow: visible; }
 body.punk-mode .ssj, body.ska-mode .ssj { display: none; } /* one hairdo at a time */
-.cat-svg .cat-accent-fill   { fill: var(--cat-orange); }
-.cat-svg .cat-accent-stroke { stroke: var(--cat-orange); }
+:is(.cat-svg, .cat-thumb) .cat-accent-fill   { fill: var(--cat-orange); }
+:is(.cat-svg, .cat-thumb) .cat-accent-stroke { stroke: var(--cat-orange); }
+/* gold fur needs dark lines, whatever the coat underneath */
+:is(.cat-svg, .cat-thumb).powered { --cat-line: #24262b !important; --cat-brow: #24262b !important; }
+/* a theme's own hair or glasses win over the cat's */
+:is(body.punk-mode, body.ska-mode) :is(#coat-back, #coat-front), body.rave-mode #coat-shades { display: none; }
 @media (max-width: 560px) {
   .cat-deco { padding-top: 44px; }            /* clear of the Join button */
   .cat-svg  { width: 92px; height: 94px; }
@@ -544,14 +548,16 @@ body.ska-mode .brand { color: #fff; -webkit-text-stroke: 2px #000; font-family: 
   </span>
   <span class="cat-svg-wrap"><svg class="cat-svg" viewBox="12 2 216 220" xmlns="http://www.w3.org/2000/svg" aria-label="PromoCat">
   <defs>
-    <linearGradient id="g-head" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#767c87"/><stop offset="1" stop-color="#4c515a"/></linearGradient>
-    <linearGradient id="g-iris" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe66b"/><stop offset="1" stop-color="#b4d84a"/></linearGradient>
+    <linearGradient id="g-head" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--fur-a, #767c87)"/><stop offset="1" stop-color="var(--fur-b, #4c515a)"/></linearGradient>
+    <linearGradient id="g-iris" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--iris-a, #ffe66b)"/><stop offset="1" stop-color="var(--iris-b, #b4d84a)"/></linearGradient>
     <linearGradient id="g-cup" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#34373e"/><stop offset="1" stop-color="#15161a"/></linearGradient>
     <linearGradient id="g-mohawk" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#7a1066"/><stop offset="1" stop-color="#ff3fd0"/></linearGradient>
     <linearGradient id="g-hat" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3b3d44"/><stop offset="1" stop-color="#15161a"/></linearGradient>
     <pattern id="g-hatband" width="6" height="10" patternUnits="userSpaceOnUse"><rect width="3" height="10" fill="#000"/></pattern>
     <linearGradient id="g-ssj" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff2a0"/><stop offset="1" stop-color="#ffc21f"/></linearGradient>
     <linearGradient id="g-ssj-iris" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b8fff2"/><stop offset="1" stop-color="#16b8b0"/></linearGradient>
+    <linearGradient id="g-lens" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5a1e00" stop-opacity=".92"/><stop offset="1" stop-color="#ff9d2e" stop-opacity=".3"/></linearGradient>
+    <linearGradient id="g-gold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff0a8"/><stop offset=".5" stop-color="#e8b020"/><stop offset="1" stop-color="#a86f08"/></linearGradient>
     <clipPath id="clip-head"><path d="M120,50 C168,50 204,80 206,122 C207,164 172,194 120,194 C68,194 33,164 34,122 C36,80 72,50 120,50Z"/></clipPath>
     <clipPath id="clip-eye-l"><ellipse cx="82" cy="114" rx="23" ry="25"/></clipPath>
     <clipPath id="clip-eye-r"><ellipse cx="158" cy="114" rx="23" ry="25"/></clipPath>
@@ -559,23 +565,25 @@ body.ska-mode .brand { color: #fff; -webkit-text-stroke: 2px #000; font-family: 
   </defs>
   <g id="ssj-aura" class="ssj" opacity="0"><path id="ssj-flame" fill="#ffae00"/><path id="ssj-flame-in" fill="#ffe985"/></g>
   <g id="cat-head">
+    <g id="coat-back"></g>
     <g id="cat-ear-l">
-      <path d="M42,108 L36,32 Q37,20 48,25 L106,62 Z" fill="#5d626c" stroke="#24262b" stroke-width="4" stroke-linejoin="round"/>
+      <path d="M42,108 L36,32 Q37,20 48,25 L106,62 Z" fill="var(--ear-l, #5d626c)" stroke="var(--cat-ink, #24262b)" stroke-width="4" stroke-linejoin="round"/>
       <path id="ssj-ear-l" class="ssj" d="M42,108 L36,32 Q37,20 48,25 L106,62 Z" fill="#f0b21c" stroke="#24262b" stroke-width="4" stroke-linejoin="round" opacity="0"/>
-      <path d="M53,82 L49,43 L82,63 Z" fill="#e08fa6" stroke="#e08fa6" stroke-width="4" stroke-linejoin="round"/>
+      <path d="M53,82 L49,43 L82,63 Z" fill="var(--ear-in, #e08fa6)" stroke="var(--ear-in, #e08fa6)" stroke-width="4" stroke-linejoin="round"/>
     </g>
     <g id="cat-ear-r">
-      <path d="M198,108 L204,32 Q203,20 192,25 L134,62 Z" fill="#5d626c" stroke="#24262b" stroke-width="4" stroke-linejoin="round"/>
+      <path d="M198,108 L204,32 Q203,20 192,25 L134,62 Z" fill="var(--ear-r, #5d626c)" stroke="var(--cat-ink, #24262b)" stroke-width="4" stroke-linejoin="round"/>
       <path id="ssj-ear-r" class="ssj" d="M198,108 L204,32 Q203,20 192,25 L134,62 Z" fill="#f0b21c" stroke="#24262b" stroke-width="4" stroke-linejoin="round" opacity="0"/>
-      <path d="M187,82 L191,43 L158,63 Z" fill="#e08fa6" stroke="#e08fa6" stroke-width="4" stroke-linejoin="round"/>
+      <path d="M187,82 L191,43 L158,63 Z" fill="var(--ear-in, #e08fa6)" stroke="var(--ear-in, #e08fa6)" stroke-width="4" stroke-linejoin="round"/>
     </g>
-    <path d="M120,50 C168,50 204,80 206,122 C207,164 172,194 120,194 C68,194 33,164 34,122 C36,80 72,50 120,50Z" fill="url(#g-head)" stroke="#24262b" stroke-width="4"/>
+    <path d="M120,50 C168,50 204,80 206,122 C207,164 172,194 120,194 C68,194 33,164 34,122 C36,80 72,50 120,50Z" fill="url(#g-head)" stroke="var(--cat-ink, #24262b)" stroke-width="4"/>
     <g clip-path="url(#clip-head)">
+      <g id="coat-marks"></g>
       <rect id="ssj-fur" class="ssj" x="30" y="46" width="180" height="150" fill="#ffc835" opacity="0"/>
       <rect id="cat-heat" x="30" y="46" width="180" height="150" fill="#ff2a1a" opacity="0"/>
       <g id="cat-face">
-        <path d="M120,60 V80 M103,61 Q105,70 109,76 M137,61 Q135,70 131,76" stroke="#33363d" stroke-width="5.5" stroke-linecap="round" fill="none"/>
-        <ellipse cx="120" cy="158" rx="38" ry="25" fill="#989ea9" opacity=".6"/><ellipse id="ssj-muzzle" class="ssj" cx="120" cy="158" rx="38" ry="25" fill="#ffe7a3" opacity="0"/>
+        <path d="M120,60 V80 M103,61 Q105,70 109,76 M137,61 Q135,70 131,76" stroke="var(--fur-mark, #33363d)" stroke-width="5.5" stroke-linecap="round" fill="none"/>
+        <ellipse cx="120" cy="158" rx="38" ry="25" fill="var(--muzzle, #989ea9)" opacity=".6"/><ellipse id="ssj-muzzle" class="ssj" cx="120" cy="158" rx="38" ry="25" fill="#ffe7a3" opacity="0"/>
         <g id="cat-blush" opacity="0"><ellipse cx="56" cy="148" rx="14" ry="8" fill="#ff7f9d"/><ellipse cx="184" cy="148" rx="14" ry="8" fill="#ff7f9d"/></g>
         <g id="eye-l">
           <g id="eye-l-ball"><ellipse cx="82" cy="114" rx="23" ry="25" fill="url(#g-iris)"/><ellipse id="ssj-iris-l" class="ssj" cx="82" cy="114" rx="23" ry="25" fill="url(#g-ssj-iris)" opacity="0"/>
@@ -599,21 +607,22 @@ body.ska-mode .brand { color: #fff; -webkit-text-stroke: 2px #000; font-family: 
         </g>
         <path id="brow-l" d="M62,0 L102,0" class="cat-brow" opacity="0"/>
         <path id="brow-r" d="M138,0 L178,0" class="cat-brow" opacity="0"/>
-        <g id="idm-stubble" opacity="0"><path d="M28,140 Q62,180 120,182 Q178,180 212,140 V200 H28Z" fill="#23252b" opacity=".3"/><path d="M147,169l2.2,3.1M141,174l0.7,2.9M105,177l-1.0,2.5M141,167l1.0,3.8M76,169l-3.1,2.0M137,171l0.6,4.0M159,161l2.6,1.7M69,158l-2.9,1.8M101,169l-1.3,2.7M167,166l2.2,2.9M121,176l-0.7,3.2M71,164l-1.8,2.1M178,156l2.4,1.5M115,172l0.3,4.1M63,157l-1.9,1.8M164,156l3.4,2.2M128,176l0.8,2.9M86,171l-1.5,3.5M151,164l2.6,2.7M89,164l-2.6,2.3M135,184l0.1,2.9M127,168l0.1,3.2M86,178l-1.4,2.6M173,147l3.0,1.9M66,152l-2.1,1.8M140,180l1.3,3.0M94,174l-1.7,2.9M62,146l-2.5,1.2M152,180l2.1,3.3M120,168l-0.2,3.8M104,149l-1.8,3.6M136,177l0.9,3.2M163,171l1.6,2.6M108,147l-2.1,3.4M135,147l1.3,3.3M173,158l2.4,1.1M78,160l-2.2,2.0M116,182l-0.6,3.4M109,186l-0.9,2.5M160,175l1.7,2.9M129,182l0.4,3.9M98,147l-2.6,2.3M141,148l2.3,3.5M94,169l-2.4,2.9M69,169l-1.8,2.3M154,174l1.9,3.4M147,183l1.8,3.4M172,153l3.6,1.5M99,176l-2.1,3.1M175,164l2.2,1.6M155,168l1.6,3.3M111,176l-0.6,3.1M80,172l-1.8,1.9M120,187l-0.3,3.9M84,166l-2.2,2.4M146,146l3.0,2.3M94,183l-1.5,2.9M75,174l-2.4,1.9M105,166l-0.8,3.7M171,170l2.3,3.3M103,185l-0.6,2.7M64,164l-2.9,1.7M135,166l1.9,3.4M75,155l-2.2,1.7M98,165l-1.0,4.0M124,183l-0.1,2.7M129,148l1.3,2.3M68,147l-3.4,1.6M131,172l0.2,3.1M128,187l0.9,4.0M167,161l3.3,2.2M109,169l-0.1,3.4M148,175l1.5,2.2M91,179l-1.9,2.7" stroke="#1d1f24" stroke-width="2" stroke-linecap="round" fill="none"/></g>
+        <g id="idm-stubble" opacity="0"><path d="M28,140 Q62,180 120,182 Q178,180 212,140 V200 H28Z" fill="#23252b" opacity=".3"/><path d="M147,169l2.2,3.1M141,174l0.7,2.9M105,177l-1.0,2.5M141,167l1.0,3.8M76,169l-3.1,2.0M137,171l0.6,4.0M159,161l2.6,1.7M69,158l-2.9,1.8M101,169l-1.3,2.7M167,166l2.2,2.9M121,176l-0.7,3.2M71,164l-1.8,2.1M178,156l2.4,1.5M115,172l0.3,4.1M63,157l-1.9,1.8M164,156l3.4,2.2M128,176l0.8,2.9M86,171l-1.5,3.5M151,164l2.6,2.7M89,164l-2.6,2.3M135,184l0.1,2.9M127,168l0.1,3.2M86,178l-1.4,2.6M173,147l3.0,1.9M66,152l-2.1,1.8M140,180l1.3,3.0M94,174l-1.7,2.9M62,146l-2.5,1.2M152,180l2.1,3.3M120,168l-0.2,3.8M104,149l-1.8,3.6M136,177l0.9,3.2M163,171l1.6,2.6M108,147l-2.1,3.4M135,147l1.3,3.3M173,158l2.4,1.1M78,160l-2.2,2.0M116,182l-0.6,3.4M109,186l-0.9,2.5M160,175l1.7,2.9M129,182l0.4,3.9M98,147l-2.6,2.3M141,148l2.3,3.5M94,169l-2.4,2.9M69,169l-1.8,2.3M154,174l1.9,3.4M147,183l1.8,3.4M172,153l3.6,1.5M99,176l-2.1,3.1M175,164l2.2,1.6M155,168l1.6,3.3M111,176l-0.6,3.1M80,172l-1.8,1.9M120,187l-0.3,3.9M84,166l-2.2,2.4M146,146l3.0,2.3M94,183l-1.5,2.9M75,174l-2.4,1.9M105,166l-0.8,3.7M171,170l2.3,3.3M103,185l-0.6,2.7M64,164l-2.9,1.7M135,166l1.9,3.4M75,155l-2.2,1.7M98,165l-1.0,4.0M124,183l-0.1,2.7M129,148l1.3,2.3M68,147l-3.4,1.6M131,172l0.2,3.1M128,187l0.9,4.0M167,161l3.3,2.2M109,169l-0.1,3.4M148,175l1.5,2.2M91,179l-1.9,2.7" stroke="var(--cat-line, #1d1f24)" stroke-width="2" stroke-linecap="round" fill="none"/></g>
         <g id="cat-mouth">
-          <path id="mouth-open" fill="#4a1220" stroke="#24262b" stroke-width="3.4" stroke-linejoin="round"/>
+          <path id="mouth-open" fill="#4a1220" stroke="var(--cat-line, #24262b)" stroke-width="3.4" stroke-linejoin="round"/>
           <g clip-path="url(#clip-mouth)"><ellipse id="mouth-tongue" cx="120" cy="180" rx="14" ry="10" fill="#ee7f95"/></g>
           <path id="mouth-teeth" fill="#fff"/>
-          <path id="mouth-line" fill="none" stroke="#24262b" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+          <path id="mouth-line" fill="none" stroke="var(--cat-line, #24262b)" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
         </g>
         <g id="rave-grin" opacity="0" stroke-linecap="round" stroke-linejoin="round">
           <path d="M88,149 Q120,190 152,149 Q120,160 88,149Z" fill="#f4f4f0"/>
           <path d="M100,153 V161 M110,155 V167 M120,155.5 V169 M130,155 V167 M140,153 V161" stroke="#555" stroke-width="1.4" fill="none"/>
-          <path id="grin-main" d="M88,149 Q120,190 152,149 Q120,160 88,149Z" fill="none" stroke="#ff00ff" stroke-width="3.4"/>
+          <path id="grin-main" d="M88,149 Q120,190 152,149 Q120,160 88,149Z" fill="none" stroke="var(--cat-line, #ff00ff)" stroke-width="3.4"/>
         </g>
         <path id="cat-blep" d="M113,155 Q113,171 120,171 Q127,171 127,155Z" fill="#ee7f95" stroke="#24262b" stroke-width="2.6" stroke-linejoin="round" opacity="0"/>
-        <path id="nose-wrinkle" d="M107,126 Q111,130 108,135 M133,126 Q129,130 132,135 M114,124 Q120,128 126,124" fill="none" stroke="#33363d" stroke-width="3" stroke-linecap="round" opacity="0"/>
-        <path id="cat-nose" d="M111,137 Q120,133 129,137 Q130,141 120,147 Q110,141 111,137Z" fill="#f0899f" stroke="#24262b" stroke-width="2.4" stroke-linejoin="round"/>
+        <path id="nose-wrinkle" d="M107,126 Q111,130 108,135 M133,126 Q129,130 132,135 M114,124 Q120,128 126,124" fill="none" stroke="var(--cat-line, #33363d)" stroke-width="3" stroke-linecap="round" opacity="0"/>
+        <path id="cat-nose" d="M111,137 Q120,133 129,137 Q130,141 120,147 Q110,141 111,137Z" fill="var(--cat-nose, #f0899f)" stroke="var(--cat-ink, #24262b)" stroke-width="2.4" stroke-linejoin="round"/>
+        <g id="coat-shades"></g>
         <g id="idm-glasses" opacity="0" stroke-linecap="round" stroke-linejoin="round">
           <g fill="#dff1ff" fill-opacity=".13" stroke="#121317" stroke-width="7.5"><rect x="51" y="85" width="60" height="57" rx="17"/><rect x="129" y="85" width="60" height="57" rx="17"/></g>
           <path d="M51,104 L32,98 M189,104 L208,98" stroke="#121317" stroke-width="7" fill="none"/>
@@ -623,6 +632,7 @@ body.ska-mode .brand { color: #fff; -webkit-text-stroke: 2px #000; font-family: 
         </g>
       </g>
     </g>
+    <g id="coat-front"></g>
     <g id="cat-whiskers-l"><path d="M78,146 L30,138 M77,154 L27,155 M79,162 L32,172" class="cat-whisker"/></g>
     <g id="cat-whiskers-r"><path d="M162,146 L210,138 M163,154 L213,155 M161,162 L208,172" class="cat-whisker"/></g>
     <g id="cat-headphones">
@@ -834,20 +844,59 @@ function catFaceFor(genre, bpm) {
 
 // Drum and bass powers the cat up: gold fur, spiked hair, teal eyes and a flame aura
 const CAT_DNB = /drum.?(and|&|n).?bass|dnb|d&b|jungle|neuro/i;
-// IDM turns the cat into a nerd: taped-up glasses and a few days of stubble
-const CAT_IDM = /\bidm\b|intelligent dance|braindance/i;
-
+// ── CAT COATS ──
+// Each coat is a set of inks (CSS variables on the cat) plus optional artwork: marks on the fur,
+// hair behind and in front of the head, and glasses. Anything left out keeps the classic grey.
+const _both = p => `<g>${p}</g><g transform="translate(240 0) scale(-1 1)">${p}</g>`;
+const _tabby = c => _both(`<path fill="${c}" d="M30,141 Q54,143 70,154 Q52,155 30,152Z M34,161 Q58,160 76,168 Q60,171 42,174Z M56,179 Q76,176 92,183 Q80,188 68,194Z M48,73 Q62,74 72,86 Q58,84 42,84Z M66,56 Q80,62 87,80 Q74,72 58,66Z"/>`);
+const _rosette = (x, y, r, a) => `<ellipse cx="${x}" cy="${y}" rx="${r}" ry="${r * .78}" transform="rotate(${a} ${x} ${y})" stroke-dasharray="${r * 1.5} ${r * .5}"/>`;
+const CAT_COATS = {
+  classic:  { name: 'Classic Grey' },
+  black:    { name: 'Black Cat', lid: [47, 50, 58], ink: { 'fur-a': '#42454f', 'fur-b': '#1b1d22', 'ear-l': '#2f323a', 'ear-r': '#2f323a', 'ear-in': '#8a5f70', 'cat-ink': '#0a0b0d', 'fur-mark': '#191b20', muzzle: '#4c505b', 'cat-line': '#a9afba', 'cat-brow': '#8f96a3', 'cat-nose': '#5d5560', 'iris-a': '#ffd84a', 'iris-b': '#f0a52a' } },
+  white:    { name: 'White Cat', lid: [222, 225, 231], ink: { 'fur-a': '#ffffff', 'fur-b': '#cfd4dd', 'ear-l': '#eceff4', 'ear-r': '#eceff4', 'ear-in': '#f5a9bc', 'cat-ink': '#3c4049', 'fur-mark': '#d3d8e0', muzzle: '#ffffff', 'cat-whisker': '#8d94a1', 'iris-a': '#9be4ff', 'iris-b': '#3f9be0' } },
+  brown:    { name: 'Brown Cat', lid: [122, 79, 50], ink: { 'fur-a': '#97643f', 'fur-b': '#5c3820', 'ear-l': '#7a4f32', 'ear-r': '#7a4f32', 'cat-ink': '#2a170c', 'cat-line': '#2a170c', 'cat-brow': '#2a170c', 'fur-mark': '#44270f', muzzle: '#d0a47c', 'cat-nose': '#c9776f', 'iris-a': '#ffd66b', 'iris-b': '#d98f2b' } },
+  ginger:   { name: 'Ginger', lid: [229, 135, 52], marks: _tabby('#c25e14'), ink: { 'fur-a': '#f7a347', 'fur-b': '#d8731f', 'ear-l': '#e58734', 'ear-r': '#e58734', 'cat-ink': '#4a2108', 'cat-line': '#4a2108', 'cat-brow': '#7a3608', 'fur-mark': '#c25e14', muzzle: '#ffe6c4', 'iris-a': '#d8f07a', 'iris-b': '#6db33f' } },
+  striped:  { name: 'Striped', lid: [160, 148, 128], marks: _tabby('#2f2921'), ink: { 'fur-a': '#b9ab94', 'fur-b': '#84785f', 'ear-l': '#a09480', 'ear-r': '#a09480', 'fur-mark': '#2f2921', muzzle: '#efe6d4', 'cat-ink': '#241f18', 'iris-a': '#c8f28a', 'iris-b': '#4fae62' } },
+  cheshire: { name: 'Cheshire', grin: true, lid: [138, 63, 190], marks: _tabby('#ff5fc4'), ink: { 'fur-a': '#a34fd8', 'fur-b': '#6a2aa0', 'ear-l': '#8a3fbe', 'ear-r': '#8a3fbe', 'ear-in': '#ff8fd8', 'cat-ink': '#2a0d45', 'cat-line': '#2a0d45', 'cat-brow': '#2a0d45', 'fur-mark': '#ff5fc4', muzzle: '#d79bf5', 'cat-nose': '#ff5fc4', 'cat-whisker': '#f3d9ff', 'iris-a': '#f6ff6b', 'iris-b': '#8fe03a' } },
+  spotted:  { name: 'Spotted', lid: [214, 164, 88], ink: { 'fur-a': '#efc57c', 'fur-b': '#c08a43', 'ear-l': '#d6a458', 'ear-r': '#d6a458', 'cat-ink': '#33200c', 'cat-line': '#33200c', 'cat-brow': '#33200c', 'fur-mark': '#3b240e', muzzle: '#fff2d8', 'iris-a': '#e9f58a', 'iris-b': '#8dbb3c' },
+              marks: '<g fill="#a8692a" stroke="#3b240e" stroke-width="4.5">' + [[66, 76, 8, 20], [86, 64, 7, -20], [154, 64, 7, 20], [174, 76, 8, -20], [52, 150, 7, 10], [68, 166, 8, 30], [88, 182, 7, 0], [152, 182, 7, 0], [172, 166, 8, -30], [188, 150, 7, -10], [48, 92, 6, 0], [192, 92, 6, 0], [120, 184, 6, 0]].map(a => _rosette(...a)).join('') + '</g>' },
+  calico:   { name: 'Calico', lid: [236, 232, 226], ink: { 'fur-a': '#ffffff', 'fur-b': '#d8d4cc', 'ear-l': '#e98a35', 'ear-r': '#34353b', 'cat-ink': '#33302e', 'fur-mark': 'transparent', muzzle: '#ffffff', 'cat-whisker': '#8f9096', 'iris-a': '#ffe27a', 'iris-b': '#c9a12e' },
+              marks: '<path fill="#e98a35" d="M28,44 H112 Q118,74 106,90 Q108,124 84,142 Q60,152 48,134 Q34,128 28,110Z"/><path fill="#34353b" d="M134,44 H212 V108 Q192,112 182,96 Q160,92 152,78 Q136,70 134,44Z"/><path fill="#34353b" d="M34,164 Q56,158 64,176 Q70,192 52,200 H30Z"/><path fill="#e98a35" d="M206,150 Q180,154 176,172 Q170,188 188,200 H212Z"/>' },
+  tuxedo:   { name: 'Tuxedo', lid: [44, 46, 54], ink: { 'fur-a': '#42454f', 'fur-b': '#1b1d22', 'ear-l': '#2f323a', 'ear-r': '#2f323a', 'cat-ink': '#0a0b0d', 'cat-brow': '#8f96a3', 'fur-mark': 'transparent', muzzle: '#ffffff', 'iris-a': '#d7f58a', 'iris-b': '#5fb85a' },
+              marks: '<path fill="#f4f5f7" d="M120,68 Q125,112 150,136 Q186,148 178,178 Q164,200 120,200 Q76,200 62,178 Q54,148 90,136 Q115,112 120,68Z"/>' },
+  siamese:  { name: 'Siamese', lid: [128, 98, 80], ink: { 'fur-a': '#f7ecd9', 'fur-b': '#dcc7a8', 'ear-l': '#4d372c', 'ear-r': '#4d372c', 'ear-in': '#9c7468', 'cat-ink': '#33231b', 'cat-line': '#21140e', 'cat-brow': '#33231b', 'fur-mark': 'transparent', muzzle: '#a58470', 'cat-nose': '#3a2820', 'cat-whisker': '#fff8ec', 'iris-a': '#a8e6ff', 'iris-b': '#2f8fe8' },
+              marks: '<path fill="#8f7058" opacity=".55" d="M120,66 Q176,78 192,116 Q186,180 120,192 Q54,180 48,116 Q64,78 120,66Z"/><path fill="#6b4f40" d="M120,84 Q166,92 178,116 Q172,168 120,182 Q68,168 62,116 Q74,92 120,84Z"/>' },
+  sphynx:   { name: 'Sphynx', lid: [226, 170, 158], ink: { 'fur-a': '#f7cfc2', 'fur-b': '#cf9488', 'ear-l': '#e2aa9e', 'ear-r': '#e2aa9e', 'ear-in': '#f58fa0', 'cat-ink': '#5a322c', 'cat-line': '#5a322c', 'cat-brow': '#b27468', 'fur-mark': 'transparent', muzzle: '#fbded5', 'cat-nose': '#e87f8f', 'cat-whisker': 'transparent', 'iris-a': '#b6f3e4', 'iris-b': '#42b5a5' },
+              marks: '<path fill="none" stroke="#b27468" stroke-width="3" stroke-linecap="round" d="M92,66 Q106,60 118,67 Q132,60 148,66 M86,76 Q104,69 119,76 Q136,69 154,76 M108,86 Q120,81 132,86 M50,150 Q62,154 66,164 M44,160 Q55,165 59,174 M190,150 Q178,154 174,164 M196,160 Q185,165 181,174"/>' },
+  galaxy:   { name: 'Galaxy', lid: [60, 46, 130], ink: { 'fur-a': '#4a2f9c', 'fur-b': '#131a4d', 'ear-l': '#33308a', 'ear-r': '#33308a', 'ear-in': '#ff7bd5', 'cat-ink': '#080a24', 'cat-line': '#d5dcff', 'cat-brow': '#aab6ff', 'fur-mark': 'transparent', muzzle: '#5a4fb8', 'cat-nose': '#ff7bd5', 'cat-whisker': '#d5dcff', 'iris-a': '#a6fff6', 'iris-b': '#3fa8ff' },
+              marks: '<ellipse cx="78" cy="72" rx="52" ry="24" fill="#c23fb0" opacity=".45" transform="rotate(-24 78 72)"/><ellipse cx="176" cy="166" rx="50" ry="24" fill="#1fa6c9" opacity=".45" transform="rotate(-30 176 166)"/><g fill="#fff"><path d="M109,85l1.4,3.6 3.6,1.4 -3.6,1.4 -1.4,3.6 -1.4,-3.6 -3.6,-1.4 3.6,-1.4Z"/><circle cx="138" cy="59" r="1.3"/><circle cx="97" cy="171" r="1.3"/><circle cx="190" cy="129" r="2"/><circle cx="148" cy="123" r="1.3"/><circle cx="175" cy="113" r="1.3"/><path d="M108,158l1.4,3.6 3.6,1.4 -3.6,1.4 -1.4,3.6 -1.4,-3.6 -3.6,-1.4 3.6,-1.4Z"/><circle cx="171" cy="70" r="1.3"/><circle cx="97" cy="129" r="1.3"/><circle cx="59" cy="106" r="2"/><circle cx="69" cy="132" r="1.3"/><circle cx="128" cy="178" r="1.3"/><path d="M130,100l1.4,3.6 3.6,1.4 -3.6,1.4 -1.4,3.6 -1.4,-3.6 -3.6,-1.4 3.6,-1.4Z"/><circle cx="176" cy="141" r="1.3"/><circle cx="125" cy="90" r="1.3"/><circle cx="150" cy="94" r="2"/><circle cx="58" cy="161" r="1.3"/><circle cx="178" cy="91" r="1.3"/><path d="M47,125l1.4,3.6 3.6,1.4 -3.6,1.4 -1.4,3.6 -1.4,-3.6 -3.6,-1.4 3.6,-1.4Z"/><circle cx="160" cy="79" r="1.3"/><circle cx="80" cy="91" r="1.3"/><circle cx="120" cy="138" r="2"/><circle cx="119" cy="123" r="1.3"/><circle cx="163" cy="105" r="1.3"/><path d="M103,73l1.4,3.6 3.6,1.4 -3.6,1.4 -1.4,3.6 -1.4,-3.6 -3.6,-1.4 3.6,-1.4Z"/><circle cx="173" cy="166" r="1.3"/><circle cx="116" cy="188" r="1.3"/><circle cx="91" cy="67" r="2"/><circle cx="132" cy="152" r="1.3"/><circle cx="67" cy="84" r="1.3"/><path d="M158,153l1.4,3.6 3.6,1.4 -3.6,1.4 -1.4,3.6 -1.4,-3.6 -3.6,-1.4 3.6,-1.4Z"/><circle cx="72" cy="67" r="1.3"/><circle cx="45" cy="99" r="1.3"/><circle cx="188" cy="159" r="2"/></g>' },
+  disco:    { name: 'Disco', lid: [150, 98, 62], ink: { 'fur-a': '#b57a4c', 'fur-b': '#7c4c2b', 'ear-l': '#96623e', 'ear-r': '#96623e', 'cat-ink': '#2a170c', 'cat-line': '#2a170c', 'cat-brow': 'transparent', 'fur-mark': 'transparent', muzzle: '#e6bd92', 'iris-a': '#ffe27a', 'iris-b': '#d99a2b' },
+              back: '<g fill="#3a1d0f" stroke="#1c0c05" stroke-width="4"><circle cx="200" cy="106" r="21"/><circle cx="202" cy="84" r="23"/><circle cx="197" cy="61" r="21"/><circle cx="185" cy="41" r="23"/><circle cx="167" cy="25" r="21"/><circle cx="144" cy="15" r="23"/><circle cx="120" cy="12" r="21"/><circle cx="96" cy="15" r="23"/><circle cx="73" cy="25" r="21"/><circle cx="55" cy="41" r="23"/><circle cx="43" cy="61" r="21"/><circle cx="38" cy="84" r="23"/><circle cx="40" cy="106" r="21"/></g><g fill="#3a1d0f"><ellipse cx="120" cy="88" rx="86" ry="80"/><circle cx="200" cy="106" r="19"/><circle cx="202" cy="84" r="21"/><circle cx="197" cy="61" r="19"/><circle cx="185" cy="41" r="21"/><circle cx="167" cy="25" r="19"/><circle cx="144" cy="15" r="21"/><circle cx="120" cy="12" r="19"/><circle cx="96" cy="15" r="21"/><circle cx="73" cy="25" r="19"/><circle cx="55" cy="41" r="21"/><circle cx="43" cy="61" r="19"/><circle cx="38" cy="84" r="21"/><circle cx="40" cy="106" r="19"/></g><path d="M199,107q0,-8 6,-7q6,2 3,7q-4,3 -5,-1M202,80q0,-8 6,-7q6,2 3,7q-4,3 -5,-1M198,59q0,-8 6,-7q6,2 3,7q-4,3 -5,-1M183,38q0,-8 6,-7q6,2 3,7q-4,3 -5,-1M164,21q0,-8 6,-7q6,2 3,7q-4,3 -5,-1M141,13q0,-8 6,-7q6,2 3,7q-4,3 -5,-1M116,8q0,-8 6,-7q6,2 3,7q-4,3 -5,-1M93,14q0,-8 6,-7q6,2 3,7q-4,3 -5,-1M70,20q0,-8 6,-7q6,2 3,7q-4,3 -5,-1M50,40q0,-8 6,-7q6,2 3,7q-4,3 -5,-1M39,60q0,-8 6,-7q6,2 3,7q-4,3 -5,-1M32,81q0,-8 6,-7q6,2 3,7q-4,3 -5,-1M32,109q0,-8 6,-7q6,2 3,7q-4,3 -5,-1M181,102q0,-8 6,-7q6,2 3,7q-4,3 -5,-1M184,82q0,-8 6,-7q6,2 3,7q-4,3 -5,-1M173,59q0,-8 6,-7q6,2 3,7q-4,3 -5,-1M163,42q0,-8 6,-7q6,2 3,7q-4,3 -5,-1M139,31q0,-8 6,-7q6,2 3,7q-4,3 -5,-1M120,26q0,-8 6,-7q6,2 3,7q-4,3 -5,-1M96,28q0,-8 6,-7q6,2 3,7q-4,3 -5,-1M75,43q0,-8 6,-7q6,2 3,7q-4,3 -5,-1M61,58q0,-8 6,-7q6,2 3,7q-4,3 -5,-1M50,83q0,-8 6,-7q6,2 3,7q-4,3 -5,-1M53,105q0,-8 6,-7q6,2 3,7q-4,3 -5,-1" fill="none" stroke="#7a4526" stroke-width="3" stroke-linecap="round"/>', front: '<g fill="#3a1d0f"><circle cx="72" cy="62" r="11"/><circle cx="88" cy="58" r="13"/><circle cx="104" cy="55" r="11"/><circle cx="120" cy="54" r="13"/><circle cx="136" cy="55" r="11"/><circle cx="152" cy="58" r="13"/><circle cx="168" cy="62" r="11"/></g><path d="M67,64q0,-8 6,-7q6,2 3,7q-4,3 -5,-1M83,60q0,-8 6,-7q6,2 3,7q-4,3 -5,-1M99,57q0,-8 6,-7q6,2 3,7q-4,3 -5,-1M115,56q0,-8 6,-7q6,2 3,7q-4,3 -5,-1M131,57q0,-8 6,-7q6,2 3,7q-4,3 -5,-1M147,60q0,-8 6,-7q6,2 3,7q-4,3 -5,-1M163,64q0,-8 6,-7q6,2 3,7q-4,3 -5,-1" fill="none" stroke="#7a4526" stroke-width="3" stroke-linecap="round"/>',
+              shades: '<g fill="url(#g-lens)" stroke="url(#g-gold)" stroke-width="5.5" stroke-linejoin="round"><path d="M54,92 Q82,82 110,94 Q113,122 97,137 Q78,147 62,133 Q50,116 54,92Z"/><path d="M186,92 Q158,82 130,94 Q127,122 143,137 Q162,147 178,133 Q190,116 186,92Z"/></g><path d="M110,97 Q120,91 130,97 M110,108 Q120,103 130,108 M54,96 L34,92 M186,96 L206,92" fill="none" stroke="#e8b020" stroke-width="4.5" stroke-linecap="round"/><path d="M64,108 L76,92 M140,108 L152,92" stroke="#fff" stroke-width="3" opacity=".6" stroke-linecap="round"/>' },
+};
+// Two looks that are more than fur: the gold power-up and the IDM nerd
+CAT_COATS.anime = { name: 'Anime', power: true };
+CAT_COATS.nerd  = { name: 'Nerd', nerd: true };
+function catCoat(id) { return Object.hasOwn(CAT_COATS, id) ? CAT_COATS[id] : CAT_COATS.classic; }
+function dressCat(svg, id, suffix = '') {
+  const coat = catCoat(id), at = n => svg.querySelector('#' + n + suffix);
+  for (const c of Object.values(CAT_COATS)) for (const k in c.ink || {}) svg.style.removeProperty('--' + k);
+  for (const k in coat.ink || {}) svg.style.setProperty('--' + k, coat.ink[k]);
+  for (const part of ['marks', 'back', 'front', 'shades']) at('coat-' + part).innerHTML = (coat[part] || '').replace(/url\(#([\w-]+)\)/g, (m, ref) => 'url(#' + ref + suffix + ')');
+}
 const catRig = (() => {
   const S = {
     el: null,
+    demo: null,                         // landing page: { genre, bpm } to bang along to with no audio
     playing: false, energy: 0,          // energy fades motion in/out on play/pause
     sleeping: false,
     track: null, key: '', mood: CAT_FACES.content,  // expression for the current track
     f: { ...CAT_FACES.content },        // expression on screen right now (eased toward the mood)
     lid: 0.06,
     act: null, actAt: 0, lastAct: '', nextAct: performance.now() + 4000, // nose twitches, yawns, sneezes…
-    ssj: 0, flameAt: 0, bolt: 0,        // drum and bass power-up, 0..1
-    idm: 0,                             // IDM glasses and stubble, 0..1
+    ssj: 0, aura: 0, flameAt: 0, bolt: 0, // the Anime coat's power-up, 0..1; the aura burns while music plays
+    coat: CAT_COATS.classic, grin: 0,   // fur colours and artwork from Settings; grin: the Cheshire's teeth
+    idm: 0,                             // the Nerd coat's glasses and stubble, 0..1
     blinkAt: 0, blinkN: 0, nextBlink: performance.now() + 2500,
     look: { x: 2, y: 1, tx: 2, ty: 1, next: 0 },
     ear: { side: null, at: 0 }, nextEar: performance.now() + 5000,
@@ -860,7 +909,7 @@ const catRig = (() => {
 
   const ids = ['cat-head', 'cat-face', 'cat-ear-l', 'cat-ear-r', 'cat-whiskers-l', 'cat-whiskers-r', 'cat-heat', 'cat-blush',
     'eye-l-look', 'eye-r-look', 'eyelid-l', 'eyelid-r', 'eyelid-bl', 'eyelid-br', 'shine-l', 'shine-r', 'shut-l', 'shut-r', 'eye-l-ball', 'eye-r-ball',
-    'ssj-aura', 'ssj-flame', 'ssj-flame-in', 'ssj-ear-l', 'ssj-ear-r', 'ssj-fur', 'ssj-muzzle', 'cat-nose', 'nose-wrinkle', 'cat-mouth', 'cat-blep', 'cat-puff', 'ssj-iris-l', 'ssj-iris-r', 'ssj-hair', 'ssj-bolt', 'idm-glasses', 'idm-stubble',
+    'ssj-aura', 'ssj-flame', 'ssj-flame-in', 'ssj-ear-l', 'ssj-ear-r', 'ssj-fur', 'ssj-muzzle', 'cat-nose', 'nose-wrinkle', 'cat-mouth', 'cat-blep', 'cat-puff', 'ssj-iris-l', 'ssj-iris-r', 'ssj-hair', 'ssj-bolt', 'idm-glasses', 'idm-stubble', 'coat-marks', 'coat-back', 'coat-front', 'coat-shades', 'rave-grin',
     'eye-l-pupil', 'eye-r-pupil', 'brow-l', 'brow-r', 'mouth-open', 'mouth-clip', 'mouth-tongue', 'mouth-teeth', 'mouth-line'];
   function els() {
     if (S.el && S.el['cat-head'] && S.el['cat-head'].isConnected) return S.el;
@@ -882,6 +931,7 @@ const catRig = (() => {
   // Smoothed music clock. Some browsers only update currentTime every ~20-50 ms;
   // we advance it with the frame clock and gently pull toward the reported value.
   function musicTime(now) {
+    if (S.demo) return now / 1000;
     const a = typeof audio !== 'undefined' ? audio : null;
     if (!a) return 0;
     if (a.paused) { S.clock.ok = false; return a.currentTime; }
@@ -905,8 +955,9 @@ const catRig = (() => {
 
   // ── eyelids: drawn each frame so they can slant (angry / sad) as well as close ──
   function drawEye(E, s, lid, f) {
+    const [lr, lg, lb] = S.coat.lid || [95, 100, 110];
     const h = f.heat * (1 - S.ssj), g = S.ssj * 0.8, gold = (a, b) => a + (b - a) * g | 0;
-    const fur = `rgb(${gold(95 + h * 130, 255)},${gold(100 - h * 70, 200)},${gold(110 - h * 90, 53)})`;   // lids flush with the rest of the face
+    const fur = `rgb(${gold(lr + h * (225 - lr), 255)},${gold(lg + h * (30 - lg), 200)},${gold(lb + h * (20 - lb), 53)})`;   // lids flush with the rest of the face
     const dir = s === 'l' ? 1 : -1, cx = s === 'l' ? 82 : 158;
     const out = cx - 27 * dir, inn = cx + 27 * dir;          // outer / inner corner
     const y = 86 + 56 * lid, t = f.tilt * 13 * (1 - lid);     // the slant flattens out as the eye shuts
@@ -980,7 +1031,7 @@ const catRig = (() => {
     return A;
   }
 
-  // ── drum and bass power-up ──
+  // ── the Anime coat's power-up ──
   // Flames are redrawn about 10 times a second, like hand-drawn animation.
   function flame(base, lick, n0) {
     let d = '';
@@ -995,30 +1046,42 @@ const catRig = (() => {
     }
     return d + 'Z';
   }
-  function drawPowerUp(E, on, env, dt, now) {
+  function drawPowerUp(E, on, playing, env, dt, now) {
     S.ssj = ease(S.ssj, on ? 1 : 0, dt, on ? 0.45 : 0.3);
-    const k = S.ssj < 0.01 ? 0 : S.ssj;
+    S.aura = ease(S.aura, on && playing ? 1 : 0, dt, playing ? 0.45 : 0.6);
+    const k = S.ssj < 0.01 ? 0 : S.ssj, ka = S.aura < 0.01 ? 0 : S.aura;
     if (!k && !S.ssjShown) return;
     S.ssjShown = k > 0;
+    E['cat-head'].parentNode.classList.toggle('powered', k > 0.5);
     for (const s of ['l', 'r']) { set(E['ssj-ear-' + s], 'opacity', k.toFixed(2)); set(E['ssj-iris-' + s], 'opacity', k.toFixed(2)); }
     set(E['ssj-fur'], 'opacity', (k * 0.8).toFixed(2)); set(E['ssj-muzzle'], 'opacity', (k * 0.9).toFixed(2));
     set(E['ssj-hair'], 'opacity', Math.min(1, k * 3).toFixed(2));
     const grow = k * (1 + 0.25 * Math.sin(k * Math.PI)) * (1 + env * 0.05);            // hair shoots up, overshoots, settles
     tr(E['ssj-hair'], `translate(120 72) scale(${(0.6 + 0.4 * k).toFixed(3)} ${(grow * 0.8).toFixed(3)}) translate(-120 -72)`);
-    set(E['ssj-aura'], 'opacity', (k * (0.82 + 0.18 * env)).toFixed(2));
+    set(E['ssj-aura'], 'opacity', (ka * (0.82 + 0.18 * env)).toFixed(2));
     if (now - S.flameAt > (S.reduced ? 220 : 95)) {
       S.flameAt = now;
       set(E['ssj-flame'], 'd', flame(97, 26, 17)); set(E['ssj-flame-in'], 'd', flame(92, 15, 15));
     }
     // a short crackle of lightning as the head drops
-    if (env > 0.9 && !S.bolt && k > 0.8) {
+    if (env > 0.9 && !S.bolt && ka > 0.8) {
       S.bolt = now;
       const side = Math.random() < 0.5 ? -1 : 1; let x = 120 + side * 88, y = 62 + Math.random() * 30, d = `M${n(x)},${n(y)}`;
       for (let i = 0; i < 5; i++) { x += side * (i % 2 ? -9 : 14) * (0.6 + Math.random() * 0.6); y += 12 + Math.random() * 9; d += `L${n(x)},${n(y)}`; }
       set(E['ssj-bolt'], 'd', d);
     }
     if (S.bolt && env < 0.3) S.bolt = 0;
-    set(E['ssj-bolt'], 'opacity', (S.bolt ? k * Math.max(0, 1 - (now - S.bolt) / 260) : 0).toFixed(2));
+    set(E['ssj-bolt'], 'opacity', (S.bolt ? ka * Math.max(0, 1 - (now - S.bolt) / 260) : 0).toFixed(2));
+  }
+
+  // Power-up hair and nerd glasses take the place of the coat's own; the Cheshire shows its teeth when pleased.
+  function drawCoat(E, f, dt) {
+    const c = S.coat;
+    if (c.back) for (const p of ['back', 'front']) set(E['coat-' + p], 'opacity', (1 - S.ssj).toFixed(2));
+    if (c.shades) set(E['coat-shades'], 'opacity', (1 - S.idm).toFixed(2));
+    if (!c.grin && !S.grin) return;
+    S.grin = c.grin ? ease(S.grin, f.smile > 0 ? 1 : 0, dt, 0.08) : 0;
+    set(E['rave-grin'], 'opacity', S.grin.toFixed(2)); set(E['cat-mouth'], 'opacity', (1 - S.grin).toFixed(2));
   }
 
   // Stay on while the track is paused; the glasses slip down the nose a little on each hit.
@@ -1045,14 +1108,15 @@ const catRig = (() => {
     const en = S.energy * motion;
 
     // ── expression: follows the track's genre and BPM, even if they change mid-song ──
-    const T = S.track, tb = T ? +(T.beatBpm || T.bpm) || 0 : 0, key = T ? (T.genre || '') + '|' + tb : '';
+    const T = S.demo || S.track, tb = T ? +(T.beatBpm || T.bpm) || 0 : 0, key = T ? (T.genre || '') + '|' + tb : '';
     if (key !== S.key) { S.key = key; S.mood = T ? catFaceFor(T.genre, tb) : CAT_FACES.content; }
-    const want = S.playing || S.mood === CAT_FACES.deadpan ? S.mood : CAT_FACES.content;
+    const mood = S.coat.nerd ? CAT_FACES.deadpan : S.mood;   // the nerd is unmoved by anything
+    const want = S.playing || mood === CAT_FACES.deadpan ? mood : CAT_FACES.content;
     for (const k in S.f) S.f[k] = ease(S.f[k], want[k], dt, 0.4);
     const A = antic(now), f = A.f;
 
     // ── beat grid ──
-    const t = nowTrack();
+    const t = S.demo || nowTrack();
     const rawBpm = (t && (t.beatBpm || t.bpm)) || 0;
     const bpm = rawBpm >= 40 && rawBpm <= 300 ? rawBpm : 120;
     const mt = musicTime(now);
@@ -1073,7 +1137,8 @@ const catRig = (() => {
     const breathe = Math.sin(now / 1000 * Math.PI * 2 / 3.6) * (1 - S.energy);
     const lift = -(en - env) * f.bang * 3;                                           // head comes up between hits
     tr(E['cat-head'], `translate(0 ${(bang * 12 + lift + breathe * 0.8 + A.y * motion).toFixed(2)}) rotate(${(sway + tilt).toFixed(2)} 120 190) translate(0 196) scale(1 ${(1 - bang * 0.05).toFixed(4)}) translate(0 -196)`);
-    tr(E['cat-face'], `translate(0 ${(bang * 6 + lift * 0.6 + A.y * 0.45 * motion).toFixed(2)})`);
+    const slide = `translate(0 ${(bang * 6 + lift * 0.6 + A.y * 0.45 * motion).toFixed(2)})`;
+    tr(E['cat-face'], slide); tr(E['coat-marks'], slide);
 
     // ── whiskers whip with the bang ──
     const wa = bang * 5 + f.ear * 0.35 - A.bristle * (9 + Math.sin(now / 24) * 2.2);
@@ -1145,8 +1210,9 @@ const catRig = (() => {
     set(E['cat-puff'], 'opacity', A.puff.toFixed(2));
     set(E['cat-blush'], 'opacity', f.blush.toFixed(2));
     set(E['cat-heat'], 'opacity', (f.heat * (1 - S.ssj) * (0.7 + 0.5 * env)).toFixed(3));
-    drawPowerUp(E, false, env, dt, now);   // the anime and nerd looks are coats the listener picks in the app
-    drawNerd(E, false, bang, dt);
+    drawPowerUp(E, !!S.coat.power && !S.sleeping, S.playing, env, dt, now);
+    drawCoat(E, f, dt);
+    drawNerd(E, !!S.coat.nerd, bang, dt);
   }
   function R(a, b) { return a + (b - a) * Math.random(); }
 
@@ -1155,15 +1221,25 @@ const catRig = (() => {
   return {
     start,
     setPlaying(on) { S.playing = !!on; if (on) S.clock.ok = false; },
-    setSleeping(on) { S.sleeping = !!on; },
+    setSleeping(on) { S.sleeping = !!on && !S.demo; },
+    setDemo(t) { S.demo = t || null; S.playing = !!t; S.sleeping = false; },
     setTrack(t) { S.track = t || null; },
+    setCoat(c) { S.coat = c; for (const p of ['back', 'front', 'shades']) set(document.getElementById('coat-' + p), 'opacity', 1); },
     act(name) { S.act = name; S.actAt = performance.now(); },
     blink(n = 1) { S.blinkAt = performance.now(); S.blinkN = n; },
     setLevel(v) { S.level = v == null ? null : Math.max(0, Math.min(1, v)); },
     _state: S,
   };
-})();
+})()
 
+// The sender's own cat, as they chose it in Settings
+function wearCat(id) {
+  const svg = document.querySelector('.cat-svg');
+  if (!svg || !id || !Object.hasOwn(CAT_COATS, id)) return;
+  dressCat(svg, id);
+  if (catCoat(id).back || catCoat(id).power) svg.setAttribute('viewBox', '8 -22 224 244');   // big hair needs headroom
+  catRig.setCoat(catCoat(id));
+}
 function updateCatForTrack(t) { catRig.setTrack(t); }
 function setCatPlaying(on) {
   document.querySelector('.cat-svg')?.classList.toggle('bobbing', on);
@@ -1276,6 +1352,7 @@ function openPlaylist(data) {
     document.getElementById('playlist-name').textContent = data.name || '';
     document.getElementById('modal-title').textContent = data.name ? '"' + data.name + '"' : 'Like what you hear?';
     playlist = data.tracks;
+    wearCat(data.cat);
     if (data.skin) {
       applySkin(data.skin);
       // Force body bg directly as a fallback

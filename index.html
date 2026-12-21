@@ -10462,7 +10462,7 @@ function _dCurve(pts, u) {
 const DANCE_PARTS = [   // [points, widths along them]: a curvy, tapering form
   [['lsh', 'lel', 'lha', 'ltip'], [0.036, 0.026, 0.014, 0.002]], [['rsh', 'rel', 'rha', 'rtip'], [0.036, 0.026, 0.014, 0.002]],
   [['lwa', 'lhi', 'lkn', 'lan', 'lto'], [0.036, 0.054, 0.036, 0.019, 0.003]], [['rwa', 'rhi', 'rkn', 'ran', 'rto'], [0.036, 0.054, 0.036, 0.019, 0.003]],
-  [null, [0.034, 0.062, 0.046, 0.085, 0.03]],    // torso: tapering between the thighs, hips, waist, chest, neck
+  [null, [0.05, 0.06, 0.046, 0.085, 0.03]],      // torso: from the hip line (never below it, between the legs), waist, chest, neck
 ];
 const _DS = 48;   // points per body curve
 // One figure of light. Each part is a smooth curve; the stereo trace sweeps along it, swinging
@@ -10471,7 +10471,7 @@ function danceLight(b, J, sc, pcm, center, gain, color, alpha, dpr, lvl, passes,
   if (!J) return;
   const mix = (a, c, k) => [a[0] + (c[0] - a[0]) * k, a[1] + (c[1] - a[1]) * k];
   const parts = DANCE_PARTS.map(([names, widths]) => {
-    const pts = names ? names.map(k => J[k]) : [J.crotch, mix(J.hip, J.waist, 0.15), J.waist, mix(J.neck, mix(J.lsh, J.rsh, 0.5), 0.4), J.neck];
+    const pts = names ? names.map(k => J[k]) : [mix(J.hip, J.waist, 0.06), mix(J.hip, J.waist, 0.3), J.waist, mix(J.neck, mix(J.lsh, J.rsh, 0.5), 0.4), J.neck];
     const X = new Float32Array(_DS), Y = new Float32Array(_DS), NX = new Float32Array(_DS), NY = new Float32Array(_DS), Wd = new Float32Array(_DS);
     let len = 0;
     for (let i = 0; i < _DS; i++) {
@@ -10502,7 +10502,9 @@ function danceLight(b, J, sc, pcm, center, gain, color, alpha, dpr, lvl, passes,
       for (let i = 0; i < n; i++) {
         const f = i / (n - 1) * (_DS - 1), k = Math.min(_DS - 2, Math.floor(f)), r = f - k;
         const l = vizSample(pcm.L, base + i), q = vizSample(pcm.R, base + i), v = (Math.tanh(((q - l) * 1.8 + (l + q) * 0.6) * gain) + calm * 0.7 * Math.sin(i * 0.19 + pi * 1.7 + pass * 2.1 + ph) * Math.sin(i * 0.031 + ph * 0.7)) * spread;
-        const x = p.X[k] + (p.X[k + 1] - p.X[k]) * r, y = p.Y[k] + (p.Y[k + 1] - p.Y[k]) * r, w = (p.Wd[k] + (p.Wd[k + 1] - p.Wd[k]) * r) * v;
+        const pel = pi === 4 ? Math.max(0, 1 - f / (_DS * 0.22)) : 0;   // the pelvis always weaves its full width, so it never thins to a strand
+        const vv = pel ? v * (1 - 0.6 * pel) + 0.6 * pel * Math.sin(i * 0.41 + ph + pass * 1.3) : v;
+        const x = p.X[k] + (p.X[k + 1] - p.X[k]) * r, y = p.Y[k] + (p.Y[k + 1] - p.Y[k]) * r, w = (p.Wd[k] + (p.Wd[k + 1] - p.Wd[k]) * r) * vv;
         i ? b.lineTo(x + p.NX[k] * w, y + p.NY[k] * w) : b.moveTo(x + p.NX[k] * w, y + p.NY[k] * w);
       }
     });
