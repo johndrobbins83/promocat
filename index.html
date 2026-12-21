@@ -10057,6 +10057,22 @@ _ph('lockSplit', 'locking funk', 0.85, 4, [[0, {}], [1, { jump: 0.08, lt: 30, ls
   [1.6, { lt: 48, ls: 56, rt: 48, rs: 56, lu: 90, lf: 95, ru: 90, rf: 95 }], [3, { lt: 48, ls: 56, rt: 48, rs: 56, lu: 75, lf: 178, ru: 75, rf: 178 }], [4, {}]]);
 _ph('vogueDrop', 'vogue', 0.75, 4, [[0, {}], [1, { lt: 40, ls: -60, rt: 40, rs: -60, lean: -10, lu: 160, lf: 200, ru: 100, rf: 30 }],
   [2.5, { lt: 40, ls: -60, rt: 40, rs: -60, lean: -10, lu: 160, lf: 200, ru: 100, rf: 30 }], [4, {}]]);
+// Twerk: a deep wide squat, hands on the knees, the hips bouncing on every eighth and shaking on the sixteenths
+_ph('twerk', 'dancehall hiphop', 0.85, 4, null, { w: 1.6, often: true, f: x => {
+  const b = _dn(2 * x), sh = _sn(x, 0.5), sw = _sn(x, 4), deep = 0.85 + 0.15 * _dn(x / 2);
+  return { lt: 34 * deep + 5 * b, ls: -30 * deep - 8 * b, rt: 34 * deep + 5 * b, rs: -30 * deep - 8 * b,
+    ht: 9 * sh, hx: 0.012 * sh + 0.01 * sw, sx: 0.012 * sw, shrug: -0.026 + 0.008 * b, cs: -0.012 * sh, lean: 3 * sw,
+    lu: 26, lf: 16, la: 22, ru: 26, rf: 16, ra: 22, nod: 0.02 + 0.006 * b, head: 5 * sw }; } });
+// Stanky leg: weight on one straight leg, the other knee rolling round in circles, arms loose (mirrored, it's the other leg)
+_ph('stankyLeg', 'dancehall hiphop', 0.7, 4, null, { w: 1.3, often: true, f: x => {
+  const side = 1, p = 2 * Math.PI * x, roll = Math.sin(p), kn = Math.cos(p), d = _dn(x);
+  const bent = { t: 10 + 26 * roll, s: -30 - 8 * kn, k: 38 + 22 * kn }, o = {
+    sx: 0.022 * side, ht: -7 * side + 3 * roll * side, lean: 5 * side + 2 * roll, cs: 0.012 * side,
+    shrug: -0.01 * d, nod: 0.012 * _pul(x, 5), head: 6 * side,
+    lu: 18 + 10 * roll, lf: 45 + 20 * kn, la: 25, ru: 16 - 6 * roll, rf: 35 + 15 * kn, ra: 20 };
+  if (side > 0) Object.assign(o, { lt: bent.t, ls: bent.s, lk: bent.k, rt: 4, rs: 1, rk: 0 });
+  else Object.assign(o, { rt: bent.t, rs: bent.s, rk: bent.k, lt: 4, ls: 1, lk: 0, lu: 16 - 6 * roll, lf: 35 + 15 * kn, ru: 18 + 10 * roll, rf: 45 + 20 * kn });
+  return o; } });
 _ph('houseSpin', 'house', 0.7, 4, [[0, {}], [1, { turn: 0.5, rk: 40, lu: 90, lf: 100, ru: 90, rf: 100 }], [2, { turn: 1, lu: 30, lf: 50, ru: 30, rf: 50 }], [4, { turn: 1 }]]);
 // ── specials: gathering in before a drop, and exploding out on it ──
 const DANCE_GATHER = { name: 'gather', g: 'all', len: 4, mode: 'ease', loop: false, k: [
@@ -10233,14 +10249,15 @@ const DANCE_SNARES = [
 ];
 
 // ── Styles for each kind of music ──
-const DANCE_ACCENT = { rave: 0.8, skank: 0.75, popping: 1, dubstep: 1, locking: 0.85, funk: 0.7, hiphop: 0.75, dnb: 0.65, vogue: 0.6, house: 0.55, pop: 0.55, contemp: 0.25, ballet: 0.1 };
+const DANCE_ACCENT = { dancehall: 0.7, rave: 0.8, skank: 0.75, popping: 1, dubstep: 1, locking: 0.85, funk: 0.7, hiphop: 0.75, dnb: 0.65, vogue: 0.6, house: 0.55, pop: 0.55, contemp: 0.25, ballet: 0.1 };
 // how often each style jumps, and how much it pops and locks on the hits
-const DANCE_JUMPY = { skank: 1, rave: 1, dnb: 0.9, pop: 0.7, house: 0.6, locking: 0.6, hiphop: 0.5, dubstep: 0.5, ballet: 0.5, funk: 0.4, contemp: 0.4, popping: 0.2, vogue: 0.2 };
+const DANCE_JUMPY = { dancehall: 0.3, skank: 1, rave: 1, dnb: 0.9, pop: 0.7, house: 0.6, locking: 0.6, hiphop: 0.5, dubstep: 0.5, ballet: 0.5, funk: 0.4, contemp: 0.4, popping: 0.2, vogue: 0.2 };
 const DANCE_POPPY = { popping: 1, locking: 0.9, dubstep: 0.8, rave: 0.45, hiphop: 0.35, vogue: 0.3, funk: 0.25 };
 function danceStyles(genre, bpm) {
   const g = String(genre || '').toLowerCase();
   let w;
   if (/\bska\b|two.?tone|2.?tone|rocksteady|ska.?punk/.test(g)) w = { skank: 4, locking: 1, funk: 1, hiphop: 0.6 };
+  else if (/dancehall|reggaeton|dembow|twerk|jersey.?club|baile|funk.?carioca|moombah|new.?orleans.?bounce|\bsoca\b|afro.?beats?|ghetto.?house|booty/.test(g)) w = { dancehall: 3, hiphop: 1.6, popping: 0.6, house: 0.5 };
   else if (/hardstyle|hardcore|gabber|jumpstyle|\brave\b|psy|happy.?hard|freeform|bounce/.test(g)) w = { rave: 3.5, house: 1, skank: 1, popping: 0.6 };
   else if (CAT_DNB.test(g)) w = { dnb: 3, skank: 2.2, rave: 1.6, hiphop: 1.2, popping: 1.2, house: 0.6 };
   else if (/dubstep|riddim|glitch|idm|electro(?!.?pop)|bass music|halftime/.test(g)) w = { popping: 3, dubstep: 2.2, hiphop: 1.2, rave: 0.8 };
@@ -10271,6 +10288,9 @@ function danceSlot(D, li, idx, ctxAt) {   // how many moves this slot holds: 1, 
     const busy = D.busyAt ? D.busyAt(b0, b0 + seg) : 0.5;
     const score = 0.45 * c.I + 0.35 * busy + 0.3 * D.sty.acc + 0.3 * Math.max(0, Math.min(1, (D.beatSec - 0.45) / 0.3)) + 0.3 * (_dHash(D.seed + 11, idx, li) - 0.5);
     dv = c.kind !== 'main' ? (score > 0.45 ? 2 : 1) : seg >= 8 && score > 0.62 ? 4 : score > 0.2 ? 2 : 1;
+    // dancehall and hip hop legs often hold four beats, long enough to twerk or do the stanky leg
+    const sw = D.sty.main, hold = Math.min(0.7, ((sw.dancehall || 0) + 0.5 * (sw.hiphop || 0)) / 4);
+    if (li === 0 && dv === 4 && _dHash(D.seed + 13, idx, li) < hold) dv = 2;
   }
   if (D.divs.size > 400) D.divs.clear();
   D.divs.set(key, dv); return dv;
@@ -10285,7 +10305,7 @@ function dancePick(D, li, idx, k, ctxAt) {
       if (m === not) return 0;
       let s = 0; for (const t of m.st) s = Math.max(s, t === 'all' ? 0.45 : w[t] || 0);
       let v = s * (m.w ?? 1) * Math.exp(-((m.e - (0.2 + 0.65 * c.I)) ** 2) / 0.16);   // loud parts lean energetic, but keep a wide mix
-      if (m.g === 'all') v *= c.kind === 'intro' ? 0.1 : c.kind === 'break' ? 0.9 : 0.3;
+      if (m.g === 'all') v *= c.kind === 'intro' ? 0.1 : c.kind === 'break' ? (m.often ? 0.2 : 0.9) : m.often ? 1 : 0.3;   // twerk and stanky leg belong in the main parts
       tot += v; return v; });
     let r = _dHash(D.seed + salt + dv * 131, j, li) * tot;
     for (let i = 0; i < cands.length; i++) { r -= ws[i]; if (r <= 0 && ws[i] > 0) return cands[i]; }
@@ -10313,7 +10333,7 @@ function danceCompose(D, cb, ctxAt, amps, drop) {
       const r = {}; for (const k of new Set([...Object.keys(p), ...Object.keys(q)])) r[k] = _dLerp(k, q[k] ?? DANCE_STAND[k], p[k] ?? DANCE_STAND[k], s); p = r; }
     if (pk.m.mode === 'hit' && (layer === 'arms' || layer === 'legs')) snap = 1;
     if (pk.m.g === 'all') { const fb = danceMove(_dSway, x, false, 0); for (const k of DANCE_GROUPS.legs) if (k in fb) pose[k] = DANCE_STAND[k] + (fb[k] - DANCE_STAND[k]) * amps.legs;
-      all = p; const len = pk.m.len; allW = Math.min(1, x / 1, Math.max(0, len - x)); allW = allW * allW * (3 - 2 * allW); return; }
+      all = p; const len = pk.m.len, fd = pk.m.often ? 0.35 : 1; allW = Math.min(1, x / fd, Math.max(0, len - x) / fd); allW = allW * allW * (3 - 2 * allW); return; }
     for (const k of DANCE_GROUPS[layer]) if (k in p) pose[k] = DANCE_STAND[k] + (p[k] - DANCE_STAND[k]) * amps[layer];
   });
   if (all) for (const k in all) pose[k] = _dLerp(k, pose[k], DANCE_STAND[k] + (all[k] - DANCE_STAND[k]) * amps.all, allW);
