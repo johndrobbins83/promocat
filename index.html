@@ -4919,6 +4919,14 @@ html.guest body > :not(#landing):not(#login-modal):not(#notif) { visibility: hid
 #landing .ld-viz-tabs button { min-height: 44px; padding: 0 18px; border: 2px solid #3a4640; border-radius: 22px; background: none; color: #f1f4f2; font-size: 15px; }
 #landing .ld-viz-tabs button[aria-pressed=true] { border-color: #44dd88; background: #44dd88; color: var(--ink); }
 #landing .ld-viz-say { min-height: 3em; }
+.ld-list { margin: 18px 0 0 !important; padding: 0 !important; list-style: none; display: grid; gap: 10px; max-width: 32em; color: var(--dim); }
+.ld-list li { position: relative; padding-left: 30px; line-height: 1.5; }
+.ld-list li::before { content: ''; position: absolute; left: 4px; top: .45em; width: 12px; height: 7px; border-left: 3px solid #44dd88; border-bottom: 3px solid #44dd88; transform: rotate(-45deg); }
+.ld-fb { margin: 8px 10px 0; padding: 14px; border-radius: 10px; background: #22302a; } .ld-fb b { display: block; font-size: 14px; } .ld-fb span { color: #ffd166; letter-spacing: 2px; } #landing .ld-fb p { margin-top: 4px !important; color: #e3ebe6; }
+.ld-page-hero { display: flex; align-items: center; gap: 16px; padding: 24px 14px; margin-bottom: 8px; border-radius: 12px; background: linear-gradient(180deg, #17402b, #141d18); }
+.ld-page-hero > i { flex: none; width: 76px; height: 76px; border-radius: 50%; display: grid; place-items: center; background: var(--art); font: 700 28px/1 'Inter', sans-serif; color: var(--ink); }
+.ld-page-hero strong { display: block; font: 400 28px/1.1 'Righteous', 'Inter', sans-serif; margin: 2px 0; } .ld-page-hero small { display: block; color: var(--dim); font-size: 14px; }
+.ld-tick { display: inline-grid; place-items: center; width: 22px; height: 22px; margin-left: 6px; border-radius: 50%; background: #4fb3ff; color: #fff; font: 700 13px/1 'Inter', sans-serif; vertical-align: 4px; }
 .ld-cat { display: block; width: 120px; height: auto; margin: 0 auto 18px; }
 #landing .cat-svg-wrap { display: block !important; width: 100%; height: 100%; filter: none !important; }
 #landing .cat-svg { width: 100% !important; height: 100% !important; opacity: 1 !important; transform: none !important; filter: none !important; overflow: visible; }
@@ -5001,7 +5009,7 @@ html.guest body > :not(#landing):not(#login-modal):not(#notif) { visibility: hid
     <section class="ld-hero"><div class="ld-in">
       <div>
         <h1>Get your unreleased music to the right ears</h1>
-        <p>PromoCat is where DJs, producers and labels swap promos. Upload a track, send it to people you trust, and see who played it.</p>
+        <p>PromoCat is a private home for your unreleased music, and the easiest way to swap promos with the DJs, artists and labels you trust. Upload a track, send it straight into their Promo Playlist, and see who played it.</p>
         <div class="ld-cta">
           <button type="button" class="ld-btn" onclick="openAuth('register')">Sign up free</button>
           <button type="button" class="ld-text" onclick="openAuth('signin')">I have an account</button>
@@ -5013,33 +5021,98 @@ html.guest body > :not(#landing):not(#login-modal):not(#notif) { visibility: hid
 
     <section class="ld-row"><div class="ld-in">
       <div class="ld-copy">
-        <h2>Promos that don't get lost in email</h2>
-        <p>Tracks from your connections arrive in one inbox, ready to play. Nobody can send you music until you've both agreed to connect.</p>
+        <h2>All your unreleased music, in one private place</h2>
+        <p>Unreleased, unfinished and promo tracks live together in your library. Nothing on PromoCat is public unless you share it, so a track can't leak or turn up somewhere by accident.</p>
+        <ul class="ld-list">
+          <li>Nobody can search for or browse your tracks.</li>
+          <li>Each track's file address expires, so a copied address stops working.</li>
+          <li>Shared links can be turned off, given a password or set to expire. People you didn't send a track to hear only a 30-second preview.</li>
+        </ul>
       </div>
       <figure class="ld-shot ld-phone"><img src="/img/app-mobile.webp" width="780" height="1688" loading="lazy"
-        alt="PromoCat on a phone: a list of tracks with cover art and tempo, and the playing track at the bottom"></figure>
+        alt="PromoCat on a phone: a library of tracks with cover art and tempo, and the playing track at the bottom"></figure>
     </div></section>
 
     <section class="ld-row flip"><div class="ld-in">
       <div class="ld-copy">
-        <h2>Tempo, key and loudness, worked out for you</h2>
-        <p>PromoCat listens to each track and fills in the details DJs ask for, so your music is ready to mix.</p>
+        <h2>The Promo Playlist</h2>
+        <p>When you're connected with someone, you can send your music straight into their Promo Playlist, and they can send theirs into yours. New promos are waiting the next time you open PromoCat.</p>
+        <ul class="ld-list">
+          <li>No email lists to get onto.</li>
+          <li>No clunky one-track players: promos play like a playlist.</li>
+          <li>No feedback forms to fill in before you can listen.</li>
+          <li>No more digging through your inbox for new music.</li>
+        </ul>
       </div>
       <div class="ld-card">
-        <div class="ld-item"><i style="--art:conic-gradient(from 45deg,#7bdff2,#2b2d72,#b388eb,#7bdff2)"></i><span><strong>Copper Wire</strong><small>Ada Vance, drum and bass</small></span></div>
-        <div class="ld-nums">
-          <div><strong>174.0</strong><small>BPM</small></div>
-          <div><strong>F min</strong><small>Key, 4A</small></div>
-          <div><strong>−7.8</strong><small>LUFS</small></div>
-        </div>
-        <p class="ld-note">Example track</p>
+        <b>Promos</b>
+        <div class="ld-item on"><i style="--art:radial-gradient(circle at 30% 70%,#ffd166 0 28%,#ef476f 29% 55%,#5b1a4a 56%)"></i><span><strong>Fever Line</strong><small>From Kez Moro</small></span><em>New</em></div>
+        <div class="ld-item"><i style="--art:linear-gradient(135deg,#118ab2 0 50%,#8fe3ff 50% 62%,#073b4c 62%)"></i><span><strong>Cold Open</strong><small>From Ada Vance</small></span><em>New</em></div>
+        <div class="ld-item"><i style="--art:repeating-linear-gradient(0deg,#f4a261 0 8px,#9c3d1e 8px 16px)"></i><span><strong>Half Moon Dub</strong><small>From Northbound</small></span><em>★★★★</em></div>
+        <p class="ld-note">Example promos</p>
+      </div>
+    </div></section>
+
+    <section class="ld-row"><div class="ld-in">
+      <div class="ld-copy">
+        <h2>Connect with people, artists and labels</h2>
+        <p>Connect with the people you work with, then send promos to their Promo Playlist. Nobody can send you music until you've both agreed to connect.</p>
+        <p>The Promo Playlist works like any other player: open it, press play, rate a track, leave feedback and message the people you're connected with.</p>
+      </div>
+      <div class="ld-card">
+        <b>Connections</b>
+        <div class="ld-item"><i class="who" style="--art:#ffd166">K</i><span><strong>Kez Moro</strong><small>@kezmoro · Artist</small></span><em>Message</em></div>
+        <div class="ld-item"><i class="who" style="--art:#8fe3ff">N</i><span><strong>Northbound</strong><small>@northbound · DJ</small></span><em>Message</em></div>
+        <div class="ld-item"><i class="who" style="--art:#b9f6ca">C</i><span><strong>Copperhead Records</strong><small>@copperhead · Label</small></span><em>Send a promo</em></div>
+        <div class="ld-fb"><b>Your feedback on Fever Line</b><span>★★★★☆</span><p>“Huge drop. Playing it Saturday.”</p></div>
+        <p class="ld-note">Example connections</p>
+      </div>
+    </div></section>
+
+    <section class="ld-row flip"><div class="ld-in">
+      <div class="ld-copy">
+        <h2>Verified artist pages</h2>
+        <p>Every artist and label gets a page and an @name of its own. Pages can be claimed and verified by PromoCat, so you know you're connecting with the real artist, not someone using their name.</p>
+      </div>
+      <div class="ld-card ld-page">
+        <div class="ld-page-hero"><i class="who" style="--art:#ffd166">K</i><span><small>Artist · Verified by PromoCat</small><strong>Kez Moro <span class="ld-tick" role="img" aria-label="Verified">✔</span></strong><small>@kezmoro · Producer · Bristol</small></span></div>
+        <div class="ld-item"><i style="--art:radial-gradient(circle at 30% 70%,#ffd166 0 28%,#ef476f 29% 55%,#5b1a4a 56%)"></i><span><strong>Fever Line</strong><small>30-second preview</small></span></div>
+        <p class="ld-note">Example artist page</p>
+      </div>
+    </div></section>
+
+    <section class="ld-row"><div class="ld-in">
+      <div class="ld-copy">
+        <h2>Running a label? Bring your team</h2>
+        <p>Add your staff to the label, and everyone hears the music that's sent in and leaves feedback in one place. Demos can wait for approval before the whole team hears them, and your team's feedback stays private.</p>
+        <p>Artist pages come with every account. Label pages need a Plus or Pro plan.</p>
+      </div>
+      <div class="ld-card">
+        <b>Copperhead Records</b>
+        <div class="ld-item on"><i style="--art:radial-gradient(circle,#1b4332 0 22%,#95d5b2 23% 48%,#2d6a4f 49%)"></i><span><strong>Glasshouse</strong><small>From Ivy Marlowe · 3 of your team rated it</small></span><em>To review</em></div>
+        <div class="ld-item"><i style="--art:linear-gradient(45deg,#ff6b6b 0 33%,#ffe66d 33% 66%,#4ecdc4 66%)"></i><span><strong>Second Summer</strong><small>From Northbound · 5 of your team rated it</small></span><em>Approved</em></div>
+        <p class="ld-note">Example label</p>
+      </div>
+    </div></section>
+
+    <section class="ld-row flip"><div class="ld-in">
+      <div class="ld-copy">
+        <h2>Promo blasts</h2>
+        <p>Send a new release to all your connections at once, straight into their Promo Playlists. For contacts who aren't on PromoCat yet, PromoCat builds a promo email with your tracks and a listening link, and you send it from your own email.</p>
+        <p>Promo blasts come with the Pro plan.</p>
+      </div>
+      <div class="ld-card">
+        <b>Send Night Shift EP</b>
+        <div class="ld-item on"><i style="--art:conic-gradient(from 45deg,#7bdff2,#2b2d72,#b388eb,#7bdff2)"></i><span><strong>To 24 connections</strong><small>Into their Promo Playlists</small></span><em>Send</em></div>
+        <div class="ld-item"><i style="--art:linear-gradient(135deg,#f7971e,#ffd200)"></i><span><strong>Email 8 contacts</strong><small>With a link to listen, no account needed</small></span><em>Preview</em></div>
+        <p class="ld-note">Example promo blast</p>
       </div>
     </div></section>
 
     <section class="ld-row ld-viz-sec" aria-labelledby="ld-viz-h"><div class="ld-in">
       <div class="ld-copy">
-        <h2 id="ld-viz-h">See the music as it plays</h2>
-        <p>Four live views come with the player. Swipe through them, or pick one.</p>
+        <h2 id="ld-viz-h">The Player</h2>
+        <p>A player that's fun to use: a throwback LED screen, the animated PromoCat, and live views of the music as it plays. Swipe through them, or pick one.</p>
         <div class="ld-viz-tabs" role="group" aria-label="Visualizer views">
           <button type="button" aria-pressed="true" onclick="ldViz(0)">Dancer</button><button type="button" aria-pressed="false" onclick="ldViz(1)">Stereo</button><button type="button" aria-pressed="false" onclick="ldViz(2)">Loudness</button><button type="button" aria-pressed="false" onclick="ldViz(3)">Scope</button>
         </div>
@@ -5059,25 +5132,27 @@ html.guest body > :not(#landing):not(#login-modal):not(#notif) { visibility: hid
 
     <section class="ld-row flip"><div class="ld-in">
       <div class="ld-copy">
+        <h2>Tempo, key and loudness, worked out for you</h2>
+        <p>PromoCat listens to each track and fills in the details DJs ask for, so your music is ready to mix.</p>
+      </div>
+      <div class="ld-card">
+        <div class="ld-item"><i style="--art:conic-gradient(from 45deg,#7bdff2,#2b2d72,#b388eb,#7bdff2)"></i><span><strong>Copper Wire</strong><small>Ada Vance, drum and bass</small></span></div>
+        <div class="ld-nums">
+          <div><strong>174.0</strong><small>BPM</small></div>
+          <div><strong>F min</strong><small>Key, 4A</small></div>
+          <div><strong>−7.8</strong><small>LUFS</small></div>
+        </div>
+        <p class="ld-note">Example track</p>
+      </div>
+    </div></section>
+
+    <section class="ld-row"><div class="ld-in">
+      <div class="ld-copy">
         <h2>One link plays the whole playlist</h2>
         <p>Build a playlist, add a cover and share the link. Anyone you give it to can listen in their browser without an account. When members play your tracks, you see who they are.</p>
       </div>
       <figure class="ld-shot ld-desk"><img src="/img/link-player.webp" width="1920" height="1200" loading="lazy"
         alt="A shared PromoCat link in a browser: the playlist Friday Promos with six tracks, one playing as a 30-second preview"></figure>
-    </div></section>
-
-    <section class="ld-row"><div class="ld-in">
-      <div class="ld-copy">
-        <h2>Running a label? Bring your team</h2>
-        <p>Demos sent to your label wait for approval before your team hears them. You choose which senders skip the queue, and your team's feedback stays private.</p>
-        <p>Artist pages come with every account. Label pages need a Plus or Pro plan.</p>
-      </div>
-      <div class="ld-card">
-        <b>Copperhead</b>
-        <div class="ld-item on"><i style="--art:radial-gradient(circle,#1b4332 0 22%,#95d5b2 23% 48%,#2d6a4f 49%)"></i><span><strong>Glasshouse</strong><small>From Kez Moro</small></span><em>To review</em></div>
-        <div class="ld-item"><i style="--art:linear-gradient(45deg,#ff6b6b 0 33%,#ffe66d 33% 66%,#4ecdc4 66%)"></i><span><strong>Second Summer</strong><small>From Northbound</small></span><em>Approved</em></div>
-        <p class="ld-note">Example label</p>
-      </div>
     </div></section>
 
     <section class="ld-end"><div class="ld-in">
