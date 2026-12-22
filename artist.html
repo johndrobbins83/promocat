@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>PromoCat</title>
 <meta name="theme-color" content="#0d100f">
+<meta name="robots" content="noindex, nofollow">
 <link rel="icon" type="image/png" href="/favicon.png">
 <link rel="apple-touch-icon" href="/favicon.png">
 <style>
@@ -73,7 +74,7 @@ async function load() {
   if ((v.connected || v.onTeam) && !new URLSearchParams(location.search).has('view')) { location.replace('/#page=' + encodeURIComponent(p.id)); return; }
   snips = d.snippets || [];
   document.title = p.name + ' on PromoCat';
-  const line = [p.tagline, p.genre, p.location, p.type === 'label' && p.founded ? 'Since ' + p.founded : ''].filter(Boolean).map(esc).join(' · ');
+  const line = ['@' + p.handle, p.tagline, p.genre, p.location, p.type === 'label' && p.founded ? 'Since ' + p.founded : ''].filter(Boolean).map(esc).join(' · ');
   main.innerHTML = `
     <div class="hero${p.heroImage ? ' img' : ''}">
       ${p.heroImage ? `<img class="banner" src="${esc(p.heroImage)}" alt="">` : ''}

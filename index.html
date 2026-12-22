@@ -4590,6 +4590,8 @@ body { background: var(--s-base) !important; overflow: hidden !important; height
 .pg-code { display: flex; align-items: center; gap: 10px; margin: 4px 0 16px; padding: 12px 14px; border-radius: 10px; background: var(--s-2); }
 .pg-code code { flex: 1; min-width: 0; font: 700 18px/1.3 ui-monospace, Menlo, Consolas, monospace; letter-spacing: .03em; overflow-wrap: anywhere; user-select: all; }
 .pg-verify .finput { width: 100%; box-sizing: border-box; margin-bottom: 10px; } .pg-verify label { display: block; margin: 0 0 4px; font-size: 13px; font-weight: 600; }
+.pg-at { display: flex; align-items: center; gap: 0; } .pg-at span { padding: 0 8px 0 2px; font-weight: 700; color: var(--s-dim); } .pg-at input { flex: 1; min-width: 0; }
+.pg-hint.ok { color: var(--s-acc); } .pg-hint.bad { color: #ffc27a; }
 .pg-taken { margin-top: 8px; padding: 12px 14px; border-radius: 10px; background: color-mix(in srgb, #ffc27a 14%, transparent); font-size: 14px; line-height: 1.5; }
 .pg-taken p { margin: 0 0 8px; } .pg-taken .finput { width: 100%; box-sizing: border-box; }
 .dir-h { margin: 14px 0 2px; font-size: 13px; font-weight: 700; color: var(--s-dim); }
@@ -5918,13 +5920,18 @@ html.guest body > :not(#landing):not(#login-modal):not(#notif) { visibility: hid
         <div class="settings-content">
           <div class="frow">
             <label class="flbl" for="s-artist-name" id="s-name-label">Artist name</label>
-            <input class="finput" type="text" id="s-artist-name" placeholder="Your name or alias..." autocorrect="off" autocapitalize="words" oninput="hideNameTaken()">
+            <input class="finput" type="text" id="s-artist-name" placeholder="Your name or alias..." autocorrect="off" autocapitalize="words" oninput="hideNameTaken();suggestHandle()">
             <small class="pg-hint" id="s-name-locked" hidden style="display:block;margin-top:6px">This page is verified, so its name is locked. Ask PromoCat if it needs to change.</small>
             <div class="pg-taken" id="s-name-taken" hidden>
               <p id="s-name-taken-msg"></p>
               <input class="finput" type="text" id="s-name-suffix" maxlength="40" placeholder="Add something of your own, e.g. a city or (UK)" autocorrect="off">
               <p class="pg-hint" id="s-name-taken-hint" style="margin:8px 0 0"></p>
             </div>
+          </div>
+          <div class="frow">
+            <label class="flbl" for="s-handle">@ on PromoCat</label>
+            <div class="pg-at"><span aria-hidden="true">@</span><input class="finput" type="text" id="s-handle" maxlength="30" placeholder="yourname" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" oninput="checkHandle()"></div>
+            <small class="pg-hint" id="s-handle-msg" style="display:block;margin-top:6px"></small>
           </div>
           <div class="frow">
             <label class="flbl" for="s-tagline">Tagline</label>
@@ -12330,6 +12337,34 @@ let _editPage  = null;    // { type } when new, the page itself when editing
 const canPage = (p, role) => (PAGE_RANK[p?.myRole] || 0) >= PAGE_RANK[role];
 // A blue tick for pages PromoCat has checked belong to the real artist or label
 const vMark = p => p?.verified ? '<span class="vbadge" role="img" title="Verified by PromoCat" aria-label="Verified"><svg viewBox="0 0 24 24"><path d="M12 1l2.6 2.2 3.4-.4.9 3.3 3 1.6-1.2 3.2 1.2 3.2-3 1.6-.9 3.3-3.4-.4L12 23l-2.6-2.2-3.4.4-.9-3.3-3-1.6L3.3 13 2.1 9.8l3-1.6.9-3.3 3.4.4zm-1.4 14.6l6.3-6.3-1.4-1.4-4.9 4.9-2.3-2.3-1.4 1.4z"/></svg></span>' : '';
+// The page's @: one set for people, artists and labels, so @rundmt means one thing on PromoCat
+let _handleEdited = false, _handleT = null;
+const cleanHandle = v => String(v || '').normalize('NFKD').toLowerCase().replace(/^@/, '').replace(/[^a-z0-9_]/g, '').slice(0, 30);
+const handleLink = h => h ? location.host + '/@' + h : '';
+function setHandleMsg(t, cls) { const m = document.getElementById('s-handle-msg'); if (m) { m.innerHTML = t; m.className = 'pg-hint' + (cls ? ' ' + cls : ''); } }
+function suggestHandle() {
+  if (_handleEdited || _editPage?.id) return;
+  document.getElementById('s-handle').value = cleanHandle(document.getElementById('s-artist-name').value);
+  checkHandle(true);
+}
+function checkHandle(auto) {
+  if (!auto) _handleEdited = true;
+  const el = document.getElementById('s-handle'), v = cleanHandle(el.value);
+  if (el.value !== v) el.value = v;
+  clearTimeout(_handleT);
+  if (v.replace(/_/g, '').length < 2) { setHandleMsg(v ? 'At least 2 letters or numbers.' : '', 'bad'); return; }
+  if (_editPage?.id && v === _editPage.handle) { setHandleMsg(handleLink(v), ''); return; }
+  setHandleMsg('Checking…', '');
+  _handleT = setTimeout(async () => {
+    let r; try { r = await api('GET', '/pages/handle?h=' + encodeURIComponent(v) + (_editPage?.id ? '&page=' + encodeURIComponent(_editPage.id) : ''), null); } catch(e) { r = { ok: false }; }
+    if (document.getElementById('s-handle').value !== v) return;
+    if (!r.ok) { setHandleMsg('', ''); return; }
+    if (r.data.free) setHandleMsg('@' + esc(v) + ' is free: ' + esc(handleLink(v)), 'ok');
+    else setHandleMsg(`@${esc(v)} is taken${r.data.suggestion ? `. <button type="button" class="pg-btn" style="padding:2px 10px" onclick="useHandle('${jsq(r.data.suggestion)}')">Use @${esc(r.data.suggestion)}</button>` : ''}`, 'bad');
+  }, 350);
+}
+function useHandle(h) { document.getElementById('s-handle').value = h; checkHandle(); }
+
 function showNameTaken(name, suggestion) {
   const box = document.getElementById('s-name-taken');
   document.getElementById('s-name-taken-msg').innerHTML = `<b>“${esc(name)}” is already taken on PromoCat.</b> Each artist and label name belongs to one page.`;
@@ -12581,7 +12616,7 @@ function renderPage() {
       <button type="button" class="pg-back" onclick="showPagesHome()" aria-label="Back to all pages">‹</button>
       <div class="pg-pic ${p.type}">${p.photo ? `<img src="${esc(p.photo)}" alt="">` : ICON[label ? 'list' : 'star']}</div>
       <div class="pg-title"><small>${label ? 'Label' : 'Artist'}${p.verified ? ' · Verified' : p.myRole ? ' · <span class="pg-unv">Not verified yet</span>' : ' · <span class="pg-unv">Not verified</span>'}</small><h1>${esc(p.name)}${vMark(p)}</h1>
-        <p>${[p.tagline, p.location, label && p.founded ? 'Since ' + p.founded : p.genre].filter(Boolean).map(esc).join(' · ')}</p></div>
+        <p>${[p.handle ? '@' + p.handle : '', p.tagline, p.location, label && p.founded ? 'Since ' + p.founded : p.genre].filter(Boolean).map(esc).join(' · ')}</p></div>
     </div>
     <div class="pg-acts">
       ${canPage(p, 'manager') ? `<button type="button" class="pg-btn main" onclick="editPage('${jsq(p.id)}')">Edit page</button>` : ''}
@@ -12983,6 +13018,10 @@ function openPageForm(title) {
   document.getElementById('s-artist-name').readOnly = locked;
   document.getElementById('s-name-locked').hidden = !locked;
   hideNameTaken();
+  _handleEdited = false;
+  const hEl = document.getElementById('s-handle');
+  hEl.value = _editPage.handle || ''; hEl.readOnly = locked;
+  setHandleMsg(locked ? 'Verified pages keep their @. Ask PromoCat if it needs to change.' : _editPage.id ? handleLink(hEl.value) : 'Pick your @, or we’ll use your name.', '');
   for (const k in names) document.getElementById('s-' + k + '-head').textContent = names[k];
   showPagesView('edit');
   if (document.querySelector('.tab-panel.active')?.id !== 'panel-artist') switchTab('artist');
@@ -13027,10 +13066,13 @@ async function saveArtistProfile() {
       links, contacts: { booking: contact('booking'), mgmt: contact('mgmt'), pub: contact('pub') },
     };
     // Name taken: they can add their own wording; left blank, it gets the next number
+    const handle = cleanHandle(val('s-handle'));
+    if (_editPage.id || _handleEdited) body.handle = handle;
     const taken = !document.getElementById('s-name-taken').hidden;
     if (taken) { const sfx = val('s-name-suffix'); if (sfx) body.suffix = sfx; else body.auto = true; }
     const { ok, data } = _editPage.id ? await api('PUT', pageUrl(_editPage.id), body) : await api('POST', '/pages', body);
     if (!ok && data?.taken) { showNameTaken(name, data.suggestion); return; }
+    if (!ok && data?.handleTaken) { useHandle(data.suggestion || ''); setHandleMsg(`@${esc(handle)} is taken. Save again to use @${esc(data.suggestion || '')}, or pick another.`, 'bad'); document.getElementById('s-handle').focus(); return; }
     if (!ok) { notify('😾', data?.error || 'Could not save'); return; }
     hideNameTaken();
     if (data.page?.name && data.page.name !== name) notify('✓', 'Saved as ' + data.page.name);
@@ -19056,7 +19098,7 @@ async function syncPlaylistToCloud() {
 // ── ROSTER ──
 // ── SETTINGS FORM ──
 function clearSettingsForm() {
-  ['s-artist-name','s-tagline','s-bio','s-location','s-genre','s-press-quote','s-press-source',
+  ['s-artist-name','s-handle','s-tagline','s-bio','s-location','s-genre','s-press-quote','s-press-source',
    's-artist-photo-url','s-hero-url',
    's-booking-name','s-booking-email','s-booking-phone',
    's-mgmt-name','s-mgmt-email','s-mgmt-phone',
@@ -20474,11 +20516,11 @@ function searchConnectUsers(q) {
     if (document.getElementById('connect-search-input').value.trim() !== q) return; // typed on meanwhile
     const mineIds = new Set(myPages.map(p => p.id)), conn = new Map(labelConns.map(l => [l.id, l.status]));
     labels = labels.map(l => ({ ...l, mine: mineIds.has(l.id), connection: l.connection || conn.get(l.id) || null }));
-    const artistHtml = artists.map(a => `<div class="ppl-row"><button type="button" class="ppl-who" onclick="openPage('${jsq(a.id)}')"><span class="ppl-av sq">${a.photo ? `<img src="${esc(a.photo)}" alt="">` : ICON.star}</span><span><b>${esc(a.name)}${vMark(a)}</b><small>${mineIds.has(a.id) ? 'Your page' : 'Artist'}${a.tagline ? ' · ' + esc(a.tagline) : ''}</small></span></button></div>`).join('');
+    const artistHtml = artists.map(a => `<div class="ppl-row"><button type="button" class="ppl-who" onclick="openPage('${jsq(a.id)}')"><span class="ppl-av sq">${a.photo ? `<img src="${esc(a.photo)}" alt="">` : ICON.star}</span><span><b>${esc(a.name)}${vMark(a)}</b><small>${a.handle ? '@' + esc(a.handle) + ' · ' : ''}${mineIds.has(a.id) ? 'Your page' : 'Artist'}${a.tagline ? ' · ' + esc(a.tagline) : ''}</small></span></button></div>`).join('');
     const head = (t, n) => n ? `<h4 class="dir-h">${t}</h4>` : '';
     const status = u => (window._connectedCache || []).some(f => f.username === u.username) ? 'Connected'
       : (window._followingCache || []).some(f => f.username === u.username && f.status === 'pending') ? 'Requested' : '';
-    const labelHtml = head('Labels', labels.length) + labels.map(l => labelRow({ ...l, name: l.name }, (l.verified ? 'Verified label' : 'Label') + (l.tagline ? ' · ' + esc(l.tagline) : ''), l.mine ? '<small class="ppl-state">Your label</small>' : l.connection ? `<small class="ppl-state">${l.connection === 'accepted' ? 'Connected' : 'Requested'}</small>`
+    const labelHtml = head('Labels', labels.length) + labels.map(l => labelRow({ ...l, name: l.name }, (l.handle ? '@' + esc(l.handle) + ' · ' : '') + (l.verified ? 'Verified label' : 'Label') + (l.tagline ? ' · ' + esc(l.tagline) : ''), l.mine ? '<small class="ppl-state">Your label</small>' : l.connection ? `<small class="ppl-state">${l.connection === 'accepted' ? 'Connected' : 'Requested'}</small>`
       : `<button type="button" class="pg-btn main" onclick="labelConnect('${jsq(l.id)}','${jsq(l.name)}','request')">Connect</button>`)).join('');
     el.innerHTML = head('Artists', artists.length) + artistHtml + labelHtml + (!users ? '<p class="pg-empty">Search isn’t working right now. Try again in a moment.</p>'
       : !users.length ? (labels.length || artists.length ? '' : `<p class="pg-empty">No artists, labels or people called “${esc(q)}” on PromoCat.</p>`)

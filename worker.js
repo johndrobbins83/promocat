@@ -271,6 +271,9 @@ async function deleteUserAndFiles(env, username) {
   await env.PROMOCAT_KV.delete('storage:' + u);
   await env.PROMOCAT_KV.delete('user:'    + u);
   await dirDel(env, 'u', u);
+  if (env.NAMES) { const key = 'h~' + handleKey(u), had = (await names(env, { op: 'holder', key })).id || '';
+    if (had === 'u:' + u) await names(env, { op: 'swap', key, from: had, to: null });
+    else if (had.startsWith('u:' + u + '|')) await names(env, { op: 'swap', key, from: had, to: had.slice(u.length + 3) }); }
   await env.PROMOCAT_KV.delete('notif:'   + u);
   await env.PROMOCAT_KV.delete('procode:' + u);
 
@@ -444,11 +447,17 @@ async function handleRequest(request, env) {
       const existing = await env.PROMOCAT_KV.get(userKey);
       if (existing) return json({ error: 'Username already taken' }, 409, CORS);
 
+      const hk = handleKey(username);
+      if (!hk) return json({ error: 'A username needs at least one letter or number' }, 400, CORS);
+      if (env.NAMES && !(await names(env, { op: 'claim', key: 'h~' + hk, id: 'u:' + username.toLowerCase() })).ok)
+        return json({ error: 'That name is taken on PromoCat' }, 409, CORS);   // by a person, an artist or a label
+
       const salt     = randomSalt();
       const pwHash   = await hashPassword(password, salt);
       const userData = { username, salt, pwHash, createdAt: Date.now(), profiles: [],
         invitedBy: _inviteCreatedBy || null };
       await env.PROMOCAT_KV.put(userKey, JSON.stringify(userData));
+      await dirPut(env, 'u', username.toLowerCase(), userDirMeta(userData));
 
       // Notify johnadmin of new signup — write directly to KV (no helper dependency)
       try {
@@ -1017,7 +1026,7 @@ async function handleRequest(request, env) {
       if (url.searchParams.get('all') === '1') {   // the one search box: artists, labels and people
         const found = dirSearch(await dirAll(env), q, ['a', 'l', 'u'], user.username.toLowerCase());
         const card = e => e.kind === 'u' ? { username: e.id, name: e.n || e.id, displayName: e.n, tagline: e.t, photo: e.p }
-          : { id: e.id, type: e.kind === 'l' ? 'label' : 'artist', name: e.n, tagline: e.t, photo: e.p, verified: !!e.v, owner: e.o };
+          : { id: e.id, type: e.kind === 'l' ? 'label' : 'artist', name: e.n, tagline: e.t, photo: e.p, verified: !!e.v, owner: e.o, handle: e.h || '' };
         const of = k => found.filter(e => e.kind === k).slice(0, 8).map(card);
         return json({ ok: true, artists: of('a'), labels: of('l'), people: of('u') }, 200, CORS);
       }
@@ -3271,7 +3280,7 @@ async function loadPage(env, id) {
   return p ? upgradePage(p) : null;
 }
 async function putPage(env, page) {
-  await dirPut(env, page.type === 'label' ? 'l' : 'a', page.id, { n: page.name, t: page.tagline, p: page.photo, v: page.verified ? 1 : 0, o: page.createdBy }, page);
+  await dirPut(env, page.type === 'label' ? 'l' : 'a', page.id, { n: page.name, t: page.tagline, p: page.photo, v: page.verified ? 1 : 0, o: page.createdBy, h: page.handle || '' }, page);
   return env.PROMOCAT_KV.put('entity:' + page.id, JSON.stringify(page));
 }
 
@@ -3308,13 +3317,40 @@ export class Names {
   async seed() {   // the first time: every existing page keeps its name, oldest first
     if (await this.storage.get('seeded')) return;
     const pages = (await allPages(this.env)).map(upgradePage).sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0)), m = new Map();
-    for (const p of pages) { const k = nameKey(p.name); if (k && !m.has(k)) m.set('n:' + k, p.id); }
+    for (const p of pages) { const k = nameKey(p.name); if (k && !m.has('n:' + k)) m.set('n:' + k, p.id); }
     const all = [...m]; for (let i = 0; i < all.length; i += 100) await this.storage.put(Object.fromEntries(all.slice(i, i + 100)));
     await this.storage.put('seeded', 1);
+  }
+  // The first time handles are asked about: every person keeps their @username; then each page,
+  // oldest first, gets the @ of its name, shared with its owner if it's their own username,
+  // or the next number if someone else has it
+  async seedHandles() {
+    if (await this.storage.get('seededH')) return;
+    const held = new Map();
+    for (const k of await listReviews(this.env, 'user:')) {
+      const name = k.name.slice(5), hk = handleKey(name);
+      if (hk && !held.has(hk)) held.set(hk, 'u:' + name);
+    }
+    const pages = (await allPages(this.env)).map(upgradePage).sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
+    for (const p of pages) {
+      let h = cleanHandle(p.handle || defaultHandle(p)), hk = handleKey(h);
+      const mine = held.get(hk) === 'u:' + String(p.createdBy || '').toLowerCase();
+      if (mine) held.set(hk, held.get(hk) + '|' + p.id);
+      else {
+        if (held.has(hk) || RESERVED_NAMES.has(hk)) { let n = 2; while (held.has(hk + n)) n++; h = h.slice(0, 27) + n; hk = handleKey(h); }
+        held.set(hk, p.id);
+      }
+      p.handle = h; await putPage(this.env, p);   // also puts the @ in search
+    }
+    const all = [...held].map(([k, v]) => ['n:h~' + k, v]);
+    for (let i = 0; i < all.length; i += 100) await this.storage.put(Object.fromEntries(all.slice(i, i + 100)));
+    await this.storage.put('seededH', 1);
   }
   async fetch(request) {
     await this.seed();
     const b = await request.json(), k = 'n:' + String(b.key || ''), out = d => new Response(JSON.stringify(d));
+    if (String(b.key || '').startsWith('h~')) await this.seedHandles();
+    if (b.op === 'swap') { const had = (await this.storage.get(k)) || null; if (had !== (b.from || null)) return out({ taken: had }); if (b.to) await this.storage.put(k, b.to); else await this.storage.delete(k); return out({ ok: true }); }
     if (b.op === 'claim') { const had = await this.storage.get(k); if (had && had !== b.id) return out({ taken: had }); await this.storage.put(k, b.id); return out({ ok: true }); }
     if (b.op === 'release') { if (await this.storage.get(k) === b.id) await this.storage.delete(k); return out({ ok: true }); }
     if (b.op === 'next') { for (let n = 2; n < 1000; n++) if (!await this.storage.get(k + n)) return out({ n }); return out({ n: 1000 }); }
@@ -3323,12 +3359,51 @@ export class Names {
   }
 }
 
+// ── @handles: one set for people, artists and labels ──
+// @rundmt means one thing on PromoCat. People hold their username; a page holds the @ it picked
+// (its name by default). A page may share its owner's own username: then it's the same act.
+// Held by the name service as "h~<key>": "u:<username>", a page id, or "u:<username>|<page id>".
+const handleKey = v => String(v || '').normalize('NFKD').toLowerCase().replace(/[^a-z0-9]/g, '');
+const cleanHandle = v => String(v || '').normalize('NFKD').toLowerCase().replace(/^@/, '').replace(/[^a-z0-9_]/g, '').slice(0, 30);
+const defaultHandle = p => cleanHandle(p.name) || cleanHandle(String(p.id || '').split(':')[1]) || 'artist';
+const handleOf = p => p.handle || defaultHandle(p);
+const holderPage = v => (String(v || '').match(/(?:^|\|)((?:artist|label):[^|]+)$/) || [])[1] || null;
+// Take @wanted for this page. { handle } on success; { taken, suggestion } if someone else has it
+async function claimHandle(env, page, wanted, { auto = false } = {}) {
+  let h = cleanHandle(wanted);
+  if (h.replace(/_/g, '').length < 2) return { error: 'An @ needs at least 2 letters or numbers' };
+  if (!env.NAMES) return { handle: h };
+  const owner = 'u:' + String(page.createdBy || '').toLowerCase();
+  for (let tries = 0; tries < 6; tries++) {
+    const hk = handleKey(h), key = 'h~' + hk;
+    const had = RESERVED_NAMES.has(hk) ? 'reserved' : (await names(env, { op: 'holder', key })).id;
+    let got = false;
+    if (had === page.id || had === owner + '|' + page.id) got = true;
+    else if (!had) got = (await names(env, { op: 'claim', key, id: page.id })).ok;
+    else if (had === owner) got = (await names(env, { op: 'swap', key, from: owner, to: owner + '|' + page.id })).ok;   // their own username
+    if (got) {
+      if (page.handle && handleKey(page.handle) !== hk) await releaseHandle(env, page);
+      return { handle: h };
+    }
+    const n = (await names(env, { op: 'next', key })).n || 2, next = h.slice(0, 27) + n;
+    if (!auto) return { taken: true, handle: h, suggestion: next };
+    h = next;
+  }
+  return { error: 'Couldn’t find a free @. Try another.' };
+}
+async function releaseHandle(env, page) {
+  if (!env.NAMES || !page.handle) return;
+  const key = 'h~' + handleKey(page.handle), had = (await names(env, { op: 'holder', key })).id;
+  if (had === page.id) await names(env, { op: 'swap', key, from: had, to: null });
+  else if (had && had.endsWith('|' + page.id)) await names(env, { op: 'swap', key, from: had, to: had.split('|')[0] });
+}
+
 // ── The directory: one small entry per artist page, label page and person ──
 // Search reads only this (a list of keys with their metadata), never every record.
 // An entry is rewritten only when what it shows has changed.
 const dirPhoto = v => typeof v === 'string' && /^https:\/\/[^\s"'<>]{1,300}$/.test(v) ? v : '';
 async function dirPut(env, kind, id, m, rec) {
-  const meta = { n: String(m.n || '').slice(0, 80), t: String(m.t || '').slice(0, 60), p: dirPhoto(m.p), v: m.v ? 1 : 0, o: m.o || '' };
+  const meta = { n: String(m.n || '').slice(0, 80), t: String(m.t || '').slice(0, 60), p: dirPhoto(m.p), v: m.v ? 1 : 0, o: m.o || '', ...(m.h ? { h: String(m.h).slice(0, 30) } : {}) };
   const sig = JSON.stringify(meta);
   if (rec && rec._dir === sig) return;
   if (rec) rec._dir = sig;
@@ -3345,7 +3420,7 @@ async function dirAll(env) {
   if (_dirCache.list && Date.now() - _dirCache.at < 20000) return _dirCache.list;
   if (!await env.PROMOCAT_KV.get('dir:built')) {   // the first search: fill it from everything there is
     for (const k of await listReviews(env, 'user:')) { const u = await kvJson(env, k.name, null); if (u?.username) await dirPut(env, 'u', u.username.toLowerCase(), userDirMeta(u)); }
-    for (const p of await allPages(env)) { const pg = upgradePage(p); await dirPut(env, pg.type === 'label' ? 'l' : 'a', pg.id, { n: pg.name, t: pg.tagline, p: pg.photo, v: pg.verified ? 1 : 0, o: pg.createdBy }); }
+    for (const p of await allPages(env)) { const pg = upgradePage(p); await dirPut(env, pg.type === 'label' ? 'l' : 'a', pg.id, { n: pg.name, t: pg.tagline, p: pg.photo, v: pg.verified ? 1 : 0, o: pg.createdBy, h: handleOf(pg) }); }
     await env.PROMOCAT_KV.put('dir:built', String(Date.now()));
   }
   const list = (await listReviews(env, 'dir:')).filter(k => k.name !== 'dir:built' && k.metadata).map(k => {
@@ -3358,7 +3433,7 @@ async function dirAll(env) {
 function dirSearch(list, q, kinds, me) {
   const ql = q.toLowerCase(), qk = nameKey(q), email = q.includes('@');
   const score = e => {
-    const n = String(e.n || '').toLowerCase(), nk = nameKey(e.n), id = e.kind === 'u' ? e.id : '';
+    const n = String(e.n || '').toLowerCase(), nk = nameKey(e.n), id = e.kind === 'u' ? e.id : String(e.h || '');
     if (e.kind === 'u' && email) return id === ql ? 4 : 0;   // an email address only finds someone who already knows all of it
     if (nk && nk === qk || id === ql) return 4;
     if (n.startsWith(ql) || (qk && nk.startsWith(qk)) || (id && id.startsWith(ql))) return 3;
@@ -3573,14 +3648,14 @@ async function pageSnippets(env, page) {
   return out;
 }
 async function pageByHandle(env, handle) {
-  const key = nameKey(handle);
-  if (!key) return null;
-  if (env.NAMES) { const r = await names(env, { op: 'holder', key }); return r.id ? loadPage(env, r.id) : null; }
-  return (await allPages(env)).map(upgradePage).find(p => nameKey(p.name) === key) || null;   // tests without the name holder
+  const hk = handleKey(handle);
+  if (!hk) return null;
+  if (env.NAMES) { const id = holderPage((await names(env, { op: 'holder', key: 'h~' + hk })).id); return id ? loadPage(env, id) : null; }   // people have no public page
+  return (await allPages(env)).map(upgradePage).find(p => handleKey(handleOf(p)) === hk) || null;   // tests without the name holder
 }
 function publicCard(p) {
   const str = v => typeof v === 'string' ? v : '';
-  return { id: p.id, type: p.type, name: p.name, handle: p.handle || nameKey(p.name), verified: !!p.verified,
+  return { id: p.id, type: p.type, name: p.name, handle: handleOf(p), verified: !!p.verified,
     tagline: str(p.tagline), location: str(p.location), genre: str(p.genre), founded: str(p.founded), bio: str(p.bio),
     pressQuote: str(p.pressQuote), pressSource: str(p.pressSource),
     photo: dirPhoto(p.photo), heroImage: dirPhoto(p.heroImage), links: (p.links || []).filter(l => /^https?:\/\//i.test(l.url)).slice(0, 12) };
@@ -3604,13 +3679,13 @@ async function handlePublicPage(path, request, env, url, CORS) {
   const viewer = { loggedIn: !!me, onTeam: !!(me && page.team[me]), connected: false };
   if (me && !viewer.onTeam) for (const u of Object.keys(page.team))
     if ((await kvJson(env, connectionKey(me, u), null))?.status === 'accepted') { viewer.connected = true; break; }
-  const exp = passExp(), base = API_ORIGIN + '/p/' + encodeURIComponent(page.handle || nameKey(page.name)) + '/s/';
+  const exp = passExp(), base = API_ORIGIN + '/p/' + encodeURIComponent(handleOf(page)) + '/s/';
   const snippets = await Promise.all((await pageSnippets(env, page)).map(async (x, i) =>
     ({ title: x.title, artist: x.artist, len: x.len, pinned: x.pinned, src: base + i + '?e=' + exp + '&t=' + await audioHmac(env, 'p|' + page.id + '|' + i + '|' + exp) })));
   return json({ ok: true, page: publicCard(page), snippets, viewer }, 200, CORS);
 }
 
-const pageCard = p => ({ id: p.id, type: p.type, name: p.name, tagline: p.tagline || '', photo: p.photo || '', verified: !!p.verified });
+const pageCard = p => ({ id: p.id, type: p.type, name: p.name, handle: handleOf(p), tagline: p.tagline || '', photo: p.photo || '', verified: !!p.verified });
 
 async function areConnected(env, a, b) {
   return (await kvJson(env, connectionKey(a, b), null))?.status === 'accepted';
@@ -3711,6 +3786,7 @@ async function removePage(env, page) {
   for (const k of ['entity:', 'pageinbox:', 'backup:entity:']) await env.PROMOCAT_KV.delete(k + page.id);
   await names(env, { op: 'release', key: nameKey(page.name), id: page.id });
   for (const p of page.pins || []) await env.PROMOCAT_R2.delete(pinKey(page.id, p.id)).catch(() => {});
+  await releaseHandle(env, page);
   await dirDel(env, page.type === 'label' ? 'l' : 'a', page.id);
   for (const k of await listReviews(env, 'claim:' + page.id + ':')) await env.PROMOCAT_KV.delete(k.name);
 }
@@ -3778,7 +3854,11 @@ async function handlePages(path, request, env, url, CORS) {
     const got = await claimPageName(env, page, name, { suffix: body.suffix, auto: !!body.auto });
     if (got.taken) return json({ error: `"${got.name}" is already taken on PromoCat`, taken: true, suggestion: got.suggestion }, 409, CORS);
     if (got.error) return fail(got.error);
-    page.name = got.name; page.handle = got.key;
+    page.name = got.name;
+    const hg = await claimHandle(env, page, body.handle || defaultHandle(page), { auto: !body.handle });
+    if (hg.taken) { await names(env, { op: 'release', key: got.key, id: page.id }); return json({ error: `@${hg.handle} is taken`, handleTaken: true, suggestion: hg.suggestion }, 409, CORS); }
+    if (hg.error) { await names(env, { op: 'release', key: got.key, id: page.id }); return fail(hg.error); }
+    page.handle = hg.handle;
     await putPage(env, page);
     await setUserPage(env, me, page.id, true);
     if (page.type === 'artist') await syncProfileSummary(env, me);
@@ -3793,6 +3873,16 @@ async function handlePages(path, request, env, url, CORS) {
       if (s) labels.push({ ...pageCard(p), status: s.status });
     }
     return ok({ labels });
+  }
+
+  // GET /pages/handle?h=&page= — is this @ free (for that page, if it's being edited)?
+  if (parts[0] === 'handle' && method === 'GET') {
+    const h = cleanHandle(url.searchParams.get('h')), hk = handleKey(h), pid = url.searchParams.get('page') || '';
+    if (h.replace(/_/g, '').length < 2) return ok({ handle: h, free: false, why: 'short' });
+    if (RESERVED_NAMES.has(hk)) return ok({ handle: h, free: false });
+    const had = env.NAMES ? (await names(env, { op: 'holder', key: 'h~' + hk })).id : null;
+    const free = !had || (pid && (had === pid || had.endsWith('|' + pid))) || had === 'u:' + me;
+    return ok({ handle: h, free, suggestion: free ? null : h.slice(0, 27) + ((await names(env, { op: 'next', key: 'h~' + hk })).n || 2) });
   }
 
   // GET /pages/search?q=&type= — artist pages for label rosters, or labels to connect with
@@ -3833,7 +3923,7 @@ async function handlePages(path, request, env, url, CORS) {
     }
     const { team, roster, labels, senders = {}, autoSend, _dir, ...kit } = page;
     const claim = await kvJson(env, 'claim:' + page.id + ':' + me, null);
-    return ok({ page: { ...kit, handle: page.handle || nameKey(page.name), publicPage: page.publicPage !== false, snippetsAuto: page.snippetsAuto !== false, verified: !!page.verified, myClaim: claim ? { status: claim.status, code: claim.code } : null, myRole: team[me] || null, linked, connection: senders[me]?.status || null,
+    return ok({ page: { ...kit, handle: handleOf(page), publicPage: page.publicPage !== false, snippetsAuto: page.snippetsAuto !== false, verified: !!page.verified, myClaim: claim ? { status: claim.status, code: claim.code } : null, myRole: team[me] || null, linked, connection: senders[me]?.status || null,
                         ...(rank ? { team, autoSend: !!autoSend } : {}), ...(rank >= PAGE_RANK.manager ? { senders } : {}) } });
   }
 
@@ -3846,8 +3936,16 @@ async function handlePages(path, request, env, url, CORS) {
       if (got.taken) return json({ error: `"${got.name}" is already taken on PromoCat`, taken: true, suggestion: got.suggestion }, 409, CORS);
       if (got.error) return fail(got.error);
       await names(env, { op: 'release', key: nameKey(page.name), id: page.id });
-      page.name = got.name; page.handle = got.key;
+      page.name = got.name;
     } else if (wanted) page.name = wanted;   // only the capitals or spacing changed: still the same name
+    if (body.handle !== undefined && cleanHandle(body.handle) !== handleOf(page)) {
+      if (page.verified && user.role !== 'admin') return fail('This page is verified, so its @ is locked. Ask PromoCat to change it.', 403);
+      if (!page.handle) page.handle = defaultHandle(page);
+      const hg = await claimHandle(env, page, body.handle);
+      if (hg.taken) return json({ error: `@${hg.handle} is taken`, handleTaken: true, suggestion: hg.suggestion }, 409, CORS);
+      if (hg.error) return fail(hg.error);
+      page.handle = hg.handle;
+    }
     Object.assign(page, cleanKit(body));
     await putPage(env, page);
     if (page.type === 'artist') await syncProfileSummary(env, page.createdBy);
@@ -3967,14 +4065,14 @@ async function handlePages(path, request, env, url, CORS) {
     await putPage(env, page);
     _snipCache.delete(page.id);
     const have = await Promise.all((page.pins || []).map(p => env.PROMOCAT_R2.head(pinKey(page.id, p.id)).catch(() => null)));
-    return ok({ publicPage: page.publicPage !== false, snippetsAuto: page.snippetsAuto !== false, handle: page.handle || nameKey(page.name),
+    return ok({ publicPage: page.publicPage !== false, snippetsAuto: page.snippetsAuto !== false, handle: handleOf(page),
                 pins: (page.pins || []).map((p, i) => ({ id: p.id, url: 'r2://' + p.key, title: p.title, artist: p.artist, start: p.start, ready: !!have[i] })) });
   }
   // GET /pages/:id/public — the same, for the page's own team
   if (sub === 'public' && method === 'GET') {
     const no = need('manager'); if (no) return no;
     const have = await Promise.all((page.pins || []).map(p => env.PROMOCAT_R2.head(pinKey(page.id, p.id)).catch(() => null)));
-    return ok({ publicPage: page.publicPage !== false, snippetsAuto: page.snippetsAuto !== false, handle: page.handle || nameKey(page.name),
+    return ok({ publicPage: page.publicPage !== false, snippetsAuto: page.snippetsAuto !== false, handle: handleOf(page),
                 pins: (page.pins || []).map((p, i) => ({ id: p.id, url: 'r2://' + p.key, title: p.title, artist: p.artist, start: p.start, ready: !!have[i] })),
                 snippets: (await pageSnippets(env, page)).map(x => ({ title: x.title, artist: x.artist, pinned: x.pinned })) });
   }

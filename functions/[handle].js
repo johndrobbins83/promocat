@@ -5,7 +5,7 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': 
 const SECURITY = {
   'X-Content-Type-Options': 'nosniff', 'X-Frame-Options': 'SAMEORIGIN', 'Referrer-Policy': 'strict-origin-when-cross-origin',
   'Strict-Transport-Security': 'max-age=31536000', 'Content-Security-Policy': "frame-ancestors 'self'; base-uri 'self'; object-src 'none'",
-  'Cache-Control': 'no-cache',
+  'Cache-Control': 'no-cache', 'X-Robots-Tag': 'noindex, nofollow',   // reached through links artists share, not search engines
 };
 export async function onRequest(ctx) {
   let seg = '';
