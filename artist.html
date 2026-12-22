@@ -48,6 +48,7 @@ section { padding: 10px 22px 6px; } h2 { margin: 18px 0 8px; font-size: 18px; le
 <header class="top"><a class="brand" href="/"><img src="/favicon.png" alt="">PromoCat</a><a class="btn" id="cta" href="/#register">Join PromoCat</a></header>
 <main class="wrap" id="main"><p class="empty">Loading…</p></main>
 <audio id="au" preload="none"></audio>
+<script src="/report.js"></script>
 <script>
 const API_BASE = 'https://api.thepromocat.com';
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -58,7 +59,10 @@ const ICON = { play: '<svg viewBox="0 0 24 24"><path d="M7 4v16l13-8z"/></svg>',
 const handle = (() => { try { return decodeURIComponent(location.pathname.replace(/^\/@/, '').split('/')[0] || ''); } catch (e) { return ''; } })();
 const session = (() => { try { return JSON.parse(localStorage.getItem('promocat_session') || '{}'); } catch (e) { return {}; } })();
 const main = document.getElementById('main'), au = document.getElementById('au');
-let snips = [], cur = -1;
+let snips = [], cur = -1, shown = null;
+function openReport() {
+  if (typeof pcReport === 'function' && shown) pcReport({ kind: 'page', target: shown.id, name: shown.name, tracks: snips.map(s => ({ title: s.title, artist: s.artist })), track: cur >= 0 ? cur : '', token: session.token || '' });
+}
 
 if (session.token) { const c = document.getElementById('cta'); c.textContent = 'Open PromoCat'; c.href = '/'; }
 
@@ -72,7 +76,7 @@ async function load() {
   const p = d.page, v = d.viewer || {};
   // Connected with the artist (or on their team): the full page inside PromoCat, with what they sent you
   if ((v.connected || v.onTeam) && !new URLSearchParams(location.search).has('view')) { location.replace('/#page=' + encodeURIComponent(p.id)); return; }
-  snips = d.snippets || [];
+  snips = d.snippets || []; shown = p;
   document.title = p.name + ' on PromoCat';
   const line = ['@' + p.handle, p.tagline, p.genre, p.location, p.type === 'label' && p.founded ? 'Since ' + p.founded : ''].filter(Boolean).map(esc).join(' · ');
   main.innerHTML = `
@@ -90,6 +94,7 @@ async function load() {
       <p class="note">30-second previews.</p></section>` : ''}
     ${p.pressQuote || p.bio ? `<section><h2>About</h2>${p.pressQuote ? `<blockquote>${esc(p.pressQuote)}${p.pressSource ? `<cite>${esc(p.pressSource)}</cite>` : ''}</blockquote>` : ''}${p.bio ? `<p class="bio">${esc(p.bio)}</p>` : ''}</section>` : ''}
     ${p.links?.length ? `<section><h2>Links</h2><div class="links">${p.links.map(l => `<a href="${safe(l.url)}" target="_blank" rel="noopener noreferrer">${esc(l.label)}</a>`).join('')}</div></section>` : ''}
+    <p class="note" style="padding:28px 22px 0"><a href="#" onclick="openReport();return false">Report this page</a></p>
     ${v.loggedIn ? '' : `<div class="join"><p>Connect with ${esc(p.name)} on PromoCat to hear the full tracks they send you.</p><a class="btn main" href="/#register">Join PromoCat</a> <a class="btn" href="/?next=${encodeURIComponent(location.pathname)}">Log in</a></div>`}`;
 }
 

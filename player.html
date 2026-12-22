@@ -740,7 +740,7 @@ body.ska-mode .brand { color: #fff; -webkit-text-stroke: 2px #000; font-family: 
     Powered by <a href="https://thepromocat.com" target="_blank">PromoCat</a>
     &nbsp;·&nbsp;
     <a href="https://thepromocat.com" target="_blank">Upload your own music</a>
-    <div class="footer-note">Whoever sent this link can see what's played.</div>
+    <div class="footer-note">Whoever sent this link can see what's played. · <a href="#" id="report-link" onclick="openReport();return false" style="color:inherit;font-weight:400;text-decoration:underline">Report</a></div>
   </div>
   <a id="dl-btn" class="download-btn" href="#" download>⬇ Download</a>
 </div>
@@ -1311,7 +1311,7 @@ async function init() {
     showError('Could not load playlist. Please try again.');
   }
 }
-const deadLink = state => ({ off: 'The sender has turned this link off.', expired: 'This link has expired. Ask the sender for a new one.' })[state] || 'Playlist not found or is empty.';
+const deadLink = state => ({ off: 'The sender has turned this link off.', expired: 'This link has expired. Ask the sender for a new one.', removed: 'This link was taken down after a report.' })[state] || 'Playlist not found or is empty.';
 
 function openPlaylist(data) {
     document.title = (data.name || 'Playlist') + ' — PromoCat';
@@ -1586,7 +1586,7 @@ function renderList() {
       <div class="track-num">${String(i+1).padStart(2,'0')}</div>
       <div class="track-info">
         <div class="track-title">${esc(t.title || 'Unknown')}</div>
-        <div class="track-sub">${esc([t.artist, String(t.genre || '').toUpperCase(), t.bpm ? t.bpm + ' BPM' : ''].filter(Boolean).join(' · '))}${t.src ? '' : ' <span class="track-pv">· no preview yet</span>'}</div>
+        <div class="track-sub">${esc([t.artist, String(t.genre || '').toUpperCase(), t.bpm ? t.bpm + ' BPM' : ''].filter(Boolean).join(' · '))}${t.src ? '' : ` <span class="track-pv">· ${t.takenDown ? 'taken down after a report' : 'no preview yet'}</span>`}</div>
       </div>
     </div>
   `).join('');
@@ -1619,6 +1619,15 @@ function showError(msg) {
 
 // ── START ──────────────────────────────────────────────────────────────
 init();
+</script>
+<script src="/report.js"></script>
+<script>
+// Report stolen or illegal music in this link (anyone can, signed in or not)
+function openReport() {
+  if (typeof pcReport !== 'function' || !slug) return;
+  pcReport({ kind: 'link', target: slug, name: document.getElementById('playlist-name')?.textContent || '', tracks: (playlist || []).map(t => ({ title: t.title, artist: t.artist })),
+    track: curIdx >= 0 ? curIdx : '', token: _store('promocat_session').token || '' });
+}
 </script>
 </body>
 </html>

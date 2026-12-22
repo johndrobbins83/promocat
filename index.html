@@ -4590,6 +4590,11 @@ body { background: var(--s-base) !important; overflow: hidden !important; height
 .pg-code { display: flex; align-items: center; gap: 10px; margin: 4px 0 16px; padding: 12px 14px; border-radius: 10px; background: var(--s-2); }
 .pg-code code { flex: 1; min-width: 0; font: 700 18px/1.3 ui-monospace, Menlo, Consolas, monospace; letter-spacing: .03em; overflow-wrap: anywhere; user-select: all; }
 .pg-verify .finput { width: 100%; box-sizing: border-box; margin-bottom: 10px; } .pg-verify label { display: block; margin: 0 0 4px; font-size: 13px; font-weight: 600; }
+.notif-on { display: flex; align-items: center; gap: 10px; padding: 10px 14px; border-bottom: 1px solid var(--border-lo); font: 13px/1.35 Inter, sans-serif; color: var(--text-muted); }
+.notif-on[hidden] { display: none; } .notif-on span { flex: 1; }
+.pg-down { margin: 14px 20px 0; padding: 12px 14px; border-radius: 10px; background: rgba(255,138,122,.12); color: #ffc2b8; font-size: 14px; }
+.flag-row { padding: 12px 14px; border-bottom: 1px solid var(--border-lo); font: 14px/1.45 Inter, sans-serif; } .flag-row p { margin: 4px 0; }
+.flag-row small { color: var(--text-muted); } .flag-row a { color: #7fd9a8; } .flag-row .pg-acts { padding: 8px 0 0; } .flag-st { font-weight: 700; } .flag-st.open { color: #ffb4a8; }
 .pg-at { display: flex; align-items: center; gap: 0; } .pg-at span { padding: 0 8px 0 2px; font-weight: 700; color: var(--s-dim); } .pg-at input { flex: 1; min-width: 0; }
 .pg-hint.ok { color: var(--s-acc); } .pg-hint.bad { color: #ffc27a; }
 .pg-taken { margin-top: 8px; padding: 12px 14px; border-radius: 10px; background: color-mix(in srgb, #ffc27a 14%, transparent); font-size: 14px; line-height: 1.5; }
@@ -4968,6 +4973,7 @@ html.guest body > :not(#landing):not(#login-modal):not(#notif) { visibility: hid
 .login-err, .login-ok { font-size: 14px; line-height: 1.4; } .login-err { color: #ff9a8f; } .login-ok { color: #7ff0b1; }
 </style>
   <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
+  <script src="/report.js" defer></script>
 </head>
 <body>
 <!-- ════════ LANDING PAGE — signed-out visitors (html.guest) ════════ -->
@@ -5445,76 +5451,7 @@ html.guest body > :not(#landing):not(#login-modal):not(#notif) { visibility: hid
             <button class="filter-toggle" id="ft-genre" onclick="toggleFilter('genre')" data-tip="FILTER BY GENRE"><span class="active-dot"></span>Genre <span class="arrow">▼</span></button>
             <div class="filter-dropdown" id="fd-genre" style="flex-direction:column;flex-wrap:nowrap;min-width:200px;max-height:min(70vh,420px);overflow-y:auto;padding:4px;">
               <button class="cat-btn on" data-genre="all" onclick="setGenre('all');closeFilters()">ALL GENRES</button>
-              <!-- ELECTRONIC -->
-              <div class="genre-group">
-                <button class="genre-group-hdr" onclick="toggleGenreGroup(this)">⚡ ELECTRONIC <span class="genre-arrow">▶</span></button>
-                <div class="genre-group-body">
-                  <button class="cat-btn" data-genre="drum-and-bass"  onclick="setGenre('drum-and-bass');closeFilters()">Drum and Bass</button>
-                  <button class="cat-btn" data-genre="dubstep"        onclick="setGenre('dubstep');closeFilters()">Dubstep</button>
-                  <button class="cat-btn" data-genre="ambient"        onclick="setGenre('ambient');closeFilters()">Ambient</button>
-                  <button class="cat-btn" data-genre="chill-out"      onclick="setGenre('chill-out');closeFilters()">Chill Out</button>
-                  <button class="cat-btn" data-genre="jungle"         onclick="setGenre('jungle');closeFilters()">Jungle</button>
-                  <button class="cat-btn" data-genre="glitch-hop"     onclick="setGenre('glitch-hop');closeFilters()">Glitch Hop</button>
-                  <button class="cat-btn" data-genre="idm"            onclick="setGenre('idm');closeFilters()">IDM</button>
-                  <button class="cat-btn" data-genre="breaks"         onclick="setGenre('breaks');closeFilters()">Breaks</button>
-                  <button class="cat-btn" data-genre="house"          onclick="setGenre('house');closeFilters()">House</button>
-                  <button class="cat-btn" data-genre="techno"         onclick="setGenre('techno');closeFilters()">Techno</button>
-                  <button class="cat-btn" data-genre="edm"            onclick="setGenre('edm');closeFilters()">EDM</button>
-                  <button class="cat-btn" data-genre="trap"           onclick="setGenre('trap');closeFilters()">Trap</button>
-                  <button class="cat-btn" data-genre="uk-garage"      onclick="setGenre('uk-garage');closeFilters()">UK Garage</button>
-                  <button class="cat-btn" data-genre="trip-hop"       onclick="setGenre('trip-hop');closeFilters()">Trip Hop</button>
-                </div>
-              </div>
-              <!-- HIP HOP -->
-              <div class="genre-group">
-                <button class="genre-group-hdr" onclick="toggleGenreGroup(this)">🎤 HIP HOP <span class="genre-arrow">▶</span></button>
-                <div class="genre-group-body">
-                  <button class="cat-btn" data-genre="trap-rap"       onclick="setGenre('trap-rap');closeFilters()">Trap (Rap)</button>
-                  <button class="cat-btn" data-genre="beats-pieces"   onclick="setGenre('beats-pieces');closeFilters()">Beats &amp; Pieces</button>
-                  <button class="cat-btn" data-genre="alt-hip-hop"    onclick="setGenre('alt-hip-hop');closeFilters()">Alt Hip Hop</button>
-                  <button class="cat-btn" data-genre="uk-hip-hop"     onclick="setGenre('uk-hip-hop');closeFilters()">UK Hip Hop</button>
-                  <button class="cat-btn" data-genre="hardcore"       onclick="setGenre('hardcore');closeFilters()">Hardcore</button>
-                  <button class="cat-btn" data-genre="drill"          onclick="setGenre('drill');closeFilters()">Drill</button>
-                  <button class="cat-btn" data-genre="boom-bap"       onclick="setGenre('boom-bap');closeFilters()">Boom Bap</button>
-                </div>
-              </div>
-              <!-- ROCK / POP -->
-              <div class="genre-group">
-                <button class="genre-group-hdr" onclick="toggleGenreGroup(this)">🎸 ROCK / POP <span class="genre-arrow">▶</span></button>
-                <div class="genre-group-body">
-                  <button class="cat-btn" data-genre="rock"           onclick="setGenre('rock');closeFilters()">Rock</button>
-                  <button class="cat-btn" data-genre="punk"           onclick="setGenre('punk');closeFilters()">Punk</button>
-                  <button class="cat-btn" data-genre="metal"          onclick="setGenre('metal');closeFilters()">Metal</button>
-                  <button class="cat-btn" data-genre="folk"           onclick="setGenre('folk');closeFilters()">Folk</button>
-                  <button class="cat-btn" data-genre="indie"          onclick="setGenre('indie');closeFilters()">Indie</button>
-                  <button class="cat-btn" data-genre="pop"            onclick="setGenre('pop');closeFilters()">Pop</button>
-                  <button class="cat-btn" data-genre="ska"            onclick="setGenre('ska');closeFilters()">Ska</button>
-                  <button class="cat-btn" data-genre="emo"            onclick="setGenre('emo');closeFilters()">Emo</button>
-                  <button class="cat-btn" data-genre="psych"          onclick="setGenre('psych');closeFilters()">Psych</button>
-                </div>
-              </div>
-              <!-- COUNTRY -->
-              <div class="genre-group">
-                <button class="genre-group-hdr" onclick="toggleGenreGroup(this)">🤠 COUNTRY <span class="genre-arrow">▶</span></button>
-                <div class="genre-group-body">
-                  <button class="cat-btn" data-genre="modern-country" onclick="setGenre('modern-country');closeFilters()">Modern</button>
-                  <button class="cat-btn" data-genre="outlaw"         onclick="setGenre('outlaw');closeFilters()">Outlaw</button>
-                  <button class="cat-btn" data-genre="bluegrass"      onclick="setGenre('bluegrass');closeFilters()">Bluegrass</button>
-                  <button class="cat-btn" data-genre="blues"          onclick="setGenre('blues');closeFilters()">Blues</button>
-                </div>
-              </div>
-              <!-- OTHER -->
-              <div class="genre-group">
-                <button class="genre-group-hdr" onclick="toggleGenreGroup(this)">🎵 OTHER <span class="genre-arrow">▶</span></button>
-                <div class="genre-group-body">
-                  <button class="cat-btn" data-genre="jazz"           onclick="setGenre('jazz');closeFilters()">Jazz</button>
-                  <button class="cat-btn" data-genre="classical"      onclick="setGenre('classical');closeFilters()">Classical</button>
-                  <button class="cat-btn" data-genre="reggae"         onclick="setGenre('reggae');closeFilters()">Reggae</button>
-                  <button class="cat-btn" data-genre="dancehall"      onclick="setGenre('dancehall');closeFilters()">Dancehall</button>
-                  <button class="cat-btn" data-genre="comedy"         onclick="setGenre('comedy');closeFilters()">Comedy</button>
-                  <button class="cat-btn" data-genre="spoken"         onclick="setGenre('spoken');closeFilters()">Spoken</button>
-                </div>
-              </div>
+              <div id="genre-groups"></div>
             </div>
           </div>
           <div class="filter-group" id="fg-sort">
@@ -5715,59 +5652,7 @@ html.guest body > :not(#landing):not(#login-modal):not(#notif) { visibility: hid
             </div>
             <div class="frow">
               <label class="flbl" for="f-genre">GENRE</label>
-              <select class="finput" id="f-genre" style="cursor:pointer;">
-                <option value="">— Select Genre —</option>
-                <optgroup label="⚡ Electronic">
-                  <option value="drum-and-bass">Drum and Bass</option>
-                  <option value="dubstep">Dubstep</option>
-                  <option value="ambient">Ambient</option>
-                  <option value="chill-out">Chill Out</option>
-                  <option value="jungle">Jungle</option>
-                  <option value="glitch-hop">Glitch Hop</option>
-                  <option value="idm">IDM</option>
-                  <option value="breaks">Breaks</option>
-                  <option value="house">House</option>
-                  <option value="techno">Techno</option>
-                  <option value="edm">EDM</option>
-                  <option value="trap">Trap</option>
-                  <option value="uk-garage">UK Garage</option>
-                  <option value="trip-hop">Trip Hop</option>
-                </optgroup>
-                <optgroup label="🎤 Hip Hop">
-                  <option value="trap-rap">Trap (Rap)</option>
-                  <option value="beats-pieces">Beats &amp; Pieces</option>
-                  <option value="alt-hip-hop">Alt Hip Hop</option>
-                  <option value="uk-hip-hop">UK Hip Hop</option>
-                  <option value="hardcore">Hardcore</option>
-                  <option value="drill">Drill</option>
-                  <option value="boom-bap">Boom Bap</option>
-                </optgroup>
-                <optgroup label="🎸 Rock / Pop">
-                  <option value="rock">Rock</option>
-                  <option value="punk">Punk</option>
-                  <option value="metal">Metal</option>
-                  <option value="folk">Folk</option>
-                  <option value="indie">Indie</option>
-                  <option value="pop">Pop</option>
-                  <option value="ska">Ska</option>
-                  <option value="emo">Emo</option>
-                  <option value="psych">Psych</option>
-                </optgroup>
-                <optgroup label="🤠 Country">
-                  <option value="modern-country">Modern</option>
-                  <option value="outlaw">Outlaw</option>
-                  <option value="bluegrass">Bluegrass</option>
-                  <option value="blues">Blues</option>
-                </optgroup>
-                <optgroup label="🎵 Other">
-                  <option value="jazz">Jazz</option>
-                  <option value="classical">Classical</option>
-                  <option value="reggae">Reggae</option>
-                  <option value="dancehall">Dancehall</option>
-                  <option value="comedy">Comedy</option>
-                  <option value="spoken">Spoken</option>
-                </optgroup>
-              </select>
+              <select class="finput" id="f-genre" style="cursor:pointer;"><option value="">— Select Genre —</option></select>
             </div>
             <div class="frow">
               <label class="flbl">🎛️ CATEGORY</label>
@@ -6515,6 +6400,10 @@ html.guest body > :not(#landing):not(#login-modal):not(#notif) { visibility: hid
             </div>
           </div>
 <div class="settings-section">
+            <div class="settings-hdr" onclick="toggleSettingsSection(this);if(this.parentElement.classList.contains('open'))renderFlags()">🚩 REPORTS <span class="side-badge" data-flags-badge hidden></span></div>
+            <div class="settings-content" style="padding:0;"><div id="admin-flags-m"></div></div>
+          </div>
+<div class="settings-section">
             <div class="settings-hdr" onclick="toggleSettingsSection(this);if(this.parentElement.classList.contains('open'))renderPageClaims()">✔️ PAGE VERIFICATION <span class="side-badge" data-claims-badge hidden></span></div>
             <div class="settings-content" style="padding:0;"><div id="admin-claims-m"></div></div>
           </div>
@@ -6544,7 +6433,7 @@ html.guest body > :not(#landing):not(#login-modal):not(#notif) { visibility: hid
             </div>
           </div>
           <div class="settings-section">
-            <div class="settings-hdr" onclick="toggleSettingsSection(this)">📢 MASS MESSAGE</div>
+            <div class="settings-hdr" onclick="toggleSettingsSection(this);if(this.parentElement.classList.contains('open'))massPreview('-m')">📢 MASS MESSAGE</div>
             <div class="settings-content">
               <div class="frow">
                 <label class="flbl">TITLE</label>
@@ -6554,7 +6443,26 @@ html.guest body > :not(#landing):not(#login-modal):not(#notif) { visibility: hid
                 <label class="flbl">MESSAGE</label>
                 <textarea class="finput" id="mass-msg-body-m" rows="4" placeholder="Write your announcement…" style="resize:vertical;min-height:80px;"></textarea>
               </div>
-              <button class="promo-btn primary" onclick="sendMassMessage(document.getElementById('mass-msg-title-m').value,document.getElementById('mass-msg-body-m').value)" style="width:100%;padding:12px;">📢 SEND TO ALL USERS</button>
+                  <div class="frow">
+                    <label class="flbl" for="mass-msg-to-m">👥 SEND TO</label>
+                    <select class="finput" id="mass-msg-to-m" onchange="massPreview('-m')">
+                      <option value="all">Everyone</option>
+                      <option value="teams">People on an artist or label page</option>
+                      <option value="unverified">Owners of pages that aren’t verified yet</option>
+                    </select>
+                  </div>
+                  <div class="frow">
+                    <label class="flbl" for="mass-msg-go-m">👉 TAPPING IT OPENS</label>
+                    <select class="finput" id="mass-msg-go-m">
+                      <option value="">PromoCat</option>
+                      <option value="verify">Their own page, on Get verified</option>
+                      <option value="artist">Artists &amp; Labels</option>
+                      <option value="inbox">Their promos</option>
+                      <option value="connections">People</option>
+                    </select>
+                  </div>
+                  <p class="pg-hint" id="mass-msg-reach-m" style="margin:0 0 8px"></p>
+              <button class="promo-btn primary" onclick="sendMassMessage(document.getElementById('mass-msg-title-m').value,document.getElementById('mass-msg-body-m').value,'-m')" style="width:100%;padding:12px;">📢 SEND TO ALL USERS</button>
             </div>
           </div>
         </div>
@@ -6590,6 +6498,14 @@ html.guest body > :not(#landing):not(#login-modal):not(#notif) { visibility: hid
                 <div style="background:var(--win-bg);padding:10px;text-align:center;"><div style="font-family:Inter,sans-serif;font-size:22px;font-weight:700;color:var(--cat-orange);" id="m-minutes">—</div><div style="font-family:Inter,sans-serif;font-size:10px;color:var(--text-muted);margin-top:3px;letter-spacing:.5px;">MINS</div></div>
                 <div style="background:var(--win-bg);padding:10px;text-align:center;"><div style="font-family:Inter,sans-serif;font-size:22px;font-weight:700;color:var(--cat-orange);" id="m-downloads">—</div><div style="font-family:Inter,sans-serif;font-size:10px;color:var(--text-muted);margin-top:3px;letter-spacing:.5px;">DL</div></div>
               </div>
+            </div>
+
+            <!-- Reports of illegal or stolen material -->
+            <div style="border-bottom:1px solid var(--border-lo);">
+              <div style="display:flex;align-items:center;padding:10px 14px;background:var(--pl-bar-bg);">
+                <button class="promo-btn" style="padding:4px 8px;font-size:11px;margin-right:6px;" onclick="renderFlags()" aria-label="Reload reports">↻</button><span style="font-family:Inter,sans-serif;font-size:12px;font-weight:700;color:var(--cat-orange);letter-spacing:.5px;">🚩 REPORTS</span> <span class="side-badge" data-flags-badge hidden style="margin-left:8px"></span>
+              </div>
+              <div id="admin-flags"></div>
             </div>
 
             <!-- Page verification requests -->
@@ -6638,6 +6554,25 @@ html.guest body > :not(#landing):not(#login-modal):not(#notif) { visibility: hid
                     <label class="flbl" for="mass-msg-body">✉️ MESSAGE</label>
                     <textarea class="finput" id="mass-msg-body" rows="4" placeholder="Write your announcement…" style="resize:vertical;min-height:80px;"></textarea>
                   </div>
+                  <div class="frow">
+                    <label class="flbl" for="mass-msg-to">👥 SEND TO</label>
+                    <select class="finput" id="mass-msg-to" onchange="massPreview('')">
+                      <option value="all">Everyone</option>
+                      <option value="teams">People on an artist or label page</option>
+                      <option value="unverified">Owners of pages that aren’t verified yet</option>
+                    </select>
+                  </div>
+                  <div class="frow">
+                    <label class="flbl" for="mass-msg-go">👉 TAPPING IT OPENS</label>
+                    <select class="finput" id="mass-msg-go">
+                      <option value="">PromoCat</option>
+                      <option value="verify">Their own page, on Get verified</option>
+                      <option value="artist">Artists &amp; Labels</option>
+                      <option value="inbox">Their promos</option>
+                      <option value="connections">People</option>
+                    </select>
+                  </div>
+                  <p class="pg-hint" id="mass-msg-reach" style="margin:0 0 8px"></p>
                   <div style="display:flex;gap:8px;align-items:center;margin-top:4px;">
                     <button class="promo-btn primary" onclick="sendMassMessage()" style="flex:1;">📢 SEND TO ALL</button>
                     <span id="mass-msg-status" style="font-family:Inter,sans-serif;font-size:12px;color:var(--lcd-green);"></span>
@@ -7359,6 +7294,7 @@ html.guest body > :not(#landing):not(#login-modal):not(#notif) { visibility: hid
       <button class="notif-panel-btn" onclick="toggleNotifPanel()">✕</button>
     </div>
   </div>
+  <div class="notif-on" id="notif-on" hidden><span>Get alerts on this device, even when PromoCat is closed.</span><button type="button" class="notif-panel-btn" onclick="turnOnAlerts()">TURN ON</button></div>
   <div class="notif-list" id="notif-list">
     <div class="notif-empty">NO NOTIFICATIONS YET</div>
   </div>
@@ -7531,6 +7467,7 @@ const ICON = (() => {
     camera: 'M9 4 7.200 6H4a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-3.200L15 4zm3 4.500a4.500 4.500 0 1 1 0 9 4.500 4.500 0 0 1 0-9m0 2a2.500 2.500 0 1 0 0 5 2.500 2.500 0 0 0 0-5',
     code: 'm9.400 16.600-4.600-4.600 4.600-4.600L8 6l-6 6 6 6zm5.200 0 4.600-4.600-4.600-4.600L16 6l6 6-6 6z', palette: 'M12 3a9 9 0 0 0 0 18c1 0 1.500-.700 1.500-1.500 0-1-1-1.300-1-2.500 0-.800.700-1.500 1.500-1.500h2a5 5 0 0 0 5-5c0-4.200-4-7.500-9-7.500M6.500 12a1.500 1.500 0 1 1 0-3 1.500 1.500 0 0 1 0 3m3-4a1.500 1.500 0 1 1 0-3 1.500 1.500 0 0 1 0 3m5 0a1.500 1.500 0 1 1 0-3 1.500 1.500 0 0 1 0 3m3 4a1.500 1.500 0 1 1 0-3 1.500 1.500 0 0 1 0 3',
     refresh: 'M17.600 6.400A8 8 0 1 0 19.700 14h-2.100a6 6 0 1 1-1.400-6.200L13 11h8V3z',
+    flag: 'M5 2h2v1h12l-2 5 2 5H7v9H5z',
   };
   const o = {}; for (const k in p) o[k] = `<svg viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="${p[k]}"/></svg>`;
   return o;
@@ -8298,7 +8235,17 @@ async function revokeInvite(code) {
   } catch(e) { notify('😾', 'Server unreachable'); }
 }
 
-async function sendMassMessage(titleArg, bodyArg) {
+// How many people a mass message reaches, and how many get it as an alert on their device
+async function massPreview(sfx = '') {
+  const to = document.getElementById('mass-msg-to' + sfx)?.value || 'all', el = document.getElementById('mass-msg-reach' + sfx);
+  if (to === 'unverified') { const g = document.getElementById('mass-msg-go' + sfx); if (g && !g.value) g.value = 'verify'; }
+  let r; try { r = await api('POST', '/admin/mass-message', { audience: to, dryRun: true }); } catch(e) { r = { ok: false }; }
+  if (el) el.textContent = r.ok ? massReach(r.data) : '';
+  return r.ok ? r.data : null;
+}
+const massReach = d => `Reaches ${d.people} ${d.people === 1 ? 'person' : 'people'}: ${d.push} as an alert on their device, the rest in the bell when they next open PromoCat.`;
+
+async function sendMassMessage(titleArg, bodyArg, sfxArg) {
   // Support both desktop (no args, reads from IDs) and mobile (args passed directly)
   const title  = titleArg !== undefined ? titleArg.trim()
                    : (document.getElementById('mass-msg-title')?.value.trim() || '');
@@ -8311,11 +8258,14 @@ async function sendMassMessage(titleArg, bodyArg) {
     if (status) status.textContent = '⚠ Please write a message first';
     return;
   }
-  const fullMsg = title ? `[${title}] ${body}` : body;
-  if (!confirm(`Send this message to ALL users?\n\n"${fullMsg}"`)) return;
+  const sfx = sfxArg || '', audience = document.getElementById('mass-msg-to' + sfx)?.value || 'all', go = document.getElementById('mass-msg-go' + sfx)?.value || '';
+  const reach = await massPreview(sfx);
+  if (reach && !reach.people) { notify('😾', 'Nobody to send that to'); return; }
+  const toWho = { all: 'everyone', teams: 'people on artist and label pages', unverified: 'owners of pages that aren’t verified yet' }[audience];
+  if (!confirm(`Send to ${toWho}?\n${reach ? massReach(reach) + '\n' : ''}\n${title || 'PromoCat'}\n${body}`)) return;
   if (status) status.textContent = '⏳ Sending…';
   try {
-    const { ok, data } = await api('POST', '/admin/mass-message', { message: fullMsg });
+    const { ok, data } = await api('POST', '/admin/mass-message', { title, message: body, audience, go });
     if (!ok) {
       notify('😾', data?.error || 'Failed to send');
       if (status) status.textContent = '😾 ' + (data?.error || 'Failed');
@@ -8814,6 +8764,65 @@ async function renderPageClaims() {
         <button type="button" class="pg-btn danger" onclick="decideClaim(${i},'deny')">Deny</button></div></div>`; }).join('');
   for (const el of els) el.innerHTML = html;
 }
+// ── Reports (illegal or stolen material): PromoCat reviews them here ──
+let _flags = [];
+const FLAG_WHY = { stolen: 'Stolen / no permission', illegal: 'Illegal', other: 'Other' };
+async function renderFlags() {
+  const els = ['admin-flags', 'admin-flags-m'].map(id => document.getElementById(id)).filter(Boolean);
+  let r; try { r = await api('GET', '/admin/flags', null); } catch(e) { r = { ok: false }; }
+  _flags = r.ok ? r.data.flags || [] : [];
+  const open = _flags.filter(f => f.status === 'open').length;
+  document.querySelectorAll('[data-flags-badge]').forEach(b => { b.hidden = !open; b.textContent = open || ''; });
+  const html = !r.ok ? '<p class="pg-empty">Could not load reports.</p>' : !_flags.length ? '<p class="pg-empty">No reports. 🎉</p>'
+    : _flags.map((f, i) => `<div class="flag-row">
+      <p><span class="flag-st ${f.status}">${{ open: 'New', blocked: 'Taken down', dismissed: 'Left up', restored: 'Put back' }[f.status] || esc(f.status)}</span> · <b>${esc(f.what)}</b></p>
+      <p>${esc(FLAG_WHY[f.reason] || f.reason)}${f.holder ? ' · says they own the rights' : ''} · <small>${f.kind === 'link' ? 'Shared link' : f.kind === 'page' ? 'Page' : 'Sent track'}${f.owner ? ' by @' + esc(f.owner) : ''}</small></p>
+      ${f.details ? `<p>“${esc(f.details)}”</p>` : ''}
+      <p><small>From ${f.by ? '@' + esc(f.by) : 'someone not signed in'}${f.email ? ` · <a href="mailto:${esc(f.email)}">${esc(f.email)}</a>` : ''} · ${new Date(f.at).toLocaleString()}${f.note ? ' · note: ' + esc(f.note) : ''}</small></p>
+      <div class="pg-acts">
+        ${f.key ? `<button type="button" class="pg-btn" onclick="listenFlag(${i})">Listen</button>` : ''}
+        ${f.kind === 'link' ? `<button type="button" class="pg-btn" onclick="window.open('/player#p=${encodeURIComponent(f.target)}','_blank')">Open link</button>` : ''}
+        ${f.kind === 'page' ? `<button type="button" class="pg-btn" onclick="openPage('${jsq(f.target)}')">Open page</button>` : ''}
+        ${f.status === 'open' || f.status === 'dismissed' || f.status === 'restored' ? `<button type="button" class="pg-btn danger" onclick="decideFlag(${i},'block')">Take down ${f.key ? 'track' : f.kind === 'link' ? 'link' : 'page'}</button>` : ''}
+        ${f.status === 'open' ? `<button type="button" class="pg-btn" onclick="decideFlag(${i},'dismiss')">Leave it up</button>` : ''}
+        ${f.status === 'blocked' ? `<button type="button" class="pg-btn" onclick="decideFlag(${i},'restore')">Put it back</button>` : ''}
+      </div></div>`).join('');
+  for (const el of els) el.innerHTML = html;
+}
+let _flagAudio = null;
+async function listenFlag(i) {
+  const f = _flags[i]; if (!f) return;
+  if (_flagAudio && !_flagAudio.paused) { _flagAudio.pause(); return; }
+  let r; try { r = await api('GET', '/admin/flags/' + encodeURIComponent(f.id) + '/listen', null); } catch(e) { r = { ok: false }; }
+  if (!r.ok) { notify('😾', r.data?.error || 'Couldn’t load it'); return; }
+  if (typeof audioPlayer !== 'undefined' && audioPlayer && !audioPlayer.paused) audioPlayer.pause();
+  _flagAudio = _flagAudio || new Audio();
+  _flagAudio.src = r.data.url; _flagAudio.play().catch(() => notify('😾', 'It wouldn’t play'));
+  notify('🎧', 'Playing the reported track. Tap Listen again to stop.');
+}
+async function decideFlag(i, action) {
+  const f = _flags[i]; if (!f) return;
+  let note = '';
+  if (action === 'block') { note = prompt(`Take down ${f.what}? Its owner will be told why. Add a note for them (optional):`, ''); if (note === null) return; }
+  else if (action === 'dismiss') { note = prompt('Leave it up? Add a note for the person who reported it (optional):', ''); if (note === null) return; }
+  else if (!confirm(`Put ${f.what} back up? Its owner will be told.`)) return;
+  try {
+    const { ok, data } = await api('POST', '/admin/flags', { id: f.id, action, note });
+    notify(ok ? '✓' : '😾', ok ? { block: 'Taken down', dismiss: 'Left up', restore: 'Put back' }[action] : data?.error || 'That didn’t work');
+  } catch(e) { notify('😾', 'Server unreachable'); }
+  renderFlags();
+}
+// Reporting, from inside the app
+function reportTrack(t) {
+  if (typeof pcReport !== 'function') return;
+  pcReport({ kind: 'track', target: t.url || '', name: [t.title || 'Untitled', t.artist].filter(Boolean).join(' · '), token: currentUser?.token || '',
+    extra: { title: t.title || '', artist: t.artist || '', ...(t.viaPage ? { pageId: t.viaPage } : {}) } });
+}
+function reportPage() {
+  if (typeof pcReport !== 'function' || !_page) return;
+  pcReport({ kind: 'page', target: _page.id, name: _page.name, tracks: [], token: currentUser?.token || '' });
+}
+
 async function decideClaim(i, action) {
   const c = _claims[i]; if (!c) return;
   const removeOld = !!document.getElementById('claim-rm-' + i)?.checked;
@@ -9364,7 +9373,7 @@ function updateLcdAnalysis(t) {
   if (t?.camelot || t?.key) bits.push(t.camelot ? t.camelot : t.key);
   if (Number.isFinite(t?.lufs)) bits.push(t.lufs.toFixed(1) + ' LUFS');
   el.textContent = bits.join(' · ');
-  document.getElementById('lcd-tags').textContent = [t?.genre, t?.year, t?.status, t?.avail !== 'undecided' && t?.avail].filter(Boolean).join(' · ').replace(/-/g, ' ').toUpperCase();
+  document.getElementById('lcd-tags').textContent = [genreLabel(t?.genre), t?.year, t?.status, t?.avail !== 'undecided' && t?.avail].filter(Boolean).join(' · ').replace(/-/g, ' ').toUpperCase();
   el.title = [t?.key, formatLoudness(t)].filter(Boolean).join(' · ');
 }
 
@@ -11045,11 +11054,11 @@ const CAT_FACES = {
 function catFaceMix(a, b, k) { const o = {}; for (const i in a) o[i] = a[i] + (b[i] - a[i]) * k; return o; }
 // First match wins, so "dubstep" is read before "dub" and "trap" before "rap"
 const CAT_GENRES = [
-  ['heavy',   /metal|dubstep|riddim|hardcore|hardstyle|gabber|speedcore|grindcore|brostep|industrial/],
-  ['mellow',  /ambient|chill|classical|lo.?fi|downtempo|new.?age|meditat|drone|acoustic|spoken/],
-  ['fierce',  /drum.?(and|&|n).?bass|dnb|d&b|jungle|neuro|punk|rock|drill|grime/],
+  ['heavy',   /metal|dubstep|riddim|hardcore|hardstyle|gabber|speedcore|grindcore|brostep|industrial|thrash|doom|sludge|djent|deathcore/],
+  ['mellow',  /ambient|chill|classical|lo.?fi|downtempo|new.?age|meditat|drone|acoustic|spoken|piano|choral|opera|orchestral|score|podcast/],
+  ['fierce',  /drum.?(and|&|n).?bass|dnb|d&b|jungle|neuro|jump.?up|punk|rock|grunge|drill|grime|phonk/],
   ['sad',     /\bemo\b|blues/],
-  ['happy',   /house|disco|\bpop\b|\bska\b|garage|ukg|edm|trance|dancehall|reggaeton|latin|afro|amapiano|country|bluegrass|comedy/],
+  ['happy',   /house|disco|\bpop\b|k.?pop|j.?pop|hyperpop|\bska\b|garage|ukg|edm|big.?room|trance|dancehall|reggaeton|dembow|latin|salsa|bachata|merengue|cumbia|samba|baile|soca|calypso|afro|amapiano|gqom|highlife|bhangra|bollywood|country|bluegrass|americana|holiday|kids|comedy/],
   ['chilled', /hop|\brap\b|boom.?bap|beats|trap|jazz|soul|r&b|rnb|reggae|\bdub\b|funk|outlaw|folk|indie/],
   ['driving', /techno|electro|breaks|idm|psy|minimal|synthwave/],
 ];
@@ -11959,7 +11968,7 @@ function toggleNotifPanel() {
   const panel = document.getElementById('notif-panel');
   panel.classList.toggle('open', _notifPanelOpen);
   if (_notifPanelOpen) {
-    renderNotifList();
+    renderNotifList(); showAlertsOffer();
     // Mark as read after a moment
     setTimeout(markNotifsRead, 1500);
   }
@@ -12084,7 +12093,7 @@ function editTrack(e, i) {
   document.getElementById('f-bpm').value       = formatBpm(t.bpm);
   document.getElementById('f-key').value       = t.key    || '';
   showFormAnalysis(t.analysisVersion >= 2 ? t : null);
-  document.getElementById('f-genre').value     = t.genre  || '';
+  setGenreField(t.genre);
   setArtValue(t.artUrl || '');
 
   // Links section
@@ -12484,11 +12493,15 @@ function pageShared(p) {
     <p class="pg-hint">Only you see these: the tracks ${esc(p.name)} sent you. Nobody else can open them from this page.</p>`;
 }
 function openPageFromLink() {
-  const m = /^#page=(.+)$/.exec(location.hash);
-  if (!m || !currentUser) return;
+  if (!currentUser) return;
+  const g = /^#go=(inbox|artist|connections)$/.exec(location.hash);
+  if (g) { history.replaceState(null, '', location.pathname + location.search); notifNavigate(g[1]); return; }
+  const m = /^#page=([^&]+)(?:&tab=(\w+))?$/.exec(location.hash);
+  if (!m) return;
   let id = ''; try { id = decodeURIComponent(m[1]); } catch(e) { return; }
   history.replaceState(null, '', location.pathname + location.search);
-  if (/^(artist|label):[\w-]{1,80}$/.test(id)) openPage(id, myPages.some(p => p.id === id) ? 'about' : 'shared');
+  const mine = myPages.some(p => p.id === id);
+  if (/^(artist|label):[\w-]{1,80}$/.test(id)) openPage(id, mine && m[2] === 'verify' ? 'verify' : mine ? 'about' : 'shared');
 }
 
 // ── The public page: thepromocat.com/@handle, and the five snippets on it ──
@@ -12618,12 +12631,14 @@ function renderPage() {
       <div class="pg-title"><small>${label ? 'Label' : 'Artist'}${p.verified ? ' · Verified' : p.myRole ? ' · <span class="pg-unv">Not verified yet</span>' : ' · <span class="pg-unv">Not verified</span>'}</small><h1>${esc(p.name)}${vMark(p)}</h1>
         <p>${[p.handle ? '@' + p.handle : '', p.tagline, p.location, label && p.founded ? 'Since ' + p.founded : p.genre].filter(Boolean).map(esc).join(' · ')}</p></div>
     </div>
+    ${p.takenDown ? `<p class="pg-down" role="status">This page was taken down after a report. Only its team and PromoCat can see it. Message PromoCat if this is a mistake.</p>` : ''}
     <div class="pg-acts">
       ${canPage(p, 'manager') ? `<button type="button" class="pg-btn main" onclick="editPage('${jsq(p.id)}')">Edit page</button>` : ''}
       ${label && !p.myRole && currentUser ? labelConnectBtn(p.id, p.name, p.connection) : ''}
       ${claimBtn}
       ${!p.myRole && p.handle && p.publicPage ? `<button type="button" class="pg-btn" onclick="copyText('${jsq(publicUrl(p.handle))}','Link to ${jsq(p.name)}’s page copied')">Copy page link</button>` : ''}
       <button type="button" class="pg-btn" onclick="downloadEPK()">Press kit (PDF)</button>
+      ${!p.myRole ? `<button type="button" class="pg-btn" onclick="reportPage()">Report</button>` : ''}
       ${p.myRole === 'owner' ? `<button type="button" class="pg-btn danger" onclick="deletePage()">Delete</button>`
         : p.myRole ? `<button type="button" class="pg-btn danger" onclick="removeTeamMember('${jsq(currentUser.username.toLowerCase())}')">Leave</button>` : ''}
     </div>
@@ -13455,6 +13470,119 @@ function setAvail(avail) {
   renderPlaylist(); updateFilterDots();
 }
 
+// ── Genres: one list, by category. Values already in people's libraries are kept as they were. ──
+const GENRES = [
+  ['electronic', '⚡', 'Electronic', [
+    ['house','House'],['deep-house','Deep House'],['tech-house','Tech House'],['progressive-house','Progressive House'],['afro-house','Afro House'],
+    ['melodic-house-techno','Melodic House & Techno'],['bass-house','Bass House'],['future-house','Future House'],['electro-house','Electro House'],['nu-disco','Nu Disco / Disco House'],
+    ['techno','Techno'],['minimal','Minimal / Deep Tech'],['hard-techno','Hard Techno'],['industrial-techno','Industrial Techno'],['acid','Acid'],
+    ['trance','Trance'],['progressive-trance','Progressive Trance'],['psytrance','Psytrance'],
+    ['drum-and-bass','Drum and Bass'],['liquid-dnb','Liquid DnB'],['neurofunk','Neurofunk'],['jump-up','Jump Up'],['jungle','Jungle'],
+    ['dubstep','Dubstep'],['riddim','Riddim'],['future-bass','Future Bass'],['trap','Trap (EDM)'],['wave','Wave'],
+    ['uk-garage','UK Garage'],['bassline','Bassline'],['uk-bass','UK Bass'],['breaks','Breaks'],['electro','Electro'],['footwork','Footwork / Juke'],
+    ['hardstyle','Hardstyle'],['happy-hardcore','Happy Hardcore'],['gabber','Gabber'],['edm','EDM'],['big-room','Big Room'],['moombahton','Moombahton'],
+    ['idm','IDM'],['glitch-hop','Glitch Hop'],['electronica','Electronica'],['synthwave','Synthwave'],
+    ['ambient','Ambient'],['chill-out','Chill Out'],['downtempo','Downtempo'],['trip-hop','Trip Hop'],['lo-fi','Lo-fi'],
+  ]],
+  ['hiphop', '🎤', 'Hip Hop & Rap', [
+    ['hip-hop','Hip Hop'],['boom-bap','Boom Bap'],['trap-rap','Trap (Rap)'],['drill','Drill'],['uk-drill','UK Drill'],['grime','Grime'],['uk-hip-hop','UK Hip Hop'],
+    ['alt-hip-hop','Alt Hip Hop'],['conscious-hip-hop','Conscious'],['jazz-rap','Jazz Rap'],['cloud-rap','Cloud Rap'],['phonk','Phonk'],['emo-rap','Emo Rap'],
+    ['g-funk','G-Funk'],['old-school-hip-hop','Old School'],['hardcore','Hardcore Hip Hop'],['beats-pieces','Beats & Pieces / Instrumental'],
+  ]],
+  ['rnb', '💜', 'R&B, Soul & Funk', [
+    ['rnb','R&B'],['alt-rnb','Alt R&B'],['neo-soul','Neo Soul'],['soul','Soul'],['funk','Funk'],['disco','Disco'],['gospel','Gospel'],
+  ]],
+  ['pop', '✨', 'Pop', [
+    ['pop','Pop'],['dance-pop','Dance Pop'],['synth-pop','Synth Pop'],['electropop','Electropop'],['indie-pop','Indie Pop'],['dream-pop','Dream Pop'],
+    ['hyperpop','Hyperpop'],['art-pop','Art Pop'],['k-pop','K-Pop'],['j-pop','J-Pop'],['singer-songwriter','Singer-Songwriter'],
+  ]],
+  ['rock', '🎸', 'Rock', [
+    ['rock','Rock'],['alt-rock','Alternative Rock'],['indie','Indie'],['indie-rock','Indie Rock'],['classic-rock','Classic Rock'],['hard-rock','Hard Rock'],
+    ['punk','Punk'],['pop-punk','Pop Punk'],['post-punk','Post-Punk'],['hardcore-punk','Hardcore Punk'],['emo','Emo'],['grunge','Grunge'],['garage-rock','Garage Rock'],
+    ['psych','Psych'],['shoegaze','Shoegaze'],['post-rock','Post-Rock'],['prog-rock','Prog Rock'],['math-rock','Math Rock'],['stoner-rock','Stoner Rock'],
+    ['ska','Ska'],['surf','Surf'],
+  ]],
+  ['metal', '🤘', 'Metal', [
+    ['metal','Metal'],['heavy-metal','Heavy Metal'],['thrash','Thrash'],['death-metal','Death Metal'],['black-metal','Black Metal'],['doom','Doom'],['sludge','Sludge'],
+    ['metalcore','Metalcore'],['deathcore','Deathcore'],['nu-metal','Nu Metal'],['prog-metal','Prog Metal'],['djent','Djent'],['power-metal','Power Metal'],['industrial-metal','Industrial'],
+  ]],
+  ['country', '🤠', 'Country & Folk', [
+    ['modern-country','Modern Country'],['outlaw','Outlaw'],['alt-country','Alt Country'],['americana','Americana'],['bluegrass','Bluegrass'],
+    ['folk','Folk'],['indie-folk','Indie Folk'],['celtic','Celtic'],
+  ]],
+  ['jazz', '🎷', 'Jazz & Blues', [
+    ['jazz','Jazz'],['smooth-jazz','Smooth Jazz'],['bebop','Bebop'],['jazz-fusion','Jazz Fusion'],['nu-jazz','Nu Jazz'],['acid-jazz','Acid Jazz'],['swing','Swing / Big Band'],
+    ['blues','Blues'],['electric-blues','Electric Blues'],
+  ]],
+  ['reggae', '🌴', 'Reggae & Caribbean', [
+    ['reggae','Reggae'],['roots-reggae','Roots'],['dub','Dub'],['dancehall','Dancehall'],['soca','Soca'],['calypso','Calypso'],
+  ]],
+  ['latin', '💃', 'Latin', [
+    ['reggaeton','Reggaeton'],['latin-pop','Latin Pop'],['latin-trap','Latin Trap'],['dembow','Dembow'],['salsa','Salsa'],['bachata','Bachata'],['merengue','Merengue'],
+    ['cumbia','Cumbia'],['regional-mexican','Regional Mexican'],['baile-funk','Baile Funk'],['bossa-nova','Bossa Nova'],['samba','Samba'],['tango','Tango'],['flamenco','Flamenco'],
+  ]],
+  ['african', '🌍', 'African', [
+    ['afrobeats','Afrobeats'],['afrobeat','Afrobeat'],['amapiano','Amapiano'],['gqom','Gqom'],['afroswing','Afroswing'],['highlife','Highlife'],
+  ]],
+  ['world', '🌐', 'World', [
+    ['bollywood','Bollywood'],['bhangra','Bhangra'],['desi-hip-hop','Desi Hip Hop'],['arabic','Arabic'],['turkish','Turkish'],['balkan','Balkan'],['world','World'],
+  ]],
+  ['classical', '🎻', 'Classical & Score', [
+    ['classical','Classical'],['contemporary-classical','Contemporary Classical'],['orchestral','Orchestral'],['piano','Solo Piano'],['choral','Choral'],['opera','Opera'],
+    ['film-score','Film & TV Score'],['video-game','Video Game'],['new-age','New Age'],
+  ]],
+  ['other', '🎵', 'Other', [
+    ['experimental','Experimental'],['noise','Noise'],['soundtrack','Soundtrack'],['acapella','A Cappella / Vocals'],['instrumental','Instrumental'],
+    ['sound-design','Sound Design'],['holiday','Holiday'],['kids','Kids'],['comedy','Comedy'],['spoken','Spoken Word'],['podcast','Podcast'],
+  ]],
+];
+const GENRE_CAT = new Map(), GENRE_NAME = new Map();
+for (const [c, , , list] of GENRES) for (const [v, l] of list) { GENRE_CAT.set(v, c); GENRE_NAME.set(v, l); }
+const genreLabel = g => GENRE_NAME.get(String(g || '').toLowerCase()) || String(g || '').replace(/-/g, ' ');
+const genreNorm = g => String(g || '').toLowerCase().replace(/&/g, 'and').replace(/[^a-z0-9]+/g, ' ').trim();
+// A track's category, also for genres typed in by hand or brought in from files ("Deep House" → electronic)
+function genreCat(g) {
+  const v = String(g || '').toLowerCase();
+  if (GENRE_CAT.has(v)) return GENRE_CAT.get(v);
+  const n = genreNorm(g); if (!n) return '';
+  for (const [k, c] of GENRE_CAT) if (genreNorm(k) === n || genreNorm(GENRE_NAME.get(k)) === n) return c;
+  let best = '', len = 0;
+  for (const [k, c] of GENRE_CAT) { const kn = genreNorm(k); if (kn.length > len && new RegExp('\\b' + kn + '\\b').test(n)) { best = c; len = kn.length; } }
+  return best;
+}
+// Does a track's genre match the filter? A filter is a genre, or a whole category ("cat:rock")
+function genreMatches(trackGenre, filter) {
+  if (!filter || filter === 'all') return true;
+  const tg = genreNorm(trackGenre); if (!tg) return false;
+  if (filter.startsWith('cat:')) return genreCat(trackGenre) === filter.slice(4);
+  const f = genreNorm(filter), fl = genreNorm(GENRE_NAME.get(filter));
+  return tg === f || tg === fl || tg.includes(f) || (fl && tg.includes(fl));
+}
+function buildGenreLists() {
+  const sel = document.getElementById('f-genre');
+  if (sel && sel.options.length < 2) sel.insertAdjacentHTML('beforeend', GENRES.map(([, i, name, list]) =>
+    `<optgroup label="${i} ${esc(name)}">${list.map(([v, l]) => `<option value="${v}">${esc(l)}</option>`).join('')}</optgroup>`).join(''));
+  const box = document.getElementById('genre-groups');
+  if (box && !box.childElementCount) box.innerHTML = GENRES.map(([c, i, name, list]) => `<div class="genre-group">
+    <button class="genre-group-hdr" onclick="toggleGenreGroup(this)">${i} ${esc(name.toUpperCase())} <span class="genre-arrow">▶</span></button>
+    <div class="genre-group-body"><button class="cat-btn" data-genre="cat:${c}" onclick="setGenre('cat:${c}');closeFilters()">All ${esc(name)}</button>
+      ${list.map(([v, l]) => `<button class="cat-btn" data-genre="${v}" onclick="setGenre('${v}');closeFilters()">${esc(l)}</button>`).join('')}</div></div>`).join('');
+}
+// The add-track form keeps a genre that isn't in the list (typed in elsewhere, or from a file)
+function setGenreField(g) {
+  const sel = document.getElementById('f-genre'); if (!sel) return;
+  buildGenreLists();
+  const v = String(g || '');
+  if (v && ![...sel.options].some(o => o.value === v)) {
+    const m = [...sel.options].find(o => genreNorm(o.value) === genreNorm(v) || genreNorm(o.textContent) === genreNorm(v));
+    if (m) { sel.value = m.value; return; }
+    sel.add(new Option(v, v), 1);
+  }
+  sel.value = v;
+}
+document.addEventListener('DOMContentLoaded', buildGenreLists);
+if (document.readyState !== 'loading') buildGenreLists();
+
 function setGenre(genre) {
   if (playlistMode === 'inbox') { setInboxGenre(genre); return; }
   activeGenre = genre;
@@ -13565,11 +13693,7 @@ function getVisibleTrackEntries() {
 
   // Filter by genre — fuzzy match: slug vs track genre (case-insensitive, hyphen-tolerant)
   if (activeGenre !== 'all') {
-    const gNorm = activeGenre.toLowerCase().replace(/-/g, ' ');
-    filtered = filtered.filter(({ t }) => {
-      const tg = (t.genre || '').toLowerCase().replace(/-/g, ' ');
-      return tg === gNorm || tg.includes(gNorm) || gNorm.includes(tg);
-    });
+    filtered = filtered.filter(({ t }) => genreMatches(t.genre, activeGenre));
   }
 
   // Sort — only for MY TRACKS library view
@@ -13620,7 +13744,7 @@ function renderPlaylistRows(list, filtered) {
               : esc(t.artist)
           }${t.album&&t.album!=='Unknown Album'?' · '+esc(t.album):''}</div>
         </div>
-        <span class="pl-c genre">${esc((t.genre||'').replace(/-/g,' '))}</span>
+        <span class="pl-c genre">${esc(genreLabel(t.genre))}</span>
         <span class="pl-c bpm">${formatBpm(t.bpm)}</span>
         <span class="pl-c key" title="${esc(t.key||'')}">${esc(t.camelot||t.key||'')}</span>
         <span class="pl-c dur r">${t.duration ? fmt(t.duration) : ''}</span>
@@ -17076,6 +17200,25 @@ async function initPushNotifications() {
   }
 }
 
+// The bell offers to turn alerts on: browsers only ask when the person taps something
+function showAlertsOffer() {
+  const el = document.getElementById('notif-on');
+  if (el) el.hidden = !(currentUser && 'serviceWorker' in navigator && 'PushManager' in window && window.Notification && Notification.permission === 'default');
+}
+async function turnOnAlerts() {
+  await initPushNotifications();
+  showAlertsOffer();
+  if (window.Notification && Notification.permission === 'granted') notify('🔔', 'Alerts are on for this device');
+}
+// A tapped alert, while the app is open, opens where it points
+navigator.serviceWorker?.addEventListener('message', e => {
+  const u = e.data?.type === 'open' && String(e.data.url || '');
+  if (!u || !u.startsWith('/')) return;
+  const h = u.indexOf('#'); if (h < 0) return;
+  history.replaceState(null, '', location.pathname + location.search + u.slice(h));
+  openPageFromLink();
+});
+
 function urlBase64ToUint8Array(base64String) {
   const padding = '='.repeat((4 - base64String.length % 4) % 4);
   const base64  = (base64String + padding).replace(/-/g, '+').replace(/_/g, '/');
@@ -17628,6 +17771,7 @@ function openInboxMenu(e, i) {
     from && { icon: 'user', label: 'View @' + from, act: () => openUserProfile(from) },
     from && { icon: 'chat', label: 'Message @' + from, act: () => openChat(from, t.senderDisplay || from) },
     t.viaPage && { icon: 'people', label: 'Open ' + (t.viaPageName || 'page'), act: () => openPage(t.viaPage) },
+    { icon: 'flag', label: 'Report', act: () => reportTrack(t) },
     { icon: 'trash', label: 'Remove from promos', danger: true, act: () => deleteInboxTrack(i) },
   ]);
 }
@@ -17648,7 +17792,7 @@ function renderInboxRows(rows) {
           ${t.note ? `<div class="pl-note">“${esc(t.note)}”</div>` : ''}
           ${t.rating || t.feedback ? `<div class="pl-note">${t.rating ? `<span class="stars">${'★'.repeat(t.rating)}</span> ` : ''}${t.feedback ? 'You said: ' + esc(t.feedback) : ''}</div>` : ''}
         </div>
-        <span class="pl-c genre">${esc((t.genre || '').replace(/-/g, ' '))}</span>
+        <span class="pl-c genre">${esc(genreLabel(t.genre))}</span>
         <span class="pl-c bpm">${formatBpm(t.bpm)}</span>
         <span class="pl-c key" title="${esc(t.key || '')}">${esc(t.camelot || t.key || '')}</span>
         <span class="pl-c dur r">${t.duration ? fmt(t.duration) : ''}</span>
@@ -18402,6 +18546,7 @@ async function loadUserData() {
     renderInviteCodes();
     renderUserList();
     renderPageClaims();
+    renderFlags();
     loadAdminMetrics();
   }
   // Mark app as fully loaded — toasts/notifications can now show
@@ -18656,7 +18801,7 @@ function renderInbox() {
     filteredInbox = filteredInbox.filter(({ t }) => (t.artist || '') === inboxArtist);
   }
   if (inboxGenre && inboxGenre !== 'all') {
-    filteredInbox = filteredInbox.filter(({ t }) => (t.genre || '').toLowerCase() === inboxGenre.toLowerCase());
+    filteredInbox = filteredInbox.filter(({ t }) => genreMatches(t.genre, inboxGenre));
   }
   // Sort
   if (inboxSort === 'newest' || !inboxSort) {
@@ -20659,7 +20804,8 @@ function renderUserNotifList() {
     const isCodeUsed      = n.type === 'new_user';
     const isChat          = n.type === 'chat';
     const isAnnounce      = n.type === 'announcement';
-    const pageTab         = { page_team: 'team', page_promo: 'promos', page_roster_invite: 'labels', page_roster: 'roster', page_connect: 'senders', page_connected: 'about' }[n.type];
+    const pageTab         = { page_team: 'team', page_promo: 'promos', page_roster_invite: 'labels', page_roster: 'roster', page_connect: 'senders', page_connected: 'about' }[n.type]
+                            || (isAnnounce && n.pageId ? (n.pageTab === 'verify' ? 'verify' : 'about') : undefined);
     const isShareFb       = n.type === 'share_feedback';
     const isPageReply     = n.type === 'page_promo_approved' || n.type === 'page_promo_declined' || n.type === 'page_promo_reply';
 
@@ -20679,10 +20825,12 @@ function renderUserNotifList() {
     if (isGranted)       notifAction = 'connections';
     if (isChat)          notifAction = 'messages';
     if (isCodeUsed)      notifAction = 'admin';
+    if (n.type === 'flag' && currentUser?.role === 'admin') notifAction = 'admin';
     if (isPageReply)     notifAction = 'sent';
     if (isShareFb && n.shareSlug) notifAction = 'share';
     if (n.type === 'share_link' && n.shareSlug) notifAction = 'sharelink';
     if (pageTab && n.pageId) notifAction = 'page';
+    if (isAnnounce && !n.pageId && ['inbox', 'artist', 'connections'].includes(n.go)) notifAction = n.go;
     const isClickable = isTrack || isFeedback || isGranted || isChat || isCodeUsed || notifAction;
     const _nid = jsq(n.id||'');
     const rowClick = notifAction
@@ -20717,7 +20865,7 @@ function renderUserNotifList() {
       track_drop: '📬', track_submitted: '📬',
       feedback: '⭐', share_feedback: '⭐', share_link: '🎧', new_user: '🆕',
       access_request: '🤝', access_granted: '✅',
-      chat: '💬', announcement: '📢',
+      chat: '💬', announcement: '📢', flag: '🚩', takedown: '🚩', report_reply: '🚩',
     }[n.type] || esc(n.icon || '🔔');
     const typeTitle = {
       connection_request: 'Connection Request',
@@ -20730,7 +20878,7 @@ function renderUserNotifList() {
       access_request: 'Connection Request',
       access_granted: 'Connection Accepted',
       chat: 'New Message',
-      announcement: 'Announcement',
+      announcement: n.title || 'Announcement',
     }[n.type] || n.title || n.type || 'Notification';
 
     return `
@@ -20764,6 +20912,7 @@ function notifNavigate(action, pageId, pageTab) {
   if      (action === 'inbox')       { setPlaylistMode('inbox'); switchTab('player'); }
   else if (action === 'connections') { switchTab('connections'); }
   else if (action === 'admin')       { switchTab('admin'); }
+  else if (action === 'artist')      { switchTab('artist'); }
   else if (action === 'messages') {
     const msgPanel = document.getElementById('msg-panel');
     if (msgPanel) msgPanel.classList.add('open');
@@ -22518,11 +22667,12 @@ async function resolveTrackUrl(url) {
 }
 async function flushPasses() {
   const q = _passQ; _passQ = null;
-  let passes = {}, exp = 0;
-  try { const { ok, data } = await api('POST', '/audio-pass', { items: [...q.items.values()] }); if (ok) { passes = data.passes || {}; exp = data.exp || 0; } } catch(e) {}
+  let passes = {}, exp = 0, down = [];
+  try { const { ok, data } = await api('POST', '/audio-pass', { items: [...q.items.values()] }); if (ok) { passes = data.passes || {}; exp = data.exp || 0; down = data.down || []; } } catch(e) {}
   for (const [u, key, res] of q.waiters) {
     const p = passes[u];
     if (p) _pass.set(key, { url: p, exp });
+    else if (down.includes(u)) { if (!_passDenied.has(key)) { _passDenied.add(key); notify('🚩', 'A track here was taken down after a report, so it can\'t play.'); } }
     else if (exp && !_passDenied.has(key)) { _passDenied.add(key); notify('🔒', 'A track here is no longer shared with you, so it can\'t play. Ask its owner to send it again.'); }
     res(p || u);
   }

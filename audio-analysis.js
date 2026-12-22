@@ -108,7 +108,7 @@
   // Map a free-text genre to a sensible BPM range
   function rangeForGenre(genre) {
     const g = String(genre || '').toLowerCase();
-    if (/drum|dnb|d&b|d n b|jungle|footwork|juke|neuro|liquid|halftime dnb/.test(g)) return { lo: 150, hi: 200 };
+    if (/drum|dnb|d&b|d n b|jungle|footwork|juke|neuro|liquid|jump.?up|halftime dnb/.test(g)) return { lo: 150, hi: 200 };
     if (/hip.?hop|rap|boom.?bap|lo.?fi|r&b|rnb|reggae(?!ton)|\bdub\b|downtempo|trip.?hop|soul|chill/.test(g)) return { lo: 60, hi: 118 };
     if (/hardcore|gabber|hardstyle|speedcore|frenchcore/.test(g)) return { lo: 140, hi: 200 };
     return DEFAULT_RANGE;

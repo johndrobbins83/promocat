@@ -42,6 +42,7 @@ self.addEventListener('notificationclick', e => {
       // If app is already open, focus it
       for (const client of clientList) {
         if (client.url.includes(self.location.origin) && 'focus' in client) {
+          if (url !== '/') client.postMessage({ type: 'open', url });
           return client.focus();
         }
       }

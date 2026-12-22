@@ -816,7 +816,8 @@ async function handleRequest(request, env) {
       if (!(e > Date.now()) || !sameText(url.searchParams.get('t') || '', await audioHmac(env, 'a|' + key + '|' + e)))
         return json({ error: 'This audio address has expired. Reload to get a new one.' }, 403, CORS);
       // Extract filename from key (e.g. john/abc123/mysong.mp3 → mysong.mp3)
-      return serveR2(env, key, request, CORS, url.searchParams.get('download') === '1' ? key.split('/').pop() || 'track' : '');
+      const review = !!url.searchParams.get('r') && sameText(url.searchParams.get('r'), await audioHmac(env, 'r|' + key + '|' + e));   // PromoCat listening to a report
+      return serveR2(env, key, request, CORS, url.searchParams.get('download') === '1' ? key.split('/').pop() || 'track' : '', review);
     }
 
     // ════════════════════════════════════════════════════════════════════════
@@ -828,13 +829,14 @@ async function handleRequest(request, env) {
       if (!user) return json({ error: 'Unauthorised' }, 401, CORS);
       const body = await request.json().catch(() => ({}));
       const items = Array.isArray(body.items) ? body.items.slice(0, 300) : [];
-      const memo = { page: {} }, exp = passExp(), passes = {};
+      const memo = { page: {} }, exp = passExp(), passes = {}, down = [], bl = (await blockedSet(env)).k;
       for (const it of items) {
         const u = String(it?.u || ''), key = audioKeyOf(u);
         if (!key || passes[u]) continue;
+        if (bl[key]) { down.push(u); continue; }   // taken down after a report
         if (await canHear(env, user, key, it.p, memo)) passes[u] = await audioUrl(env, key, exp);
       }
-      return json({ ok: true, passes, exp }, 200, CORS);
+      return json({ ok: true, passes, exp, down }, 200, CORS);
     }
 
     // ════════════════════════════════════════════════════════════════════════
@@ -1024,13 +1026,13 @@ async function handleRequest(request, env) {
       const q = (url.searchParams.get('q') || '').toLowerCase().trim().replace(/^@/, '');
       if (!q || q.length < 2) return json({ ok: true, users: [], results: [] }, 200, CORS);
       if (url.searchParams.get('all') === '1') {   // the one search box: artists, labels and people
-        const found = dirSearch(await dirAll(env), q, ['a', 'l', 'u'], user.username.toLowerCase());
+        const found = dirSearch(await dirLive(env), q, ['a', 'l', 'u'], user.username.toLowerCase());
         const card = e => e.kind === 'u' ? { username: e.id, name: e.n || e.id, displayName: e.n, tagline: e.t, photo: e.p }
           : { id: e.id, type: e.kind === 'l' ? 'label' : 'artist', name: e.n, tagline: e.t, photo: e.p, verified: !!e.v, owner: e.o, handle: e.h || '' };
         const of = k => found.filter(e => e.kind === k).slice(0, 8).map(card);
         return json({ ok: true, artists: of('a'), labels: of('l'), people: of('u') }, 200, CORS);
       }
-      const dir = dirSearch(await dirAll(env), q, ['u'], user.username.toLowerCase()).slice(0, 20);
+      const dir = dirSearch(await dirLive(env), q, ['u'], user.username.toLowerCase()).slice(0, 20);
       if (dir.length || await env.PROMOCAT_KV.get('dir:built')) {
         const users = dir.map(e => ({ username: e.id, displayName: e.n, name: e.n || e.id, tagline: e.t, photo: e.p, profilePhoto: e.p }));
         return json({ ok: true, users, results: users }, 200, CORS);
@@ -1638,24 +1640,85 @@ async function handleRequest(request, env) {
         || admin.role === 'admin'
         || adminData?.role === 'admin';
       if (!isAdmin) return json({ error: 'Forbidden' }, 403, CORS);
-      const { message } = await request.json();
-      if (!message) return json({ error: 'message required' }, 400, CORS);
-      // Get all users
-      const allKeys = { keys: await listReviews(env, 'user:') };
-      let sent = 0;
-      for (const k of allKeys.keys) {
-        const username = k.name.replace('user:', '');
-        if (username === admin.username.toLowerCase()) continue; // don't message yourself
+      const b = await request.json().catch(() => ({}));
+      const message = clipText(b.message, 600), title = clipText(b.title, 80);
+      const audience = ['all', 'teams', 'unverified'].includes(b.audience) ? b.audience : 'all';
+      const go = ['', 'inbox', 'artist', 'connections', 'verify'].includes(b.go) ? b.go : '';
+      if (!message && !b.dryRun) return json({ error: 'message required' }, 400, CORS);
+      const me = admin.username.toLowerCase(), who = await massAudience(env, audience, me);
+      const pushed = new Set((await listReviews(env, 'push:')).map(k => k.name.slice(5)));
+      const reach = { people: who.size, push: [...who.keys()].filter(u => pushed.has(u)).length };
+      if (b.dryRun) return json({ ok: true, ...reach }, 200, CORS);
+      const at = randomId();
+      for (const [username, pageId] of who) {
+        // A reminder to claim goes to each person's own page, open on "Get verified"
+        const toPage = pageId && (go === 'verify' || (audience === 'unverified' && !go));
         await addNotification(env, username, {
-          type: 'announcement',
-          message: '📢 From Admin: ' + message,
-          from: admin.username,
+          type: 'announcement', title: title || 'PromoCat', message, from: admin.username, batch: at,
+          ...(toPage ? { pageId, pageTab: 'verify', url: '/#page=' + encodeURIComponent(pageId) + '&tab=verify' }
+            : go && go !== 'verify' ? { go, url: '/#go=' + go } : {}),
         });
-        sent++;
       }
-      return json({ ok: true, sent }, 200, CORS);
+      return json({ ok: true, sent: reach.people, push: reach.push }, 200, CORS);
     }
 
+
+    // POST /report — anyone, signed in or not: { kind: track|link|page, target, track?, reason, details?, email?, holder? }
+    if (path === '/report' && request.method === 'POST') {
+      if (tooMany(request, 'report', 10, 3600000)) return json({ error: 'You’ve sent a lot of reports. Try again later.' }, 429, CORS);
+      const user = await getUser(request, env).catch(() => null);
+      const b = await request.json().catch(() => ({}));
+      const reason = FLAG_REASONS[b.reason] ? b.reason : '';
+      if (!reason) return json({ error: 'Pick a reason' }, 400, CORS);
+      const email = clipText(b.email, 120);
+      if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return json({ error: 'That email doesn’t look right' }, 400, CORS);
+      const f = await flagTarget(env, user, b);
+      if (f.error) return json({ error: f.error }, f.status || 400, CORS);
+      const at = Date.now(), id = randomId();
+      const flag = { id, at, ...f, reason, details: clipText(b.details, 1500), email, holder: !!b.holder, by: user?.username || null, status: 'open' };
+      await env.PROMOCAT_KV.put('flag:' + (9e15 - at).toString(36).padStart(11, '0') + ':' + id, JSON.stringify(flag));
+      await addNotification(env, 'johnadmin', { type: 'flag', title: 'New report', message: `Report: ${flag.what} (${FLAG_REASONS[reason]})` });
+      return json({ ok: true }, 200, CORS);
+    }
+    // GET /admin/flags — reports, open ones first;  POST { id, action: block|dismiss|restore, note? }
+    // GET /admin/flags/<id>/listen — a short-lived address to hear a reported track, even once it's blocked
+    if (path === '/admin/flags' || path.startsWith('/admin/flags/')) {
+      const admin = await getUser(request, env);
+      if (!await isAdminUser(admin, env)) return json({ error: 'Forbidden' }, 403, CORS);
+      const all = [];
+      for (const k of (await listReviews(env, 'flag:')).slice(0, 300)) { const f = await kvJson(env, k.name, null); if (f) all.push({ ...f, _k: k.name }); }
+      if (request.method === 'GET' && path === '/admin/flags') {
+        const out = all.map(({ _k, ...f }) => f);
+        return json({ ok: true, flags: [...out.filter(f => f.status === 'open'), ...out.filter(f => f.status !== 'open').slice(0, 50)] }, 200, CORS);
+      }
+      const fid = path === '/admin/flags' ? '' : path.split('/')[3];
+      if (request.method === 'GET' && path.endsWith('/listen')) {
+        const f = all.find(x => x.id === fid);
+        if (!f?.key) return json({ error: 'No track in this report' }, 404, CORS);
+        const exp = Date.now() + 15 * 60000;
+        return json({ ok: true, url: await audioUrl(env, f.key, exp) + '&r=' + await audioHmac(env, 'r|' + f.key + '|' + exp) }, 200, CORS);
+      }
+      if (request.method !== 'POST') return json({ error: 'Not found' }, 404, CORS);
+      const b = await request.json().catch(() => ({})), f = all.find(x => x.id === String(b.id || ''));
+      if (!f) return json({ error: 'Report not found' }, 404, CORS);
+      const action = b.action, note = clipText(b.note, 400);
+      const [kind, id] = f.key ? ['k', f.key] : f.kind === 'link' ? ['l', f.target] : ['p', f.target];
+      const what = f.key ? `Your track “${f.title || 'Untitled'}”` : f.kind === 'link' ? `Your shared link “${f.what}”` : `Your page ${f.what}`;
+      if (action === 'block') {
+        await setBlocked(env, kind, id, f.id);
+        if (f.owner) await addNotification(env, f.owner, { type: 'takedown', title: 'Taken down after a report',
+          message: `${what} was taken down after a report that it’s ${FLAG_REASONS[f.reason]}.${note ? ' ' + note : ''} If this is a mistake, message PromoCat.` });
+      } else if (action === 'restore') {
+        if ((await blockedSet(env))[kind][id] === f.id) await setBlocked(env, kind, id, null);
+        if (f.owner && f.status === 'blocked') await addNotification(env, f.owner, { type: 'takedown', title: 'Back up', message: `${what} is back up. We looked again and it’s fine.` });
+      } else if (action !== 'dismiss') return json({ error: 'Unknown action' }, 400, CORS);
+      const status = { block: 'blocked', restore: 'restored', dismiss: 'dismissed' }[action];
+      const { _k, ...rec } = f;
+      await env.PROMOCAT_KV.put(_k, JSON.stringify({ ...rec, status, decidedAt: Date.now(), decidedBy: admin.username, ...(note ? { note } : {}) }));
+      if (f.by && action !== 'restore') await addNotification(env, f.by, { type: 'report_reply', title: 'Your report',
+        message: action === 'block' ? `Thanks: we looked at your report about ${f.what} and took it down.` : `Thanks: we looked at your report about ${f.what} and left it up.${note ? ' ' + note : ''}` });
+      return json({ ok: true, status }, 200, CORS);
+    }
 
     // Shared playlist links (see handleShare)
     if (path === '/share' || path === '/my-shares' || path.startsWith('/share/')) return handleShare(path, request, env, url, CORS);
@@ -2808,6 +2871,8 @@ async function visitShare(env, slug, token) {
   const link = await kvJson(env, 'share:' + slug, null);
   const main = link?.parent ? await kvJson(env, 'share:' + link.parent, null) : link;
   if (!main) return { state: 'missing' };
+  const bl = await blockedSet(env);
+  if (bl.l[slug] || bl.l[main.slug]) return { state: 'removed', link, main };
   for (const t of main.tracks) if (t.url?.startsWith('r2://')) t.url = API_ORIGIN + '/audio/' + t.url.slice(5); // browsers can't open r2://
   const state = shareState(link);
   if (state !== 'ok') return { state, link, main };
@@ -2887,7 +2952,8 @@ async function canHear(env, user, key, pageId, memo) {
   }
   return false;
 }
-async function serveR2(env, key, request, CORS, download = '') {
+async function serveR2(env, key, request, CORS, download = '', review = false) {
+  if (!review && (await blockedSet(env)).k[sourceKey(key)]) return json({ error: 'This track was taken down after a report.', takenDown: true }, 451, CORS);
   let object;
   try {
     object = await env.PROMOCAT_R2.get(key, { range: request.headers.get('Range') ? request.headers : undefined });
@@ -2914,9 +2980,10 @@ async function shareSrc(env, slug, i, m, exp) { return API_ORIGIN + '/share/' + 
 // What a visitor gets for each track: no file addresses, only the link's own, and only previews
 // unless the link was made for them (or it's the sender's own)
 async function shareTracks(env, slug, main, full) {
-  const exp = passExp();
+  const exp = passExp(), bl = await blockedSet(env);
   return Promise.all(main.tracks.map(async (t, i) => {
     const { url: u, ...rest } = t, out = { ...rest, k: shareTrackKey(t) };
+    if (bl.k[audioKeyOf(u) || '']) { out.takenDown = true; return out; }
     if (full) { out.src = await shareSrc(env, slug, i, 'f', exp); return out; }
     const key = audioKeyOf(u), c = key ? await env.PROMOCAT_R2.head(clipKey(key)).catch(() => null) : null;
     out.preview = true;
@@ -2972,7 +3039,7 @@ async function handleShare(path, request, env, url, CORS) {
     if (!/^\d{1,3}$/.test(arg) || !(e > Date.now()) || !sameText(url.searchParams.get('t') || '', await audioHmac(env, 's|' + slug + '|' + arg + '|' + m + '|' + e)))
       return fail('This address has expired. Open the playlist again.', 403);
     const v = await visitShare(env, slug, null);
-    if (['missing', 'off', 'expired'].includes(v.state)) return fail('Link not available', 410);
+    if (['missing', 'off', 'expired', 'removed'].includes(v.state)) return fail('Link not available', 410);
     const t = v.main.tracks[Number(arg)];
     if (!t) return fail('Track not found', 404);
     const key = audioKeyOf(t.url);
@@ -2999,7 +3066,7 @@ async function handleShare(path, request, env, url, CORS) {
       v.state = 'ok';
     }
     if (v.state === 'missing') return fail('Playlist not found', 404, { state: 'missing' });
-    if (v.state !== 'ok') return fail({ off: 'This link has been turned off', expired: 'This link has expired', password: 'This link needs a password' }[v.state], v.state === 'password' ? 401 : 410, { state: v.state });
+    if (v.state !== 'ok') return fail({ off: 'This link has been turned off', expired: 'This link has expired', password: 'This link needs a password', removed: 'This link was taken down after a report' }[v.state], v.state === 'password' ? 401 : 410, { state: v.state });
     const mine = me === v.main.owner.toLowerCase();
     if (mine) await indexShare(env, v.main); // links from before there was an index
     // previews for everyone, the sender included (so they hear what listeners hear), but the person a link was made for
@@ -3619,11 +3686,11 @@ const _snipCache = new Map();
 async function pageSnippets(env, page) {
   const hit = _snipCache.get(page.id);
   if (hit && Date.now() - hit.at < 60000) return hit.list;
-  const out = [], team = Object.keys(page.team || {}), seen = new Set();
+  const out = [], team = Object.keys(page.team || {}), seen = new Set(), bl = (await blockedSet(env)).k;
   for (const p of (page.pins || []).slice(0, 5)) {
     seen.add(p.key);
     if (await env.PROMOCAT_R2.head(pinKey(page.id, p.id)).catch(() => null))
-      out.push({ r2: pinKey(page.id, p.id), title: p.title, artist: p.artist || page.name, len: 30, pinned: true });
+      if (!bl[pinKey(page.id, p.id)]) out.push({ r2: pinKey(page.id, p.id), title: p.title, artist: p.artist || page.name, len: 30, pinned: true });
   }
   if (page.snippetsAuto !== false && page.type === 'artist' && out.length < 5) {
     const links = [];
@@ -3639,7 +3706,7 @@ async function pageSnippets(env, page) {
         if (!key || seen.has(key) || !team.includes(key.split('/')[0]) || !byArtist(t.artist, page)) continue;
         seen.add(key);
         const c = await env.PROMOCAT_R2.head(clipKey(key)).catch(() => null);
-        if (c) out.push({ r2: clipKey(key), title: t.title || 'Untitled', artist: t.artist || page.name, len: Number(c.customMetadata?.len) || 30, pinned: false });
+        if (c && !bl[key]) out.push({ r2: clipKey(key), title: t.title || 'Untitled', artist: t.artist || page.name, len: Number(c.customMetadata?.len) || 30, pinned: false });
       }
     }
   }
@@ -3666,7 +3733,7 @@ async function handlePublicPage(path, request, env, url, CORS) {
   const [h = '', act = '', n = ''] = path.slice(3).split('/').map(x => { try { return decodeURIComponent(x); } catch(e) { return ''; } });
   if (tooMany(request, 'pub', act === 's' ? 240 : 300)) return fail('Slow down a little and try again.', 429);
   const page = upgradePage(await pageByHandle(env, h) || {});
-  if (!page.id || page.publicPage === false) return fail('No such page');
+  if (!page.id || page.publicPage === false || (await blockedSet(env)).p[page.id]) return fail('No such page');
   if (act === 's') {   // a snippet playing; checked every time, so unpinning or switching the page off stops it
     const e = Number(url.searchParams.get('e'));
     if (!/^[0-4]$/.test(n) || !(e > Date.now()) || !sameText(url.searchParams.get('t') || '', await audioHmac(env, 'p|' + page.id + '|' + n + '|' + e)))
@@ -3891,7 +3958,7 @@ async function handlePages(path, request, env, url, CORS) {
     const type = url.searchParams.get('type') === 'label' ? 'label' : 'artist';
     if (q.length < 2) return ok({ pages: [] });
     const pages = [];
-    for (const e of dirSearch(await dirAll(env), q, [type === 'label' ? 'l' : 'a'], me).slice(0, 12)) {
+    for (const e of dirSearch(await dirLive(env), q, [type === 'label' ? 'l' : 'a'], me).slice(0, 12)) {
       const p = await loadPage(env, e.id);
       if (p) pages.push({ ...pageCard(p), owner: p.createdBy, connection: p.senders?.[me]?.status || null, mine: !!p.team[me] });
     }
@@ -3922,6 +3989,9 @@ async function handlePages(path, request, env, url, CORS) {
       if (other) linked.push({ ...pageCard(other), status: l.status });
     }
     const { team, roster, labels, senders = {}, autoSend, _dir, ...kit } = page;
+    const takenDown = !!(await blockedSet(env)).p[page.id];
+    if (takenDown && !rank && user.role !== 'admin') return fail('This page was taken down after a report.', 451);
+    if (takenDown) kit.takenDown = true;
     const claim = await kvJson(env, 'claim:' + page.id + ':' + me, null);
     return ok({ page: { ...kit, handle: handleOf(page), publicPage: page.publicPage !== false, snippetsAuto: page.snippetsAuto !== false, verified: !!page.verified, myClaim: claim ? { status: claim.status, code: claim.code } : null, myRole: team[me] || null, linked, connection: senders[me]?.status || null,
                         ...(rank ? { team, autoSend: !!autoSend } : {}), ...(rank >= PAGE_RANK.manager ? { senders } : {}) } });
@@ -4282,15 +4352,97 @@ async function addNotification(env, username, notif) {
 
   // Send push notification if user has a subscription
   try {
+    const announce = notif.type === 'announcement';
     await sendPushNotification(env, username, {
-      title: 'PromoCat',
+      title: announce && notif.title || 'PromoCat',
       body:  notif.message || notif.body || 'You have a new notification',
       icon:  '/favicon.png',
       badge: '/favicon.png',
-      tag:   notif.type || 'promocat-notif',
+      tag:   announce ? 'announce-' + (notif.batch || now) : notif.type || 'promocat-notif',   // one announcement doesn't replace another
+      ...(notif.url ? { url: notif.url } : {}),
     });
   } catch(e) { /* push failure should never break notification saving */ }
 }
+
+// Who a mass message goes to: username → the page it's about (for reminders to claim one)
+async function massAudience(env, audience, me) {
+  const out = new Map();
+  if (audience === 'all') {
+    for (const k of await listReviews(env, 'user:')) { const u = k.name.slice(5); if (u !== me) out.set(u, ''); }
+    return out;
+  }
+  for (const p of (await allPages(env)).map(upgradePage).sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0))) {
+    if (audience === 'unverified') {
+      if (p.verified) continue;
+      const owner = Object.keys(p.team || {}).find(u => p.team[u] === 'owner') || String(p.createdBy || '').toLowerCase();
+      if (owner && owner !== me && !out.has(owner)) out.set(owner, p.id);
+    } else for (const u of Object.keys(p.team || {})) if (u !== me && !out.has(u)) out.set(u, p.id);
+  }
+  return out;
+}
+
+// ── Reports of illegal or stolen material ──
+// Anyone can report a track, a shared link or a public page. PromoCat (an admin) reviews each one.
+// A takedown blocks the thing, reversibly: it stops playing and showing for everyone, and its owner is told why.
+// KV: flag:<time>:<id> = the report;  blocked = { k: { trackKey: flagId }, l: { linkSlug: flagId }, p: { pageId: flagId } }
+const FLAG_REASONS = { stolen: 'stolen or shared without permission', illegal: 'illegal', other: 'other' };
+let _blocked = null;
+async function flagTarget(env, user, b) {
+  const kind = String(b.kind || ''), target = String(b.target || '').slice(0, 200);
+  if (kind === 'link') {
+    if (!/^[a-z0-9]{16,80}$/i.test(target)) return { error: 'Link not found', status: 404 };
+    const link = await kvJson(env, 'share:' + target, null), main = link?.parent ? await kvJson(env, 'share:' + link.parent, null) : link;
+    if (!main) return { error: 'Link not found', status: 404 };
+    const out = { kind, target: main.slug, what: '“' + clipText(main.name, 80) + '”', owner: main.owner.toLowerCase() };
+    if (b.track !== undefined && b.track !== '') {
+      const t = main.tracks[Number(b.track)], key = t && audioKeyOf(t.url);
+      if (!t) return { error: 'Track not found', status: 404 };
+      Object.assign(out, { title: clipText(t.title, 120), artist: clipText(t.artist, 120), ...(key ? { key, owner: key.split('/')[0] } : {}) });
+      out.what = '“' + (out.title || 'Untitled') + '” in ' + out.what;
+    }
+    return out;
+  }
+  if (kind === 'page') {
+    const page = upgradePage(await pageByHandle(env, target) || await loadPage(env, target) || {});
+    if (!page.id) return { error: 'Page not found', status: 404 };
+    const owner = Object.keys(page.team || {}).find(u => page.team[u] === 'owner') || String(page.createdBy || '').toLowerCase();
+    const out = { kind, target: page.id, what: page.name + ' (@' + handleOf(page) + ')', owner };
+    if (b.track !== undefined && b.track !== '') {
+      const sn = (await pageSnippets(env, page))[Number(b.track)];
+      if (!sn) return { error: 'Snippet not found', status: 404 };
+      const key = sourceKey(sn.r2);
+      Object.assign(out, { key, title: clipText(sn.title, 120), artist: clipText(sn.artist, 120), ...(sn.pinned ? {} : { owner: key.split('/')[0] }) });
+      out.what = '“' + (out.title || 'Untitled') + '” on ' + out.what;
+    }
+    return out;
+  }
+  if (kind === 'track') {   // something sent to you in PromoCat
+    if (!user) return { error: 'Log in to report this', status: 401 };
+    const key = audioKeyOf(target);
+    if (!key || !await canHear(env, user, key, b.pageId, { page: {} })) return { error: 'Track not found', status: 404 };
+    return { kind, target: key, key, owner: key.split('/')[0], title: clipText(b.title, 120), artist: clipText(b.artist, 120), what: '“' + (clipText(b.title, 120) || 'Untitled') + '”' };
+  }
+  return { error: 'Nothing to report' };
+}
+async function blockedSet(env) {
+  if (_blocked && Date.now() - _blocked.at < 15000) return _blocked.v;
+  const v = await kvJson(env, 'blocked', null) || {};
+  v.k = v.k || {}; v.l = v.l || {}; v.p = v.p || {};
+  _blocked = { at: Date.now(), v };
+  return v;
+}
+async function setBlocked(env, kind, id, flagId) {
+  _blocked = null;
+  const v = await blockedSet(env);
+  if (flagId) v[kind][id] = flagId; else delete v[kind][id];
+  await env.PROMOCAT_KV.put('blocked', JSON.stringify(v));
+  _blocked = { at: Date.now(), v };
+  if (kind === 'p') _snipCache.delete(id);
+  else _snipCache.clear();   // a blocked track can be a page's snippet
+}
+// The track behind a served file: an upload, its 30-second preview, or a pinned snippet
+const sourceKey = key => key.startsWith('clips/') && key.endsWith('.wav') ? key.slice(6, -4) : key;
+async function dirLive(env) { const b = await blockedSet(env); return (await dirAll(env)).filter(e => !b.p[e.id]); }
 
 async function sendPushNotification(env, username, payload) {
   if (!env.VAPID_PUBLIC_KEY || !env.VAPID_PRIVATE_KEY) return; // not configured
