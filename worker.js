@@ -88,7 +88,7 @@ function getCorsHeaders(request) {
   return {
     'Access-Control-Allow-Origin':  allowedOrigin,
     'Access-Control-Allow-Methods': 'GET, POST, PUT, DELETE, OPTIONS',
-    'Access-Control-Allow-Headers': 'Content-Type, Authorization, X-File-Name, X-File-Size, X-File-Type',
+    'Access-Control-Allow-Headers': 'Content-Type, Authorization, X-File-Name, X-File-Size, X-File-Type, X-Track-Key, X-Clip-Start, X-Clip-Len, X-Clip-Dur',
     'Vary': 'Origin',
   };
 }
@@ -96,7 +96,7 @@ function getCorsHeaders(request) {
 const CORS_HEADERS = {
   'Access-Control-Allow-Origin':  'https://thepromocat.com',
   'Access-Control-Allow-Methods': 'GET, POST, PUT, DELETE, OPTIONS',
-  'Access-Control-Allow-Headers': 'Content-Type, Authorization, X-File-Name, X-File-Size, X-File-Type',
+  'Access-Control-Allow-Headers': 'Content-Type, Authorization, X-File-Name, X-File-Size, X-File-Type, X-Track-Key, X-Clip-Start, X-Clip-Len, X-Clip-Dur',
 };
 
 // A normal website name, not a bare IP address or something on a private network

@@ -15700,8 +15700,8 @@ function danceAnalyzeNow(pcm) {   // the dancer's reading of a whole track, with
   try { for (let i = 0; i < 4000 && !r; i++) r = danceAnalysis(pcm); } finally { _dAn = keep; _dSync = false; }
   return r;
 }
-function clipStartFor(buf) {
-  const A = danceAnalyzeNow(pcmFromBuffer(buf, '')), dur = buf.duration;
+async function clipStartFor(buf) {
+  const A = danceAnalyzeNow(await pcmFromBufferAsync(buf, '')), dur = buf.duration;
   const at = A?.drops?.length ? A.drops[0] - 2 : (A?.sections?.find(x => x.kind === 'main')?.a ?? dur * 0.33);
   return Math.max(0, Math.min(at, dur - CLIP_LEN));
 }
@@ -15720,7 +15720,7 @@ async function encodeClip(buf, start, len) {
 async function makeClip(t, key) {
   const ab = await fetchTrackAudioForAnalysis(t.url);
   if (!ab) return false;
-  const buf = await decodeAudioArrayBuffer(ab), start = clipStartFor(buf), len = Math.min(CLIP_LEN, buf.duration);
+  const buf = await decodeAudioArrayBuffer(ab), start = await clipStartFor(buf), len = Math.min(CLIP_LEN, buf.duration);
   const blob = await encodeClip(buf, start, len);
   const res = await fetch(API_BASE + '/clip', { method: 'PUT', body: blob, headers: { Authorization: 'Bearer ' + currentUser.token, 'Content-Type': 'audio/wav',
     'X-Track-Key': key, 'X-Clip-Start': start.toFixed(2), 'X-Clip-Len': len.toFixed(2), 'X-Clip-Dur': buf.duration.toFixed(2) } });
@@ -15738,18 +15738,30 @@ async function ensureClips(tracks) {
   }
   if (_clips.busy || !_clips.queue.length) return;
   _clips.busy = true;
+  let failed = 0;
   try {
     while (_clips.queue.length) {
       const [k, t] = _clips.queue.shift();
+      // a whole track is downloaded to cut each one: never at the cost of the music playing
+      for (let w = 0; w < 240 && !audio.paused && !musicCushioned(); w++) await new Promise(r => setTimeout(r, 500));
       notify('🎧', `Making 30-second previews for your link: ${_clips.made + 1} of ${_clips.total}`);
       const ok = await makeClip(t, k).catch(() => false);
       _clips.made++;
-      if (ok) _clips.done.add(k);
+      if (ok) _clips.done.add(k); else failed++;
     }
-    notify('✓', 'Previews ready. Anyone your link wasn\'t made for hears 30 seconds of each track.');
+    if (!failed) notify('✓', 'Previews ready. Anyone your link wasn\'t made for hears 30 seconds of each track.');
+    else notify('😾', `${failed} of ${_clips.made} previews couldn't be made, so those tracks won't play on your link yet. Opening Share again tries them again.`);
   } finally { _clips.busy = false; _clips.made = _clips.total = 0; }
 }
 
+// Links already shared: make any previews they're still missing (they failed to upload until now),
+// a while after signing in, and not over mobile data
+function backfillClips() {
+  const c = navigator.connection;
+  if (!currentUser || (c && (c.saveData || c.type === 'cellular'))) return;
+  const tracks = promoPlaylists.filter(pl => pl && pl.slug).flatMap(pl => plGetTracks(pl));
+  if (tracks.length) ensureClips(tracks).catch(() => {});
+}
 // Create or update the public share for a playlist. Share links used to be a
 // frozen snapshot — editing the playlist never changed what listeners saw.
 async function sharePlaylist(pl) {
@@ -18031,6 +18043,7 @@ async function loadUserData() {
   }
   // Mark app as fully loaded — toasts/notifications can now show
   setTimeout(() => { _appFullyLoaded = true; }, 2000);
+  setTimeout(backfillClips, 20000);
 }
 
 // ── Profiles ──
