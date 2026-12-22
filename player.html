@@ -1561,7 +1561,7 @@ function drawWaveform(progress) {
   canvas.height = H;
   ctx.clearRect(0, 0, W, H);
 
-  const colPlayed = getComputedStyle(document.documentElement).getPropertyValue('--wave-color').trim() || '#ff8c42';
+  const colPlayed = getComputedStyle(document.documentElement).getPropertyValue('--wave-color').trim() || '#b26bff';
   const colUnplay = colPlayed + '44';
   const peaks     = waveformPeaks.length ? waveformPeaks : Array.from({length: 80}, () => Math.random() * .6 + .2);
   const n = peaks.length;

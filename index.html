@@ -600,7 +600,7 @@ body {
 }
 .cat-svg {
   width:56px; height:57px;
-  filter: drop-shadow(0 0 7px rgba(255,140,66,.55));
+  filter: drop-shadow(0 0 7px rgba(178,107,255,.55));
   opacity: 0; /* starts hidden — JS intro animates it in */
 }
 @media (min-width: 900px) { .cat-svg { width:170px; height:172px; } }
@@ -679,7 +679,7 @@ body.disco-mode .disco-ball-wrap { display: flex; }
 #disco-ball-body {
   transform-origin: 30px 32px;
   animation: disco-y-spin 2.4s linear infinite;
-  filter: drop-shadow(0 0 10px #e8821a) drop-shadow(0 0 20px #5fbbaa);
+  filter: drop-shadow(0 0 10px #b26bff) drop-shadow(0 0 20px #44dd88);
 }
 /* ── CAT-DECO TEXTURE ── */
 .cat-deco {
@@ -716,7 +716,7 @@ body.disco-mode .disco-ball-wrap { display: flex; }
   animation: slide-in-left 0.7s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 @media (min-width: 900px) {
-  .promocat-text { font-size: calc(72px * var(--skin-logo-scale, 1)); letter-spacing: 4px; text-shadow: 0 0 10px rgba(255,140,66,.6), 1px 1px 0 #441100; line-height: 1; white-space: nowrap; }
+  .promocat-text { font-size: calc(72px * var(--skin-logo-scale, 1)); letter-spacing: 4px; text-shadow: 0 0 10px rgba(178,107,255,.6), 1px 1px 0 #441100; line-height: 1; white-space: nowrap; }
   #skin-artist-logo { max-height: calc(130px * var(--skin-logo-scale, 1)) !important; width: 100% !important; height: auto !important; }
 }
 
@@ -794,7 +794,7 @@ body.disco-mode .disco-ball-wrap { display: flex; }
 .lcd-bpm-display {
   font-family:'Inter',sans-serif; font-size:13px;
   color: var(--cat-orange); opacity:.85;
-  text-shadow: 0 0 6px rgba(255,140,66,.7);
+  text-shadow: 0 0 6px rgba(178,107,255,.7);
   position:relative; z-index:1; letter-spacing:.5px;
   animation: bpm-pulse var(--bob-dur, 0.5s) ease-in-out infinite;
 }
@@ -885,7 +885,7 @@ body.viz-popped .viz-pop-btn { display: none; }
 .seek-fill {
   height:100%; width:0%;
   background:var(--fill-grad);
-  box-shadow:0 0 4px rgba(255,136,0,.5);
+  box-shadow:0 0 4px rgba(178,107,255,.5);
 }
 .seek-thumb {
   position:absolute; top:-4px; left:0%;
@@ -1427,7 +1427,7 @@ body.punk-mode .ssj, body.ska-mode .ssj { display: none; } /* one hairdo at a ti
   padding:12px 12px; outline:none; text-align:center; letter-spacing:4px;
   box-shadow:inset 1px 1px 3px rgba(0,0,0,.8); caret-color:#33ff66; border-radius:3px;
 }
-.lock-input:focus { border-color:#ff8800; box-shadow:inset 1px 1px 3px rgba(0,0,0,.8),0 0 5px rgba(255,136,0,.18); }
+.lock-input:focus { border-color:#b26bff; box-shadow:inset 1px 1px 3px rgba(0,0,0,.8),0 0 5px rgba(178,107,255,.18); }
 .lock-btn {
   width:100%; padding:15px;
   background:linear-gradient(180deg,#553311,#331a08 40%,#220d04 60%,#331a08);
@@ -1637,9 +1637,9 @@ select.finput { cursor: pointer; }
   cursor: pointer; user-select: none;
   min-height: 48px;
 }
-.contact-item:hover { background: rgba(255,140,66,.07); }
+.contact-item:hover { background: rgba(178,107,255,.07); }
 .contact-item:last-child { border-bottom: none; }
-.contact-item.selected { background: rgba(255,140,66,.1); border-left: 3px solid var(--cat-orange); padding-left: 9px; }
+.contact-item.selected { background: rgba(178,107,255,.1); border-left: 3px solid var(--cat-orange); padding-left: 9px; }
 
 /* Contact checkbox */
 .contact-check {
@@ -1651,7 +1651,7 @@ select.finput { cursor: pointer; }
 .contact-item.selected .contact-check::after {
   content: ''; position: absolute; top: 3px; left: 3px;
   width: 8px; height: 8px;
-  background: var(--cat-orange); box-shadow: 0 0 4px rgba(255,140,66,.8);
+  background: var(--cat-orange); box-shadow: 0 0 4px rgba(178,107,255,.8);
 }
 .contact-name {
   font-family: 'Inter', sans-serif; font-size:12px;
@@ -1695,7 +1695,7 @@ select.finput { cursor: pointer; }
   caret-color: var(--lcd-green);
   line-height: 1.5;
 }
-.template-textarea:focus { border-color: var(--cat-orange); box-shadow: inset 1px 1px 3px rgba(0,0,0,.8), 0 0 5px rgba(255,140,66,.15); }
+.template-textarea:focus { border-color: var(--cat-orange); box-shadow: inset 1px 1px 3px rgba(0,0,0,.8), 0 0 5px rgba(178,107,255,.15); }
 .template-hints {
   font-family: 'Inter', sans-serif; font-size: 12px;
   color: var(--text-muted); margin-top: 5px; line-height: 2.2;
@@ -1724,11 +1724,11 @@ select.finput { cursor: pointer; }
 
 .pick-item {
   display: flex; align-items: center; gap: 10px;
-  padding: 7px 10px; border-bottom: 1px solid rgba(255,140,66,.08);
+  padding: 7px 10px; border-bottom: 1px solid rgba(178,107,255,.08);
   cursor: pointer; transition: background .1s;
 }
-.pick-item:hover { background: rgba(255,140,66,.09); }
-.pick-item.picked { background: rgba(255,140,66,.16); border-left: 3px solid var(--cat-orange); padding-left: 7px; }
+.pick-item:hover { background: rgba(178,107,255,.09); }
+.pick-item.picked { background: rgba(178,107,255,.16); border-left: 3px solid var(--cat-orange); padding-left: 7px; }
 .pick-check {
   width: 12px; height: 12px; flex-shrink: 0;
   border: 1px solid var(--border-lo);
@@ -1738,7 +1738,7 @@ select.finput { cursor: pointer; }
 .pick-item.picked .pick-check::after {
   content: ''; position: absolute; top: 2px; left: 2px;
   width: 6px; height: 6px;
-  background: var(--cat-orange); box-shadow: 0 0 4px rgba(255,140,66,.8);
+  background: var(--cat-orange); box-shadow: 0 0 4px rgba(178,107,255,.8);
 }
 .pick-info { flex: 1; overflow: hidden; min-width: 0; }
 .pick-title { font-family: 'Inter', sans-serif; font-size: 14px; color: var(--lcd-green); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.1; }
@@ -2320,7 +2320,7 @@ body.rave-mode .lcd-art img {
   font-family: 'Inter', sans-serif;
   font-size: 18px;
   color: var(--cat-orange);
-  text-shadow: 0 0 8px rgba(255,140,66,.4);
+  text-shadow: 0 0 8px rgba(178,107,255,.4);
   margin-bottom: 10px;
   letter-spacing: .5px;
 }
@@ -2541,7 +2541,7 @@ html.is-mobile .roster-card-btn { padding: 5px 8px; font-size: 12px; min-height:
 }
 .roster-card:hover {
   border-color: var(--cat-orange);
-  box-shadow: 0 0 12px rgba(255,140,66,.25);
+  box-shadow: 0 0 12px rgba(178,107,255,.25);
   transform: translateY(-2px);
 }
 .roster-card-photo {
@@ -2592,7 +2592,7 @@ html.is-mobile .roster-card-btn { padding: 5px 8px; font-size: 12px; min-height:
 }
 .roster-edit-btn { color: var(--cat-orange); border-color: var(--border-lo); }
 .roster-del-btn  { color: #ff4444; border-color: #441111; }
-.roster-edit-btn:hover { background: rgba(255,140,66,.2); }
+.roster-edit-btn:hover { background: rgba(178,107,255,.2); }
 .roster-del-btn:hover  { background: rgba(255,68,68,.2); }
 
 /* profile back button */
@@ -2610,8 +2610,8 @@ html.is-mobile .roster-card-btn { padding: 5px 8px; font-size: 12px; min-height:
   padding: 6px 8px; border-bottom: 1px solid var(--border-lo);
   cursor: pointer; transition: background .1s;
 }
-.settings-roster-item:hover { background: rgba(255,140,66,.07); }
-.settings-roster-item.active { background: rgba(255,140,66,.14); border-left: 2px solid var(--cat-orange); }
+.settings-roster-item:hover { background: rgba(178,107,255,.07); }
+.settings-roster-item.active { background: rgba(178,107,255,.14); border-left: 2px solid var(--cat-orange); }
 .settings-roster-thumb {
   width: 32px; height: 32px; object-fit: cover; flex-shrink: 0;
   border: 1px solid var(--border-lo);
@@ -2642,7 +2642,7 @@ html.is-mobile .roster-card-btn { padding: 5px 8px; font-size: 12px; min-height:
   width: min(360px, 94vw);
   background: var(--win-bg);
   border: 1px solid var(--border-lo);
-  box-shadow: 0 8px 40px rgba(0,0,0,.9), 0 0 20px rgba(255,140,66,.15);
+  box-shadow: 0 8px 40px rgba(0,0,0,.9), 0 0 20px rgba(178,107,255,.15);
   border-radius: 8px; overflow: hidden;
 }
 .login-modal-title {
@@ -2730,11 +2730,11 @@ html.is-mobile .roster-card-btn { padding: 5px 8px; font-size: 12px; min-height:
 .notif-list::-webkit-scrollbar-thumb { background: var(--border-lo); }
 .notif-item {
   display: flex; align-items: flex-start; gap: 8px;
-  padding: 8px 10px; border-bottom: 1px solid rgba(255,140,66,.08);
+  padding: 8px 10px; border-bottom: 1px solid rgba(178,107,255,.08);
   transition: background .1s;
 }
-.notif-item:hover { background: rgba(255,140,66,.06); }
-.notif-item.unread { border-left: 2px solid var(--cat-orange); background: rgba(255,140,66,.05); }
+.notif-item:hover { background: rgba(178,107,255,.06); }
+.notif-item.unread { border-left: 2px solid var(--cat-orange); background: rgba(178,107,255,.05); }
 .notif-item-icon { font-size: 16px; flex-shrink: 0; margin-top: 1px; }
 .notif-item-body { flex: 1; min-width: 0; }
 .notif-item-title {
@@ -3222,7 +3222,7 @@ html.is-mobile .roster-card-btn { padding: 5px 8px; font-size: 12px; min-height:
   color: var(--lcd-green);
 }
 .chat-msg.theirs .chat-msg-bubble {
-  background: rgba(255,140,66,.1); border-color: rgba(255,140,66,.3);
+  background: rgba(178,107,255,.1); border-color: rgba(178,107,255,.3);
   color: #ffcc88;
 }
 .chat-msg-meta {
@@ -3604,7 +3604,7 @@ body.ska-mode .promocat-text {
 .perm-option:hover { background: rgba(68,221,136,.05); }
 .perm-option.selected {
   border-color: var(--cat-orange);
-  background: rgba(255,140,66,.08);
+  background: rgba(178,107,255,.08);
 }
 .perm-option input[type="radio"] { display: none; }
 .perm-radio {
@@ -3614,7 +3614,7 @@ body.ska-mode .promocat-text {
 }
 .perm-option.selected .perm-radio::after {
   content: ''; position: absolute; inset: 3px;
-  background: var(--cat-orange); box-shadow: 0 0 4px rgba(255,140,66,.8);
+  background: var(--cat-orange); box-shadow: 0 0 4px rgba(178,107,255,.8);
 }
 .perm-label {
   font-family: 'Inter', sans-serif; font-size: 13px; font-weight: 700;
@@ -3734,7 +3734,7 @@ body.ska-mode .promocat-text {
 }
 .storage-provider-btn:hover, .storage-provider-btn.active {
   border-color: var(--cat-orange); color: var(--cat-orange);
-  background: rgba(255,140,66,.07);
+  background: rgba(178,107,255,.07);
 }
 .storage-provider-icon { font-size: 24px; }
 .storage-url-row {
@@ -3943,7 +3943,7 @@ body.ska-mode .promocat-text {
 }
 .pl-popout-lcd-bpm {
   color: var(--cat-orange); opacity: .85;
-  text-shadow: 0 0 6px rgba(255,140,66,.7); letter-spacing: .5px;
+  text-shadow: 0 0 6px rgba(178,107,255,.7); letter-spacing: .5px;
 }
 .pl-popout-seek {
   flex: 1;
@@ -3956,7 +3956,7 @@ body.ska-mode .promocat-text {
 .pl-popout-seek-fill {
   height: 100%; width: 0%;
   background: var(--fill-grad);
-  box-shadow: 0 0 4px rgba(255,136,0,.5);
+  box-shadow: 0 0 4px rgba(178,107,255,.5);
   pointer-events: none;
 }
 .pl-popout-seek-thumb {
@@ -4213,7 +4213,7 @@ body.ska-mode .promocat-text {
 .help-hero-title {
   font-family: 'Inter', sans-serif;
   font-size: 14px; color: var(--cat-orange);
-  text-shadow: 0 0 12px rgba(255,140,66,.6);
+  text-shadow: 0 0 12px rgba(178,107,255,.6);
   margin-bottom: 8px; letter-spacing: 1px;
 }
 .help-hero-sub {
@@ -4583,7 +4583,7 @@ body { background: var(--s-base) !important; overflow: hidden !important; height
 .ppl-av.sq, .ppl-av.sq img { border-radius: 9px; } .ppl-av.sq svg { width: 20px; fill: currentColor; }
 .pg-add { display: flex; gap: 8px; margin-bottom: 10px; } .pg-add input { flex: 1; min-width: 0; } .pg-add select { flex: none; width: 124px; }
 .pg-hint { margin: 16px 0 0; max-width: 60ch; font-size: 13px; line-height: 1.5; color: var(--s-dim); }
-.vbadge { display: inline-flex; flex: none; width: 1em; height: 1em; margin-left: .25em; vertical-align: -.12em; color: #4fb3ff; } .vbadge svg { width: 100%; height: 100%; fill: currentColor; }
+.vbadge { display: inline-flex; flex: none; width: 1em; height: 1em; margin-left: .25em; vertical-align: -.12em; color: #f5c542; } .vbadge svg { width: 100%; height: 100%; fill: currentColor; }
 .pg-title .vbadge { width: .62em; height: .62em; vertical-align: .08em; }
 .pg-unv { color: #ffc27a; } .pg-title .pg-unv { color: #ffd59c; }
 .pg-verify { max-width: 62ch; } .pg-verify p { margin: 0 0 12px; font-size: 14px; line-height: 1.55; }
@@ -4926,7 +4926,7 @@ html.guest body > :not(#landing):not(#login-modal):not(#notif) { visibility: hid
 .ld-page-hero { display: flex; align-items: center; gap: 16px; padding: 24px 14px; margin-bottom: 8px; border-radius: 12px; background: linear-gradient(180deg, #17402b, #141d18); }
 .ld-page-hero > i { flex: none; width: 76px; height: 76px; border-radius: 50%; display: grid; place-items: center; background: var(--art); font: 700 28px/1 'Inter', sans-serif; color: var(--ink); }
 .ld-page-hero strong { display: block; font: 400 28px/1.1 'Righteous', 'Inter', sans-serif; margin: 2px 0; } .ld-page-hero small { display: block; color: var(--dim); font-size: 14px; }
-.ld-tick { display: inline-grid; place-items: center; width: 22px; height: 22px; margin-left: 6px; border-radius: 50%; background: #4fb3ff; color: #fff; font: 700 13px/1 'Inter', sans-serif; vertical-align: 4px; }
+.ld-tick { display: inline-grid; place-items: center; width: 22px; height: 22px; margin-left: 6px; border-radius: 50%; background: #f5c542; color: #1a1300; font: 700 13px/1 'Inter', sans-serif; vertical-align: 4px; }
 .ld-cat { display: block; width: 120px; height: auto; margin: 0 auto 18px; }
 #landing .cat-svg-wrap { display: block !important; width: 100%; height: 100%; filter: none !important; }
 #landing .cat-svg { width: 100% !important; height: 100% !important; opacity: 1 !important; transform: none !important; filter: none !important; overflow: visible; }
@@ -5044,13 +5044,8 @@ html.guest body > :not(#landing):not(#login-modal):not(#notif) { visibility: hid
           <li>No more digging through your inbox for new music.</li>
         </ul>
       </div>
-      <div class="ld-card">
-        <b>Promos</b>
-        <div class="ld-item on"><i style="--art:radial-gradient(circle at 30% 70%,#ffd166 0 28%,#ef476f 29% 55%,#5b1a4a 56%)"></i><span><strong>Fever Line</strong><small>From Kez Moro</small></span><em>New</em></div>
-        <div class="ld-item"><i style="--art:linear-gradient(135deg,#118ab2 0 50%,#8fe3ff 50% 62%,#073b4c 62%)"></i><span><strong>Cold Open</strong><small>From Ada Vance</small></span><em>New</em></div>
-        <div class="ld-item"><i style="--art:repeating-linear-gradient(0deg,#f4a261 0 8px,#9c3d1e 8px 16px)"></i><span><strong>Half Moon Dub</strong><small>From Northbound</small></span><em>★★★★</em></div>
-        <p class="ld-note">Example promos</p>
-      </div>
+      <figure class="ld-shot ld-phone"><img src="/img/app-promos.webp" width="780" height="1688" loading="lazy"
+        alt="The Promos tab on a phone: promos sent in by connections, with who sent each one, star ratings and feedback"></figure>
     </div></section>
 
     <section class="ld-row"><div class="ld-in">
@@ -5148,8 +5143,13 @@ html.guest body > :not(#landing):not(#login-modal):not(#notif) { visibility: hid
 
     <section class="ld-row"><div class="ld-in">
       <div class="ld-copy">
-        <h2>One link plays the whole playlist</h2>
-        <p>Build a playlist, add a cover and share the link. Anyone you give it to can listen in their browser without an account. When members play your tracks, you see who they are.</p>
+        <h2>Send out previews with custom links</h2>
+        <p>Share a preview of one track or a whole playlist with anyone, whether they're on PromoCat or not. The link opens in their browser and plays like a playlist, with no account or app needed.</p>
+        <ul class="ld-list">
+          <li>Make a separate link for each person you send it to, and see who played it, how they rated it and what they said.</li>
+          <li>Listeners hear a 30-second preview of each track. Make a link for a PromoCat member, and they hear the full tracks once they sign in.</li>
+          <li>Give a link a password or an end date, or switch it off any time.</li>
+        </ul>
       </div>
       <figure class="ld-shot ld-desk"><img src="/img/link-player.webp" width="1920" height="1200" loading="lazy"
         alt="A shared PromoCat link in a browser: the playlist Friday Promos with six tracks, one playing as a 30-second preview"></figure>
@@ -8987,7 +8987,7 @@ async function renderUserList() {
     el.innerHTML = users.map(u => {
       const just = _roleJustSet[(u.username || '').toLowerCase()];
       if (just && Date.now() - just.at < 90000) u.role = just.role; // the server's list can lag a minute behind
-      const roleColor = u.role === 'admin' ? 'var(--cat-orange)' : u.role === 'pro' ? '#44aaff' : u.role === 'plus' ? '#aa88ff' : 'var(--lcd-green)';
+      const roleColor = u.role === 'admin' ? 'var(--cat-orange)' : u.role === 'pro' ? '#b98aff' : u.role === 'plus' ? '#44dd88' : 'var(--lcd-green)';
       const roleLabel = u.role === 'pro' ? 'PRO' : u.role === 'plus' ? 'PLUS' : u.role === 'admin' ? 'ADMIN' : 'BASIC';
       const isNew = u.createdAt && (Date.now() - u.createdAt) < 7 * 24 * 60 * 60 * 1000;
       const stats = [
@@ -9499,7 +9499,7 @@ function paintWaveform(H) { // H: how much of the display, from the top, it may 
   const style    = getComputedStyle(document.documentElement);
   const isRave   = typeof raveModeOn !== 'undefined' && raveModeOn;
   // Use skin waveform colors directly — don't fall back to --cat-orange (which text color overrides)
-  const colPlayed = isRave ? '#ff00ff' : (_currentSkin?.waveColor || '#ff8c42');
+  const colPlayed = isRave ? '#ff00ff' : (_currentSkin?.waveColor || '#b26bff');
   const colUnplay = isRave ? '#660066' : (_currentSkin?.waveBg    || style.getPropertyValue('--border-lo').trim() || '#114422');
   const colPeak   = isRave ? '#00ffff' : (style.getPropertyValue('--lcd-green').trim()  || '#00ff88');
 
@@ -9778,7 +9778,7 @@ function vizColors() {
     return { a: `hsl(${h},100%,60%)`, b: `hsl(${(h + 120) % 360},100%,60%)`, c: `hsl(${(h + 240) % 360},100%,65%)`, dim: 'rgba(255,255,255,.08)', text: '#fff' };
   }
   const green = cs.getPropertyValue('--lcd-green').trim() || '#33ff66';
-  const accent = (typeof _currentSkin !== 'undefined' && _currentSkin?.waveColor) || cs.getPropertyValue('--cat-orange').trim() || '#ff8c42';
+  const accent = (typeof _currentSkin !== 'undefined' && _currentSkin?.waveColor) || cs.getPropertyValue('--cat-orange').trim() || '#b26bff';
   return { a: green, b: accent, c: '#ff4455', dim: cs.getPropertyValue('--border-lo').trim() || '#114422', text: green };
 }
 
@@ -14325,7 +14325,7 @@ document.querySelectorAll('.paw').forEach(b => {
 // ─────────────── COLOUR THEMES ───────────────
 const THEMES = [
   { name:'🌿 JUNGLE GREEN',   orange:'#44dd88', hi:'#88ffbb',  borderLo:'#004422', borderHi:'#66ffaa', winBg:'#061410', lcdBg:'#020e08', lcdGreen:'#00ff88', btnBg:'#0e3020', btnSh:'#002210', visBg:'#010804', bodyBg:'#030e06' },
-  { name:'🔥 CLASSIC CAT',    orange:'#ff8c42', hi:'#ffb347',  borderLo:'#663300', borderHi:'#ffcc66', winBg:'#1e1206', lcdBg:'#0a1a0a', lcdGreen:'#33ff66', btnBg:'#3a2510', btnSh:'#661100', visBg:'#040d04', bodyBg:'#0d0802' },
+  { name:'💜 CLASSIC CAT',    orange:'#b26bff', hi:'#d3a6ff',  borderLo:'#3d1f66', borderHi:'#c89bff', winBg:'#120a1e', lcdBg:'#06140a', lcdGreen:'#44ff88', btnBg:'#2a1840', btnSh:'#1a0a33', visBg:'#030a05', bodyBg:'#0a0612' },
   { name:'💜 DEEP PURPLE',    orange:'#bb66ff', hi:'#dd99ff',  borderLo:'#440066', borderHi:'#cc88ff', winBg:'#0e0618', lcdBg:'#0a0015', lcdGreen:'#cc66ff', btnBg:'#2a1040', btnSh:'#220044', visBg:'#060010', bodyBg:'#080010' },
   { name:'🩵 ARCTIC ICE',     orange:'#44ccff', hi:'#88eeff',  borderLo:'#004466', borderHi:'#66ddff', winBg:'#061418', lcdBg:'#000a10', lcdGreen:'#00ffee', btnBg:'#0a2030', btnSh:'#001a30', visBg:'#000608', bodyBg:'#020a0e' },
   { name:'🌸 SAKURA PINK',    orange:'#ff66aa', hi:'#ff99cc',  borderLo:'#660033', borderHi:'#ffaacc', winBg:'#180810', lcdBg:'#100008', lcdGreen:'#ff88cc', btnBg:'#3a1030', btnSh:'#550022', visBg:'#080005', bodyBg:'#0e0308' },
@@ -14852,7 +14852,7 @@ function renderGallerySlots() {
   el.innerHTML = _galleryPhotos.map((url, i) => {
     const isProfile = i === profileIdx && url;
     return `
-    <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px;padding:6px 8px;border-radius:4px;border:1px solid ${isProfile ? 'var(--cat-orange)' : 'transparent'};background:${isProfile ? 'rgba(255,140,66,.06)' : 'none'};">
+    <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px;padding:6px 8px;border-radius:4px;border:1px solid ${isProfile ? 'var(--cat-orange)' : 'transparent'};background:${isProfile ? 'rgba(178,107,255,.06)' : 'none'};">
       ${url
         ? `<div style="position:relative;flex-shrink:0;">
             <img src="${esc(url)}" style="width:52px;height:52px;object-fit:cover;border-radius:50%;border:2px solid ${isProfile ? 'var(--cat-orange)' : 'var(--border-lo)'};">
@@ -14866,7 +14866,7 @@ function renderGallerySlots() {
         📁<input type="file" accept="image/*" style="display:none;" onchange="uploadGalleryPhoto(${i}, this)">
       </label>
       ${url ? `<button onclick="setGalleryProfilePic(${i})" title="${isProfile ? 'Profile pic' : 'Set as profile pic'}"
-        style="background:${isProfile ? 'rgba(255,140,66,.15)' : 'none'};border:1px solid ${isProfile ? 'var(--cat-orange)' : 'var(--border-lo)'};color:${isProfile ? 'var(--cat-orange)' : '#445544'};padding:7px 10px;cursor:pointer;border-radius:4px;font-size:13px;">⭐</button>` : ''}
+        style="background:${isProfile ? 'rgba(178,107,255,.15)' : 'none'};border:1px solid ${isProfile ? 'var(--cat-orange)' : 'var(--border-lo)'};color:${isProfile ? 'var(--cat-orange)' : '#445544'};padding:7px 10px;cursor:pointer;border-radius:4px;font-size:13px;">⭐</button>` : ''}
       <button onclick="removeGallerySlot(${i})" style="background:none;border:1px solid #441100;color:#884422;padding:7px 10px;cursor:pointer;border-radius:4px;font-size:13px;">✕</button>
     </div>`;
   }).join('');
@@ -15247,7 +15247,7 @@ function sbPreview() {
   // Background colors
   const winBg   = skin.winBg   || '#061410';
   const bodyBg  = skin.bodyBg  || '#030e06';
-  const orange  = skin.orange  || '#ff8c42';
+  const orange  = skin.orange  || '#b26bff';
   const green   = skin.lcdGreen || '#44dd88';
   const borderLo = skin.borderLo || (orange + '55');
 
@@ -15605,7 +15605,7 @@ function sbReset() {
   // Reset scope to global
   const globalRadio = document.getElementById('sb-scope-global');
   if (globalRadio) { globalRadio.checked = true; sbScopeChange('global'); }
-  const defaults = {'sb-font':'Righteous','sb-lcd-font':'','sb-playlist-font':'','sb-body-font':'','sb-logo-size':'m','sb-lcd-size':'m','sb-pl-size':'m','sb-orange':'#44dd88','sb-orange-hex':'#44dd88','sb-green':'#00ff88','sb-green-hex':'#00ff88','sb-winbg':'#061410','sb-winbg-hex':'#061410','sb-bodybg':'#030e06','sb-bodybg-hex':'#030e06','sb-plbg':'#040e08','sb-plbg-hex':'#040e08','sb-cat-hue':'0','sb-wave-color':'#ff8c42','sb-wave-color-hex':'#ff8c42','sb-wave-bg':'#114422','sb-wave-bg-hex':'#114422','sb-logo-hue':'0','sb-logo-tint-color':'#ffffff','sb-logo-tint-hex':'#ffffff','sb-title-color':'#ff8c42','sb-title-color-hex':'#ff8c42','sb-subtitle-color':'#ff8c42','sb-subtitle-color-hex':'#ff8c42','sb-body-text-color':'#44dd88','sb-body-text-color-hex':'#44dd88','sb-lcd-title-color':'#00ff88','sb-lcd-title-color-hex':'#00ff88','sb-tbtn-bg':'#0e3020','sb-tbtn-bg-hex':'#0e3020','sb-tbtn-icon':'#ff8c42','sb-tbtn-icon-hex':'#ff8c42','sb-texture-type':'none','sb-tex-opacity':'25','sb-blend':'overlay','sb-bg-opacity':'60','sb-bg-size':'100'};
+  const defaults = {'sb-font':'Righteous','sb-lcd-font':'','sb-playlist-font':'','sb-body-font':'','sb-logo-size':'m','sb-lcd-size':'m','sb-pl-size':'m','sb-orange':'#44dd88','sb-orange-hex':'#44dd88','sb-green':'#00ff88','sb-green-hex':'#00ff88','sb-winbg':'#061410','sb-winbg-hex':'#061410','sb-bodybg':'#030e06','sb-bodybg-hex':'#030e06','sb-plbg':'#040e08','sb-plbg-hex':'#040e08','sb-cat-hue':'0','sb-wave-color':'#b26bff','sb-wave-color-hex':'#b26bff','sb-wave-bg':'#114422','sb-wave-bg-hex':'#114422','sb-logo-hue':'0','sb-logo-tint-color':'#ffffff','sb-logo-tint-hex':'#ffffff','sb-title-color':'#b26bff','sb-title-color-hex':'#b26bff','sb-subtitle-color':'#b26bff','sb-subtitle-color-hex':'#b26bff','sb-body-text-color':'#44dd88','sb-body-text-color-hex':'#44dd88','sb-lcd-title-color':'#00ff88','sb-lcd-title-color-hex':'#00ff88','sb-tbtn-bg':'#0e3020','sb-tbtn-bg-hex':'#0e3020','sb-tbtn-icon':'#b26bff','sb-tbtn-icon-hex':'#b26bff','sb-texture-type':'none','sb-tex-opacity':'25','sb-blend':'overlay','sb-bg-opacity':'60','sb-bg-size':'100'};
   Object.entries(defaults).forEach(([id, val]) => { const el = document.getElementById(id); if (el) el.value = val; });
   const hueval = document.getElementById('sb-cat-hue-val'); if (hueval) hueval.textContent = '0°';
   const opval  = document.getElementById('sb-tex-opacity-val'); if (opval) opval.textContent = '25%';
@@ -15769,7 +15769,7 @@ function skinPlayColors(skin) {
   const hex = v => /^#[0-9a-f]{6}$/i.test(v || '') ? v.toLowerCase() : '';
   const bg = hex(skin?.tbtnBg);
   let ink = hex(skin?.tbtnIcon);
-  if (!bg || (bg === '#0e3020' && (!ink || ink === '#ff8c42' || ink === hex(skin.titleColor)))) return null;
+  if (!bg || (bg === '#0e3020' && (!ink || ink === '#b26bff' || ink === hex(skin.titleColor)))) return null;
   const lum = h => hexToRgb(h).reduce((sum, c, i) => { c /= 255; return sum + [.2126, .7152, .0722][i] * (c <= .03928 ? c / 12.92 : ((c + .055) / 1.055) ** 2.4); }, 0);
   const contrast = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + .05) / (Math.min(x, y) + .05); };
   // never let the icon vanish into the button, or the button into the dark bar
@@ -17235,7 +17235,7 @@ function showAddToPlaylistMenu(e, trackIdx) {
       </div>
       <div style="padding:14px;max-height:320px;overflow-y:auto;">
         ${items || '<div style="font-family:Inter,sans-serif;font-size:13px;color:var(--text-muted);padding:8px 0;">No playlists yet — create one below</div>'}
-        <button onclick="promptNewPlaylistWithTrack(${trackIdx})" style="display:block;width:100%;text-align:left;padding:11px 14px;margin-top:${promoPlaylists.length?'8px':'0'};background:rgba(255,136,0,.06);border:1px solid rgba(255,136,0,.3);cursor:pointer;border-radius:4px;">
+        <button onclick="promptNewPlaylistWithTrack(${trackIdx})" style="display:block;width:100%;text-align:left;padding:11px 14px;margin-top:${promoPlaylists.length?'8px':'0'};background:rgba(178,107,255,.06);border:1px solid rgba(178,107,255,.3);cursor:pointer;border-radius:4px;">
           <span style="font-family:Inter,sans-serif;font-size:13px;color:var(--cat-orange);">+ CREATE NEW PLAYLIST</span>
         </button>
       </div>
@@ -19085,7 +19085,7 @@ function addInboxTrackToPlaylist(i) {
       </div>
       <div style="padding:14px;max-height:320px;overflow-y:auto;">
         ${items || '<div style="font-family:Inter,sans-serif;font-size:13px;color:var(--text-muted);padding:8px 0;">No playlists yet — create one below</div>'}
-        <button onclick="promptNewPlaylistWithInboxTrack(${i})" style="display:block;width:100%;text-align:left;padding:11px 14px;margin-top:${promoPlaylists.length?'8px':'0'};background:rgba(255,136,0,.06);border:1px solid rgba(255,136,0,.3);cursor:pointer;border-radius:4px;">
+        <button onclick="promptNewPlaylistWithInboxTrack(${i})" style="display:block;width:100%;text-align:left;padding:11px 14px;margin-top:${promoPlaylists.length?'8px':'0'};background:rgba(178,107,255,.06);border:1px solid rgba(178,107,255,.3);cursor:pointer;border-radius:4px;">
           <span style="font-family:Inter,sans-serif;font-size:13px;color:var(--cat-orange);">+ CREATE NEW PLAYLIST</span>
         </button>
       </div>
@@ -20922,7 +20922,7 @@ function renderUserNotifList() {
     if (isFeedback)      border = 'border-left:3px solid #ffdd44;';
     if (isCodeUsed)      border = 'border-left:3px solid #44ff88;';
     if (isChat)          border = 'border-left:3px solid #44aaff;';
-    if (isAnnounce)      border = 'border-left:3px solid var(--cat-orange);background:rgba(255,136,0,.04);';
+    if (isAnnounce)      border = 'border-left:3px solid var(--cat-orange);background:rgba(178,107,255,.04);';
     if (pageTab || isPageReply) border = 'border-left:3px solid var(--cat-orange);';
 
     let notifAction = '';
@@ -22256,7 +22256,7 @@ function drawPopoutWave() {
   // Draw directly using shared waveform data (_waveformData, audio, etc.)
   const style     = getComputedStyle(document.documentElement);
   const isRave    = typeof raveModeOn !== 'undefined' && raveModeOn;
-  const colPlayed = isRave ? '#ff00ff' : (_currentSkin?.waveColor || '#ff8c42');
+  const colPlayed = isRave ? '#ff00ff' : (_currentSkin?.waveColor || '#b26bff');
   const colUnplay = isRave ? '#660066' : (_currentSkin?.waveBg    || style.getPropertyValue('--border-lo').trim() || '#114422');
   const colPeak   = isRave ? '#00ffff' : (style.getPropertyValue('--lcd-green').trim() || '#00ff88');
   const progress  = (audio && audio.duration) ? (audio.currentTime / audio.duration) : 0;
@@ -23055,9 +23055,9 @@ function applyTierRestrictions() {
 // Role badge config
 const ROLE_BADGES = {
   admin: { label: 'ADMIN',  color: '#ff9900', bg: '#3a1a00', title: 'Admin' },
-  pro:   { label: 'PRO',    color: '#44aaff', bg: '#001a3a', title: 'Pro'   },
+  pro:   { label: 'PRO',    color: '#b98aff', bg: '#1f0d3a', title: 'Pro'   },
   label: { label: 'LABEL',  color: '#ff44aa', bg: '#2a0018', title: 'Label' },
-  plus:  { label: 'PLUS',   color: '#aa88ff', bg: '#1a0a3a', title: 'Plus'  },
+  plus:  { label: 'PLUS',   color: '#44dd88', bg: '#062a16', title: 'Plus'  },
   user:  null,
 };
 function getRoleBadgeHtml(role) {
@@ -23428,7 +23428,7 @@ function showDeleteOptions(e, i) {
 
         ${isR2 ? `
         <!-- Option 2: Schedule deletion -->
-        <button onclick="showScheduleOptions(${i})" style="display:block;width:100%;text-align:left;padding:12px 14px;margin-bottom:8px;background:rgba(255,136,0,.06);border:1px solid rgba(255,136,0,.3);cursor:pointer;border-radius:4px;">
+        <button onclick="showScheduleOptions(${i})" style="display:block;width:100%;text-align:left;padding:12px 14px;margin-bottom:8px;background:rgba(178,107,255,.06);border:1px solid rgba(178,107,255,.3);cursor:pointer;border-radius:4px;">
           <div style="display:flex;align-items:center;gap:8px;margin-bottom:4px;">
             <span style="font-size:18px;">⏳</span>
             <span style="font-family:Inter,sans-serif;font-size:13px;font-weight:700;color:var(--cat-orange);">SCHEDULE PERMANENT DELETE</span>
@@ -23479,7 +23479,7 @@ function showScheduleOptions(i) {
           Track will be removed from your playlist now. File permanently deleted from server after:
         </div>
         ${[7, 14, 30, 60, 90].map(days => `
-        <button onclick="scheduleDeleteTrack(${i},${days});${close}" style="display:block;width:100%;text-align:left;padding:11px 14px;margin-bottom:6px;background:rgba(255,136,0,.05);border:1px solid rgba(255,136,0,.25);cursor:pointer;border-radius:4px;">
+        <button onclick="scheduleDeleteTrack(${i},${days});${close}" style="display:block;width:100%;text-align:left;padding:11px 14px;margin-bottom:6px;background:rgba(178,107,255,.05);border:1px solid rgba(178,107,255,.25);cursor:pointer;border-radius:4px;">
           <span style="font-family:Inter,sans-serif;font-size:13px;font-weight:700;color:var(--cat-orange);">${days} DAYS</span>
           <span style="font-family:Inter,sans-serif;font-size:12px;color:var(--text-muted);margin-left:8px;">(${new Date(Date.now() + days*86400000).toLocaleDateString()})</span>
         </button>`).join('')}
