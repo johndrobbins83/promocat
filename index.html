@@ -5518,8 +5518,13 @@ html.guest body > :not(#landing):not(#login-modal):not(#notif) { visibility: hid
           <div class="filter-group" id="fg-sort">
             <button class="filter-toggle has-filter" id="ft-sort" onclick="toggleFilter('sort')" data-tip="SORT PLAYLIST"><span class="active-dot" style="display:inline-block;"></span>Sort <span class="arrow">&#9660;</span></button>
             <div class="filter-dropdown" id="fd-sort">
-              <button class="cat-btn on" id="sort-btn-title-az" data-sort="title-az" onclick="setSort('title-az');closeFilters()">A &#8594; Z</button>
-              <button class="cat-btn"    data-sort="title-za" onclick="setSort('title-za');closeFilters()">Z &#8594; A</button>
+              <button class="cat-btn"    data-sort="order"    id="sort-btn-order" onclick="setSort('order');closeFilters()" hidden>PLAYLIST ORDER</button>
+              <button class="cat-btn on" id="sort-btn-title-az" data-sort="title-az" onclick="setSort('title-az');closeFilters()">TITLE A &#8594; Z</button>
+              <button class="cat-btn"    data-sort="title-za" onclick="setSort('title-za');closeFilters()">TITLE Z &#8594; A</button>
+              <button class="cat-btn"    data-sort="artist-az" onclick="setSort('artist-az');closeFilters()">ARTIST A &#8594; Z</button>
+              <button class="cat-btn"    data-sort="artist-za" onclick="setSort('artist-za');closeFilters()">ARTIST Z &#8594; A</button>
+              <button class="cat-btn"    data-sort="album-az" onclick="setSort('album-az');closeFilters()">ALBUM A &#8594; Z</button>
+              <button class="cat-btn"    data-sort="album-za" onclick="setSort('album-za');closeFilters()">ALBUM Z &#8594; A</button>
               <button class="cat-btn"    data-sort="newest"   onclick="setSort('newest');closeFilters()">NEWEST &#8594; OLDEST</button>
               <button class="cat-btn"    data-sort="oldest"   onclick="setSort('oldest');closeFilters()">OLDEST &#8594; NEWEST</button>
             </div>
@@ -13236,7 +13241,31 @@ let inboxLabel   = 'all'; // 'all', 'direct' or a page id
 let inboxArtist  = 'all'; // inbox filters
 let inboxGenre   = 'all';
 let inboxSort    = 'newest';
-let activeSort  = 'title-az'; // Library defaults to A-Z
+let activeSort  = (() => { try { return localStorage.getItem('pc_sort') || 'title-az'; } catch(e) { return 'title-az'; } })(); // My Tracks: A-Z unless chosen
+let activePlSort = 'order';   // an open playlist: its own order unless sorted
+// Sorting tracks by title, artist or album: numbers in order (2 before 10), case and accents ignored,
+// "The" ignored at the start of an artist, and missing names last. Ties fall back to the next field.
+const _coll = new Intl.Collator(undefined, { numeric: true, sensitivity: 'base' });
+const _sortKey = (t, f) => {
+  let v = String(t?.[f] || '').trim();
+  if (/^unknown (artist|album)$/i.test(v)) v = '';
+  return f === 'artist' ? v.replace(/^the\s+/i, '') : v;
+};
+function trackCmp(sort) {
+  const by = (...fs) => (a, b) => { for (const f of fs) { const x = _sortKey(a, f), y = _sortKey(b, f); if (!x !== !y) return x ? -1 : 1; const c = _coll.compare(x, y); if (c) return c; } return 0; };
+  const m = /^(title|artist|album)-(az|za)$/.exec(sort || '');
+  if (!m) return null;
+  const cmp = { title: by('title', 'artist'), artist: by('artist', 'album', 'title'), album: by('album', 'artist', 'title') }[m[1]];
+  if (m[2] === 'az') return cmp;
+  // Z to A: the main field backwards, missing ones still last, ties still A to Z
+  return (a, b) => { const x = _sortKey(a, m[1]), y = _sortKey(b, m[1]); if (!x !== !y) return x ? -1 : 1; return _coll.compare(y, x) || cmp(a, b); };
+}
+const inPlaylistView = () => playlistMode === 'my' && _activePlPlaylistIdx >= 0 && !!promoPlaylists[_activePlPlaylistIdx];
+function syncSortButtons() {
+  const pl = inPlaylistView(), cur = playlistMode === 'inbox' ? (inboxSort || 'newest') : pl ? activePlSort : activeSort;
+  document.querySelectorAll('[data-sort]').forEach(b => b.classList.toggle('on', b.dataset.sort === cur));
+  document.querySelectorAll('[data-sort="order"]').forEach(b => { b.hidden = !pl; });
+}
 let activeAvail = 'all';
 function toggleGenreGroup(hdr) {
   const body = hdr.nextElementSibling;
@@ -13262,8 +13291,9 @@ function setCat(cat) {
 
 function setSort(sort) {
   if (playlistMode === 'inbox') { setInboxSort(sort); return; }
-  activeSort = sort;
-  document.querySelectorAll('[data-sort]').forEach(b => b.classList.toggle('on', b.dataset.sort === sort));
+  if (inPlaylistView()) activePlSort = sort;
+  else { if (sort === 'order') return; activeSort = sort; try { localStorage.setItem('pc_sort', sort); } catch(e) {} }
+  syncSortButtons();
   renderPlaylist();
 }
 
@@ -13318,8 +13348,9 @@ function setInboxGenre(g) {
 }
 
 function setInboxSort(s) {
+  if (s === 'order') return;
   inboxSort = s;
-  document.querySelectorAll('[data-sort]').forEach(b => b.classList.toggle('on', b.dataset.sort === s));
+  syncSortButtons();
   renderInbox();
 }
 
@@ -13334,6 +13365,7 @@ function populateArtistFilter() {
 
 
 function renderPlaylist() {
+  try { syncSortButtons(); } catch(e) {}
   const list = document.getElementById('pl-list');
   document.getElementById('pl-count').textContent = playlist.length + ' TRACK' + (playlist.length !== 1 ? 'S' : '');
   if (!playlist.length) {
@@ -13390,20 +13422,19 @@ function getVisibleTrackEntries() {
 
   // Sort — only for MY TRACKS library view
   // When a user playlist is active, preserve its saved track order
-  if (!orderMap) {
-    // MY TRACKS — always sort
-    if (activeSort === 'title-az' || !activeSort) {
-      filtered.sort((a, b) => (a.t.title||'').localeCompare(b.t.title||''));
-    } else if (activeSort === 'title-za') {
-      filtered.sort((a, b) => (b.t.title||'').localeCompare(a.t.title||''));
-    } else if (activeSort === 'newest') {
+  const cmp = trackCmp(orderMap ? activePlSort : activeSort || 'title-az');
+  if (cmp) {
+    filtered.sort((a, b) => cmp(a.t, b.t) || a.origIdx - b.origIdx);
+  } else if (orderMap && activePlSort !== 'newest' && activePlSort !== 'oldest') {
+    // User playlist — its saved order
+    filtered.sort((a, b) => orderMap.get(a.origIdx) - orderMap.get(b.origIdx));
+  } else {
+    const sortBy = orderMap ? activePlSort : activeSort;
+    if (sortBy === 'newest') {
       filtered.sort((a, b) => (b.t.addedAt || (b.origIdx * -1)) - (a.t.addedAt || (a.origIdx * -1)));
-    } else if (activeSort === 'oldest') {
+    } else if (sortBy === 'oldest') {
       filtered.sort((a, b) => (a.t.addedAt || a.origIdx) - (b.t.addedAt || b.origIdx));
     }
-  } else {
-    // User playlist — preserve its saved order
-    filtered.sort((a, b) => orderMap.get(a.origIdx) - orderMap.get(b.origIdx));
   }
   return filtered;
 }
@@ -13685,14 +13716,15 @@ function rememberQueue(i) {
   if (_queueNav) return;
   const order = getPlayOrder();
   _playQueue = order.includes(i)
-    ? { pl: _activePlPlaylistIdx >= 0 ? promoPlaylists[_activePlPlaylistIdx] : null, tracks: order.map(x => playlist[x]) }
+    ? { pl: _activePlPlaylistIdx >= 0 ? promoPlaylists[_activePlPlaylistIdx] : null, sort: inPlaylistView() ? activePlSort : 'order', tracks: order.map(x => playlist[x]) }
     : null;
 }
 function getQueueOrder() {
   if (_playQueue) {
     // a playlist edited while it plays: use its current contents
-    const q = _playQueue.pl && promoPlaylists.includes(_playQueue.pl)
-      ? plGetIndices(_playQueue.pl)
+    const cmp = trackCmp(_playQueue.sort);
+    const q = _playQueue.pl && promoPlaylists.includes(_playQueue.pl) && (_playQueue.sort === 'order' || cmp)
+      ? (cmp ? plGetIndices(_playQueue.pl).filter(x => playlist[x]).sort((a, b) => cmp(playlist[a], playlist[b]) || a - b) : plGetIndices(_playQueue.pl))
       : _playQueue.tracks.map(t => { const x = playlist.indexOf(t); return x >= 0 ? x : playlist.findIndex(p => p.id && p.id === t?.id); }).filter(x => x >= 0);
     if (q.includes(curIdx)) return q;
   }
@@ -16696,6 +16728,7 @@ function plIndicesToIds(indices) {
 function loadPlaylistView(idx, silent) {
   const pl = promoPlaylists[idx];
   if (!pl) return;
+  if (_activePlPlaylistIdx !== idx) activePlSort = 'order';
   _activePlPlaylistIdx = idx;
   // Note: renderPlaylist/next/prev resolve tracks from the playlist itself at
   // render time; _plFilter is kept only for legacy readers.
@@ -16770,8 +16803,7 @@ function clearPlaylistView() {
   // Restore MY TRACKS as active if in my mode
   if (playlistMode === 'my') {
     document.getElementById('mode-btn-my')?.classList.add('active');
-    // Reset sort to A-Z for MY TRACKS
-    document.querySelectorAll('[data-sort]').forEach(b => b.classList.toggle('on', b.dataset.sort === 'title-az'));
+    syncSortButtons();
   }
 
   // Restore the theme that was active before the playlist was loaded
@@ -18399,8 +18431,7 @@ function setPlaylistMode(mode) {
       inboxArtist = 'all'; inboxGenre = 'all'; inboxSort = 'newest'; inboxLabel = 'all';
       const filterBar = document.getElementById('pl-filter-bar');
       if (filterBar) filterBar.style.display = '';
-      // Reset sort button highlight to NEWEST
-      document.querySelectorAll('[data-sort]').forEach(b => b.classList.toggle('on', b.dataset.sort === 'newest'));
+      syncSortButtons();
       document.querySelectorAll('[data-artist]').forEach(b => b.classList.toggle('on', b.dataset.artist === 'all'));
       document.querySelectorAll('[data-genre]').forEach(b => b.classList.toggle('on', b.dataset.genre === 'all'));
       // Just hide the tab badge — dots stay until each track is actually played
@@ -18479,10 +18510,9 @@ function renderInbox() {
     filteredInbox.sort((a, b) => (b.t.receivedAt || b.t.submittedAt || 0) - (a.t.receivedAt || a.t.submittedAt || 0));
   } else if (inboxSort === 'oldest') {
     filteredInbox.sort((a, b) => (a.t.receivedAt || a.t.submittedAt || 0) - (b.t.receivedAt || b.t.submittedAt || 0));
-  } else if (inboxSort === 'title-az') {
-    filteredInbox.sort((a, b) => (a.t.title||'').localeCompare(b.t.title||''));
-  } else if (inboxSort === 'title-za') {
-    filteredInbox.sort((a, b) => (b.t.title||'').localeCompare(a.t.title||''));
+  } else if (trackCmp(inboxSort)) {
+    const cmp = trackCmp(inboxSort);
+    filteredInbox.sort((a, b) => cmp(a.t, b.t));
   }
   const sortedInbox = filteredInbox;
   // Populate inbox artist filter
