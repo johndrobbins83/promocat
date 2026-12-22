@@ -8967,6 +8967,7 @@ async function buildWaveform(url) {
     let   maxPeak = 0;
 
     for (let i = 0; i < cols; i++) {
+      if (i && i % 24 === 0) { await new Promise(r => setTimeout(r, 0)); if (_waveformLoading !== url) return; }   // in slices: a whole track at once froze phones
       let sum = 0;
       const start = i * step;
       for (let j = 0; j < step; j++) sum += data[start + j] * data[start + j];
@@ -9494,6 +9495,24 @@ function pcmFromBuffer(buf, url) {
   }
   return { url, sr, L, R, n, mono: L0 === R0 };
 }
+// The same, a slice at a time between frames: a whole track at once froze a phone for a fifth of a second
+async function pcmFromBufferAsync(buf, url) {
+  const srcSr = buf.sampleRate, f = srcSr >= 64000 ? 4 : srcSr >= 32000 ? 2 : 1;
+  const n = Math.floor(buf.length / f), sr = srcSr / f;
+  const L0 = buf.getChannelData(0), R0 = buf.numberOfChannels > 1 ? buf.getChannelData(1) : L0;
+  const L = new Int16Array(n), R = new Int16Array(n), step = 262144;
+  for (let a = 0; a < n; a += step) {
+    if (a) await new Promise(r => setTimeout(r, 0));
+    for (let i = a, j = a * f, e = Math.min(n, a + step); i < e; i++, j += f) {
+      let l = 0, r = 0;
+      for (let k = 0; k < f; k++) { l += L0[j + k]; r += R0[j + k]; }
+      l /= f; r /= f;
+      L[i] = l >= 1 ? 32767 : l <= -1 ? -32767 : l * 32767;
+      R[i] = r >= 1 ? 32767 : r <= -1 ? -32767 : r * 32767;
+    }
+  }
+  return { url, sr, L, R, n, mono: L0 === R0 };
+}
 // Recent tracks' samples, so going to the next (or back to the last) track shows its
 // waveform and live view at once. Kept within a memory budget; the playing one always stays.
 const _pcmCache = new Map();
@@ -9517,7 +9536,7 @@ async function vizEnsurePcm(url) {
     const buf = await getTrackAudioBuffer(url, { allowPartial: true });
     if (seq !== _vizPcmSeq) return;                // track changed meanwhile
     if (!buf && _trackAudio.url !== url) { _vizPcmLoading = null; return; }   // its download was stopped for another: tried again below
-    if (buf && buf.duration <= VIZ_MAX_SEC) pcmCachePut(_vizPcm = pcmFromBuffer(buf, url));
+    if (buf && buf.duration <= VIZ_MAX_SEC) { const p = await pcmFromBufferAsync(buf, url); if (seq !== _vizPcmSeq) return; pcmCachePut(_vizPcm = p); }
     else _vizPcm = { url, none: true };
   } catch (e) { if (seq === _vizPcmSeq) _vizPcm = { url, none: true }; }
   if (seq === _vizPcmSeq) _vizPcmLoading = null;
@@ -9629,8 +9648,11 @@ function capPcm() {
   const c = _cap;
   if (!c.ctx || audio.paused || (document.hidden && !_vizPop) || audio.crossOrigin !== 'anonymous') return null;
   if (c.ctx.state !== 'running') { c.ctx.resume().catch(() => {}); return null; }
-  const tr = c.stream.getAudioTracks().find(t => t.readyState === 'live');
+  // each new song adds a new channel to the capture, and the old ones never end by themselves:
+  // listen to the newest, and close the rest (listening to the first one hears nothing after a change)
+  const all = c.stream.getAudioTracks().filter(t => t.readyState === 'live'), tr = all[all.length - 1];
   if (!tr) return null;
+  for (const o of all) if (o !== tr) { try { o.stop(); c.stream.removeTrack(o); } catch (e) {} }
   if (tr !== c.track) {   // a new track: listen to it
     try { c.src?.disconnect(); } catch (e) {}
     c.track = tr; c.src = c.ctx.createMediaStreamSource(new MediaStream([tr])); c.src.connect(c.split);
@@ -10187,7 +10209,7 @@ function danceAnalysis(pcm) {
     }
     const A = _dAn;
     if (!A.res) {   // a slice per frame so the page never stalls
-      const L = pcm.L, R = pcm.R, hop = A.hop, end = Math.min(A.nh * hop, A.i + hop * 1600);
+      const L = pcm.L, R = pcm.R, hop = A.hop, end = Math.min(A.nh * hop, A.i + hop * 500);
       let lo = A.lo, mid = A.mid;
       for (let j = A.i / hop; A.i < end; j++) {
         let e = 0, el = 0, eh = 0;
@@ -10199,7 +10221,7 @@ function danceAnalysis(pcm) {
         A.E[j] = e / hop; A.El[j] = el / hop; A.Eh[j] = eh / hop; A.i += hop;
       }
       A.lo = lo; A.mid = mid;
-      if (A.i >= A.nh * hop) A.res = danceShape(A.E, A.El, A.Eh, hop / pcm.sr);
+      if (A.i >= A.nh * hop && !A.asked) { A.asked = true; if (_dSync) A.res = danceShape(A.E, A.El, A.Eh, hop / pcm.sr); else danceShapeOff(A, hop / pcm.sr); }
     }
     return A.res;
   }
@@ -10209,6 +10231,22 @@ function danceAnalysis(pcm) {
     return _dAn.res;
   }
   return null;
+}
+// The shape of a whole track takes a phone a fifth of a second: worked out in the background,
+// and until it arrives the dancer follows the beat as it plays
+let _dShapeW = null, _dSync = false;   // _dSync: work it out here and now (cutting a preview, off screen)
+function danceShapeOff(A, hs) {
+  try {
+    if (!_dShapeW) {
+      _dShapeW = new Worker(URL.createObjectURL(new Blob([danceShape.toString() + ';onmessage=e=>{const d=e.data;postMessage({id:d.id,res:danceShape(d.E,d.El,d.Eh,d.hs)})}'], { type: 'text/javascript' })));
+      _dShapeW.onmessage = e => { const B = _dShapeW._wait.get(e.data.id); _dShapeW._wait.delete(e.data.id); if (B) B.res = e.data.res; };
+      _dShapeW.onerror = () => { for (const B of _dShapeW._wait.values()) B.res = danceShape(B.E, B.El, B.Eh, B.hs0); _dShapeW._wait.clear(); _dShapeW = false; };
+      _dShapeW._wait = new Map(); _dShapeW._n = 0;
+    }
+    if (_dShapeW === false) throw 0;
+    const id = ++_dShapeW._n; A.hs0 = hs; _dShapeW._wait.set(id, A);
+    _dShapeW.postMessage({ id, E: A.E, El: A.El, Eh: A.Eh, hs });
+  } catch (e) { A.res = danceShape(A.E, A.El, A.Eh, hs); }
 }
 function danceShape(E, El, Eh, hs) {
   const n = E.length, db = v => 10 * Math.log10(v + 1e-10), sec = s => Math.max(1, Math.round(s / hs));
@@ -13134,6 +13172,7 @@ function renderPlaylist() {
     return;
   }
   renderPlaylistRows(list, filtered);
+  if (!_libSearch) preloadTop();   // the list's order arrived or changed before anything was picked
 }
 
 // The exact list (and order) of MY TRACKS / active playlist as shown on screen.
@@ -13402,12 +13441,23 @@ if ('mediaSession' in navigator) {
   ['play', 'pause', 'seeked', 'loadedmetadata'].forEach(ev => audio.addEventListener(ev, sync));
 }
 
+// Opening the app: the track at the top of the list, as it is shown (sorted, or a playlist's own order),
+// waits in the player. Never while something is playing or after the listener picked a track.
+var _autoPick = _autoPick || { on: true, idx: -1 };
+function preloadTop() {
+  const P = _autoPick || (_autoPick = { on: true, idx: -1 });
+  if (!P.on) return;
+  // anything else loaded (a tap, a promo preview, the inbox, a new upload) ends it for good
+  if (isPlaying || _userHasInteracted || inboxCurIdx >= 0 || _pagePreview || (curIdx >= 0 && curIdx !== P.idx)) { P.on = false; return; }
+  const top = getPlayOrder()[0] ?? (playlist.length ? 0 : -1);
+  if (top >= 0 && top !== curIdx) { P.idx = top; loadTrack(top); }
+}
 function playTrack() {
   _userHasInteracted = true;
   if (!playlist.length) { notify('😿', 'No tracks! Add music first.'); return; }
   if (curIdx < 0 && inboxCurIdx < 0) {
     isPlaying = true;
-    loadTrack(0);
+    loadTrack(getPlayOrder()[0] ?? 0);
     return;
   }
   if (audio.error) { retryMusic(); return; }
@@ -13451,7 +13501,7 @@ function nowTrack() { return inboxCurIdx >= 0 ? (inbox[inboxCurIdx] || null) : c
 
 // Play queue: next/prev follow the list playback was started from, even after
 // browsing to another playlist.
-let _pagePreview = null; // a promo being previewed from a page inbox
+var _pagePreview = null; // a promo being previewed from a page inbox
 let _playQueue = null, _queueNav = false;   // queue = { pl, tracks }
 function rememberQueue(i) {
   if (_queueNav) return;
@@ -13509,7 +13559,7 @@ async function prepareUpcoming() {
     await whenVisible();
     const buf = await decodeAudioArrayBuffer(ab);
     if (_prep.url !== url) return;
-    if (buf && buf.duration <= VIZ_MAX_SEC) pcmCachePut(pcmFromBuffer(buf, url));
+    if (buf && buf.duration <= VIZ_MAX_SEC) { const p = await pcmFromBufferAsync(buf, url); if (_prep.url !== url) return; pcmCachePut(p); }
     _prep.done.add(url);
   } catch (e) { if (e.name !== 'AbortError') _prep.done.add(url); }   // a link that can't be read: don't keep trying
   finally { clearInterval(guard); if (_prep.url === url) { _prep.url = null; _prep.ctrl = null; } }
@@ -15646,8 +15696,8 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape' && document.g
 const CLIP_LEN = 30, CLIP_SR = 32000;
 const _clips = { done: new Set(), queue: [], busy: false, made: 0, total: 0 };
 function danceAnalyzeNow(pcm) {   // the dancer's reading of a whole track, without disturbing the dancer
-  const keep = _dAn; let r = null;
-  try { for (let i = 0; i < 4000 && !r; i++) r = danceAnalysis(pcm); } finally { _dAn = keep; }
+  const keep = _dAn; let r = null; _dSync = true;
+  try { for (let i = 0; i < 4000 && !r; i++) r = danceAnalysis(pcm); } finally { _dAn = keep; _dSync = false; }
   return r;
 }
 function clipStartFor(buf) {
@@ -18039,8 +18089,8 @@ async function loadCloudPlaylist() {
     if (cachedPpl) promoPlaylists = cachedPpl;
     if (cachedCt)  setContacts(cachedCt);
   }
-  if (playlist.length && curIdx < 0) loadTrack(0); // pre-load first track, isPlaying=false so no autoplay
   renderPlaylist();
+  preloadTop();
   updatePlModeSelect();
 }
 
