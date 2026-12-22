@@ -1,4 +1,4 @@
-<!-- storage-overlay (legacy) removed --><!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
@@ -6,8 +6,15 @@
 <script>if(window.innerWidth<900)document.documentElement.classList.add('is-mobile');
 // Signed out and not opening a shared link? Show the landing page from the first paint.
 try { if (!localStorage.getItem('promocat_session') && !/^#(playlist|promo|p)=/.test(location.hash)) document.documentElement.classList.add('guest'); } catch(e) {}</script>
-<title>PromoCat: private music promos for DJs, producers and labels</title>
-<meta name="description" content="Send unreleased music to DJs, producers and labels you trust, and see who played it. Free to join.">
+<title>PromoCat: Private Music Promos for DJs, Producers and Labels</title>
+<meta name="description" content="PromoCat is a private music promo platform. Send unreleased tracks straight into the playlists of DJs, producers and labels you trust, get feedback, and see who played them. Free to join.">
+<link rel="canonical" href="https://thepromocat.com/">
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://thepromocat.com/#org","name":"PromoCat","url":"https://thepromocat.com/","logo":"https://thepromocat.com/favicon.png"},{"@type":"WebSite","@id":"https://thepromocat.com/#site","name":"PromoCat","url":"https://thepromocat.com/","publisher":{"@id":"https://thepromocat.com/#org"}},{"@type":"WebApplication","name":"PromoCat","url":"https://thepromocat.com/","applicationCategory":"MultimediaApplication","operatingSystem":"Any (web browser)","browserRequirements":"Requires a modern web browser","description":"A private music promo platform: send unreleased tracks to the DJs, producers and labels you trust, get feedback, and see who played them.","image":"https://thepromocat.com/img/og-image.jpg","offers":{"@type":"Offer","price":"0","priceCurrency":"USD","description":"Free to join"},"publisher":{"@id":"https://thepromocat.com/#org"}},{"@type":"FAQPage","mainEntity":[{"@type":"Question","name":"What is PromoCat?","acceptedAnswer":{"@type":"Answer","text":"PromoCat is a private music promo platform for DJs, producers, artists and labels. You keep your unreleased music in one private library, send tracks straight into the Promo Playlists of the people you trust, and see who played them and what they thought."}},{"@type":"Question","name":"Is PromoCat free?","acceptedAnswer":{"@type":"Answer","text":"Yes. Anyone can join and use PromoCat for free. Plus and Pro plans add more storage, more artist and label pages, and promo blasts to all your connections at once."}},{"@type":"Question","name":"Can my unreleased music leak?","acceptedAnswer":{"@type":"Answer","text":"Nothing on PromoCat is public unless you share it. Nobody can search for or browse your tracks, file addresses expire, and anyone you didn’t send a track to hears only a 30-second preview. Shared links can be turned off, given a password or set to expire."}},{"@type":"Question","name":"Do people need an account to listen?","acceptedAnswer":{"@type":"Answer","text":"No. A shared link plays your track or playlist in any browser, with no account or app needed. People you’re connected with on PromoCat get your promos straight into their Promo Playlist."}},{"@type":"Question","name":"How do labels review demos on PromoCat?","acceptedAnswer":{"@type":"Answer","text":"A label page has a team. Add your staff, and everyone hears the music that’s sent in and leaves feedback in one place. Demos can wait for approval before the whole team hears them."}},{"@type":"Question","name":"What file types can I upload?","acceptedAnswer":{"@type":"Answer","text":"MP3, WAV, FLAC, OGG, AAC, M4A and Opus. PromoCat works out each track’s tempo, key and loudness for you."}},{"@type":"Question","name":"Does PromoCat work on my phone?","acceptedAnswer":{"@type":"Answer","text":"Yes. PromoCat works in the browser on your phone or computer, and you can install it on your home screen like an app."}}]}]}</script>
+<meta name="robots" content="index, follow, max-image-preview:large">
+<meta name="application-name" content="PromoCat">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="preload" as="image" href="/img/app-desktop.webp" fetchpriority="high">
 
 <link rel="manifest" href="/manifest.json">
 <meta name="theme-color" content="#030e06">
@@ -22,17 +29,21 @@ try { if (!localStorage.getItem('promocat_session') && !/^#(playlist|promo|p)=/.
 <link rel="icon" type="image/png" sizes="512x512" href="/favicon.png">
 
 <!-- OG / Social sharing -->
-<meta property="og:title"       content="PromoCat — Private Music Sharing for Artists">
-<meta property="og:description" content="Send unreleased music to DJs, producers and labels you trust, and see who played it. Free to join.">
+<meta property="og:site_name"   content="PromoCat">
+<meta property="og:title"       content="PromoCat: Private Music Promos for DJs, Producers and Labels">
+<meta property="og:description" content="Send unreleased music to the DJs, producers and labels you trust, and see who played it. Free to join.">
 <meta property="og:type"        content="website">
-<meta property="og:image"       content="https://thepromocat.com/favicon.png">
-<meta property="og:image:width"  content="512">
-<meta property="og:image:height" content="512">
-<meta property="og:url"         content="https://thepromocat.com">
-<meta name="twitter:card"       content="summary">
-<meta name="twitter:title"      content="PromoCat — Private Music Sharing for Artists">
-<meta name="twitter:description" content="Send unreleased music to DJs, producers and labels you trust, and see who played it. Free to join.">
-<meta name="twitter:image"      content="https://thepromocat.com/favicon.png">
+<meta property="og:url"         content="https://thepromocat.com/">
+<meta property="og:locale"      content="en_US">
+<meta property="og:image"       content="https://thepromocat.com/img/og-image.jpg">
+<meta property="og:image:width"  content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt"   content="PromoCat: private music promos. The PromoCat app showing a library of unreleased tracks.">
+<meta name="twitter:card"       content="summary_large_image">
+<meta name="twitter:title"      content="PromoCat: Private Music Promos for DJs, Producers and Labels">
+<meta name="twitter:description" content="Send unreleased music to the DJs, producers and labels you trust, and see who played it. Free to join.">
+<meta name="twitter:image"      content="https://thepromocat.com/img/og-image.jpg">
+<meta name="twitter:image:alt"  content="PromoCat: private music promos. The PromoCat app showing a library of unreleased tracks.">
 <style>
 @import url('https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&family=Righteous&family=Inter:ital,wght@0,400;0,500;0,600;0,700;1,400;1,700&family=Orbitron:wght@400;700&family=Bungee&family=Permanent+Marker&family=Poppins:ital,wght@0,400;0,600;0,700;1,400;1,700&family=Quicksand:wght@400;600;700&family=Syne:wght@400;700&family=Comfortaa:wght@400;700&family=Amatic+SC:wght@400;700&family=Syncopate:wght@400;700&family=Creepster&family=Nosifer&family=Great+Vibes&family=Pacifico&family=Bangers&family=Faster+One&display=swap');
 
@@ -5042,6 +5053,13 @@ html.guest body > :not(#landing):not(#login-modal):not(#notif) { visibility: hid
 .ld-page-hero > i { flex: none; width: 76px; height: 76px; border-radius: 50%; display: grid; place-items: center; background: var(--art); font: 700 28px/1 'Inter', sans-serif; color: var(--ink); }
 .ld-page-hero strong { display: block; font: 400 28px/1.1 'Righteous', 'Inter', sans-serif; margin: 2px 0; } .ld-page-hero small { display: block; color: var(--dim); font-size: 14px; }
 .ld-tick { display: inline-grid; place-items: center; width: 22px; height: 22px; margin-left: 6px; border-radius: 50%; background: #f5c542; color: #1a1300; font: 700 13px/1 'Inter', sans-serif; vertical-align: 4px; }
+.ld-faq { padding: 64px 0 88px; } .ld-faq h2 { margin: 0 0 24px !important; }
+.ld-faq details { max-width: 860px; border-top: 1px solid rgba(255,255,255,.1); } .ld-faq details:last-child { border-bottom: 1px solid rgba(255,255,255,.1); }
+.ld-faq summary { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 20px 4px; cursor: pointer; list-style: none; }
+.ld-faq summary::-webkit-details-marker { display: none; }
+.ld-faq summary::after { content: '+'; flex: none; font: 400 28px/1 'Inter', sans-serif; color: #44dd88; transition: transform .2s; } .ld-faq details[open] summary::after { transform: rotate(45deg); }
+.ld-faq h3 { margin: 0 !important; font: 600 19px/1.35 'Inter', sans-serif !important; }
+#landing .ld-faq details p { margin: 0 !important; padding: 0 4px 22px; max-width: 62ch; color: var(--dim); line-height: 1.6; }
 .ld-cat { display: block; width: 120px; height: auto; margin: 0 auto 18px; }
 #landing .cat-svg-wrap { display: block !important; width: 100%; height: 100%; filter: none !important; }
 #landing .cat-svg { width: 100% !important; height: 100% !important; opacity: 1 !important; transform: none !important; filter: none !important; overflow: visible; }
@@ -5166,7 +5184,7 @@ html.guest body > :not(#landing):not(#login-modal):not(#notif) { visibility: hid
     <section class="ld-row"><div class="ld-in">
       <div class="ld-copy">
         <h2>Connect with people, artists and labels</h2>
-        <p>Connect with the people you work with, then send promos to their Promo Playlist. Nobody can send you music until you've both agreed to connect.</p>
+        <p>Search for anyone on PromoCat by name or @, connect with the people you work with, then send promos to their Promo Playlist. Nobody can send you music until you've both agreed to connect.</p>
         <p>The Promo Playlist works like any other player: open it, press play, rate a track, leave feedback and message the people you're connected with.</p>
       </div>
       <div class="ld-card">
@@ -5181,6 +5199,21 @@ html.guest body > :not(#landing):not(#login-modal):not(#notif) { visibility: hid
 
     <section class="ld-row flip"><div class="ld-in">
       <div class="ld-copy">
+        <h2>An old-school forum for the music community</h2>
+        <p>Remember the message boards where you met half the people you still make music with? PromoCat brings them back, for members only: boards for promo drops, track feedback, production, labels and demos, gigs, and every genre from drum and bass to jazz.</p>
+        <ul class="ld-list">
+          <li>Drop a 30-second preview of your own track into a post. It plays right there, and nobody can download it.</li>
+          <li>Post as yourself, or as your artist or label page with its verified check.</li>
+          <li>Quotes, reactions, signatures, post counts and who's online, the way forums used to be.</li>
+          <li>Moderated boards keep it friendly and on topic.</li>
+        </ul>
+      </div>
+      <figure class="ld-shot ld-desk"><img src="/img/forum-thread.webp" width="1920" height="1200" loading="lazy"
+        alt="A PromoCat forum thread: a verified label shares a track preview that plays in the post, and a producer quotes it in their reply"></figure>
+    </div></section>
+
+    <section class="ld-row"><div class="ld-in">
+      <div class="ld-copy">
         <h2>Verified artist pages</h2>
         <p>Every artist and label gets a page and an @name of its own. Pages can be claimed and verified by PromoCat, so you know you're connecting with the real artist, not someone using their name.</p>
       </div>
@@ -5191,7 +5224,7 @@ html.guest body > :not(#landing):not(#login-modal):not(#notif) { visibility: hid
       </div>
     </div></section>
 
-    <section class="ld-row"><div class="ld-in">
+    <section class="ld-row flip"><div class="ld-in">
       <div class="ld-copy">
         <h2>Running a label? Bring your team</h2>
         <p>Add your staff to the label, and everyone hears the music that's sent in and leaves feedback in one place. Demos can wait for approval before the whole team hears them, and your team's feedback stays private.</p>
@@ -5205,7 +5238,7 @@ html.guest body > :not(#landing):not(#login-modal):not(#notif) { visibility: hid
       </div>
     </div></section>
 
-    <section class="ld-row flip"><div class="ld-in">
+    <section class="ld-row"><div class="ld-in">
       <div class="ld-copy">
         <h2>Promo blasts</h2>
         <p>Send a new release to all your connections at once, straight into their Promo Playlists. For contacts who aren't on PromoCat yet, PromoCat builds a promo email with your tracks and a listening link, and you send it from your own email.</p>
@@ -5219,7 +5252,7 @@ html.guest body > :not(#landing):not(#login-modal):not(#notif) { visibility: hid
       </div>
     </div></section>
 
-    <section class="ld-row ld-viz-sec" aria-labelledby="ld-viz-h"><div class="ld-in">
+    <section class="ld-row flip ld-viz-sec" aria-labelledby="ld-viz-h"><div class="ld-in">
       <div class="ld-copy">
         <h2 id="ld-viz-h">The Player</h2>
         <p>A player that's fun to use: a throwback LED screen, the animated PromoCat, and live views of the music as it plays. Swipe through them, or pick one.</p>
@@ -5240,7 +5273,7 @@ html.guest body > :not(#landing):not(#login-modal):not(#notif) { visibility: hid
       </div>
     </div></section>
 
-    <section class="ld-row flip"><div class="ld-in">
+    <section class="ld-row"><div class="ld-in">
       <div class="ld-copy">
         <h2>Tempo, key and loudness, worked out for you</h2>
         <p>PromoCat listens to each track and fills in the details DJs ask for, so your music is ready to mix.</p>
@@ -5256,7 +5289,7 @@ html.guest body > :not(#landing):not(#login-modal):not(#notif) { visibility: hid
       </div>
     </div></section>
 
-    <section class="ld-row"><div class="ld-in">
+    <section class="ld-row flip"><div class="ld-in">
       <div class="ld-copy">
         <h2>Send out previews with custom links</h2>
         <p>Share a preview of one track or a whole playlist with anyone, whether they're on PromoCat or not. The link opens in their browser and plays like a playlist, with no account or app needed.</p>
@@ -5268,6 +5301,17 @@ html.guest body > :not(#landing):not(#login-modal):not(#notif) { visibility: hid
       </div>
       <figure class="ld-shot ld-desk"><img src="/img/link-player.webp" width="1920" height="1200" loading="lazy"
         alt="A shared PromoCat link in a browser: the playlist Friday Promos with six tracks, one playing as a 30-second preview"></figure>
+    </div></section>
+
+    <section class="ld-faq" aria-labelledby="ld-faq-h"><div class="ld-in">
+      <h2 id="ld-faq-h">Questions</h2>
+      <details><summary><h3>What is PromoCat?</h3></summary><p>PromoCat is a private music promo platform for DJs, producers, artists and labels. You keep your unreleased music in one private library, send tracks straight into the Promo Playlists of the people you trust, and see who played them and what they thought.</p></details>
+      <details><summary><h3>Is PromoCat free?</h3></summary><p>Yes. Anyone can join and use PromoCat for free. Plus and Pro plans add more storage, more artist and label pages, and promo blasts to all your connections at once.</p></details>
+      <details><summary><h3>Can my unreleased music leak?</h3></summary><p>Nothing on PromoCat is public unless you share it. Nobody can search for or browse your tracks, file addresses expire, and anyone you didn’t send a track to hears only a 30-second preview. Shared links can be turned off, given a password or set to expire.</p></details>
+      <details><summary><h3>Do people need an account to listen?</h3></summary><p>No. A shared link plays your track or playlist in any browser, with no account or app needed. People you’re connected with on PromoCat get your promos straight into their Promo Playlist.</p></details>
+      <details><summary><h3>How do labels review demos on PromoCat?</h3></summary><p>A label page has a team. Add your staff, and everyone hears the music that’s sent in and leaves feedback in one place. Demos can wait for approval before the whole team hears them.</p></details>
+      <details><summary><h3>What file types can I upload?</h3></summary><p>MP3, WAV, FLAC, OGG, AAC, M4A and Opus. PromoCat works out each track’s tempo, key and loudness for you.</p></details>
+      <details><summary><h3>Does PromoCat work on my phone?</h3></summary><p>Yes. PromoCat works in the browser on your phone or computer, and you can install it on your home screen like an app.</p></details>
     </div></section>
 
     <section class="ld-end"><div class="ld-in">
@@ -7186,7 +7230,7 @@ html.guest body > :not(#landing):not(#login-modal):not(#notif) { visibility: hid
 
     <!-- ════════ HELP PANEL ════════ -->
     <div class="tab-panel" id="panel-search"><div class="find-wrap">
-      <h1 class="fo-h">Search</h1>
+      <h2 class="fo-h">Search</h2>
       <p class="fo-sub">Find artists, labels and people on PromoCat by name or @.</p>
       <input class="finput ppl-find" type="search" id="find-search-input" placeholder="Search artists, labels and people" aria-label="Search artists, labels and people on PromoCat"
              autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" oninput="searchConnectUsers(this.value,'find')">

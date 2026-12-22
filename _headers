@@ -13,3 +13,27 @@
 
 /manifest.json
   Cache-Control: no-cache, no-store, must-revalidate
+
+/img/*
+  ! Cache-Control
+  ! Pragma
+  ! Expires
+  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
+
+/icons/*
+  ! Cache-Control
+  ! Pragma
+  ! Expires
+  Cache-Control: public, max-age=604800
+
+/robots.txt
+  ! Cache-Control
+  ! Pragma
+  ! Expires
+  Cache-Control: public, max-age=3600
+
+/sitemap.xml
+  ! Cache-Control
+  ! Pragma
+  ! Expires
+  Cache-Control: public, max-age=3600
