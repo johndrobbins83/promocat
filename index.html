@@ -4535,6 +4535,121 @@ body { background: var(--s-base) !important; overflow: hidden !important; height
 .pg-card:hover .pg-pic { background: var(--s-base); }
 .pg-pic.label { border-radius: 9px; }
 .pg-pic img { width: 100%; height: 100%; object-fit: cover; } .pg-pic svg { width: 36%; fill: currentColor; }
+/* ── Forum ── */
+.fo, .find-wrap { max-width: 1120px; margin: 0 auto; padding: 8px 4px 40px; font-family: var(--s-font); color: var(--s-text); }
+.fo-h { margin: 0; font: 400 30px/1.15 'Righteous', var(--s-font); letter-spacing: .2px; overflow-wrap: anywhere; }
+.fo-sub { margin: 6px 0 0; color: var(--s-dim); font-size: 14px; line-height: 1.5; }
+.fo-top { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 14px 24px; margin: 6px 0 20px; }
+.fo-acts { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.fo-crumbs { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-bottom: 10px; color: var(--s-dim); font-size: 13px; }
+.fo-crumbs button { padding: 2px 0; border: 0; background: none; color: var(--s-acc); font: 600 13px var(--s-font); cursor: pointer; }
+.fo-crumbs button:hover { text-decoration: underline; }
+.fo-cat { margin: 0 0 22px; }
+.fo-cat > h2 { margin: 0; padding: 10px 14px; border-radius: var(--s-r) var(--s-r) 0 0; background: linear-gradient(90deg, color-mix(in srgb, var(--s-acc) 30%, #10140f), color-mix(in srgb, #b26bff 22%, #121015));
+  font: 700 13px/1.3 var(--s-font); letter-spacing: 1.2px; text-transform: uppercase; }
+.fo-table { border: 1px solid var(--s-line); border-top: 0; border-radius: 0 0 var(--s-r) var(--s-r); overflow: hidden; background: var(--s-1); }
+.fo-top + .fo-table, #fo-compose + .fo-table, .fo-crumbs + .fo-top + .fo-table { border-top: 1px solid var(--s-line); border-radius: var(--s-r); }
+.fo-row { display: grid; grid-template-columns: minmax(0, 1fr) 90px 90px minmax(0, 260px); align-items: center; gap: 14px; padding: 12px 14px; border-top: 1px solid var(--s-line); color: inherit; text-decoration: none; }
+.fo-row:first-child { border-top: 0; }
+a.fo-row:hover { background: var(--s-2); }
+.fo-head { padding: 7px 14px; background: var(--s-2); color: var(--s-dim); font-size: 11px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; }
+.fo-head span:not(:first-child) { text-align: center; } .fo-head span:last-child { text-align: left; }
+.fo-bname { display: flex; align-items: flex-start; gap: 12px; min-width: 0; }
+.fo-bname b { display: block; font-size: 15px; font-weight: 600; overflow-wrap: anywhere; }
+.fo-bname small, .fo-last small { display: block; margin-top: 3px; color: var(--s-dim); font-size: 13px; line-height: 1.4; }
+.fo-mods { font-style: italic; }
+.fo-dot { flex: none; width: 12px; height: 12px; margin-top: 4px; border-radius: 50%; border: 2px solid #46504b; display: inline-block; }
+.fo-row.new .fo-dot, .fo-dot.on { border-color: var(--s-acc); background: var(--s-acc); box-shadow: 0 0 8px color-mix(in srgb, var(--s-acc) 70%, transparent); }
+.fo-row.new .fo-bname b { color: #fff; }
+.fo-n { text-align: center; font-variant-numeric: tabular-nums; } .fo-n b { font-weight: 600; } .fo-n small { display: none; }
+.fo-last { min-width: 0; } .fo-last b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; font-weight: 600; }
+.fo-tag { display: inline-block; margin-right: 6px; padding: 1px 7px; border-radius: 99px; background: color-mix(in srgb, #b26bff 26%, transparent); color: #dcc2ff; font: 700 11px/1.6 var(--s-font); font-style: normal; letter-spacing: .3px; vertical-align: 2px; }
+.fo-tag.trk { background: color-mix(in srgb, var(--s-acc) 22%, transparent); color: var(--s-acc); } .fo-tag.bad { background: rgba(255,90,90,.2); color: #ff9b9b; }
+.fo-row.gone { opacity: .55; }
+.fo-none { padding: 18px 14px !important; }
+.fo-link { padding: 0; border: 0; background: none; color: var(--s-acc); font: inherit; cursor: pointer; } .fo-link:hover { text-decoration: underline; }
+.fo-box { padding: 14px; border: 1px solid var(--s-line); border-top: 0; border-radius: 0 0 var(--s-r) var(--s-r); background: var(--s-1); }
+.fo-box p { margin: 0 0 8px; color: var(--s-dim); font-size: 14px; line-height: 1.6; } .fo-box p:last-child { margin: 0; }
+.fo-legend { display: flex; align-items: center; gap: 8px; font-size: 12px !important; } .fo-legend .fo-dot { margin: 0 0 0 8px; } .fo-legend .fo-dot:first-child { margin-left: 0; }
+.fo-warn { margin: 0 0 14px; padding: 10px 14px; border-radius: var(--s-r); background: rgba(255,170,80,.12); color: #ffc27a; font-size: 14px; }
+.fo-pager { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 14px 0; font-size: 13px; color: var(--s-dim); }
+.fo-pager span:first-child { margin-right: 6px; }
+.fo-pager button, .fo-pager b { min-width: 34px; height: 34px; padding: 0 8px; border: 1px solid var(--s-line); border-radius: 8px; background: var(--s-1); color: var(--s-text); font: 600 13px var(--s-font); cursor: pointer; }
+.fo-pager b { display: inline-grid; place-items: center; border-color: var(--s-acc); background: var(--s-acc); color: #0a0c0b; cursor: default; }
+/* posts */
+.fo-posts { display: grid; gap: 12px; }
+.fo-post { display: grid; grid-template-columns: 190px minmax(0, 1fr); border: 1px solid var(--s-line); border-radius: var(--s-r); background: var(--s-1); overflow: hidden; scroll-margin-top: 80px; }
+.fo-post.first-new { border-color: color-mix(in srgb, var(--s-acc) 55%, transparent); }
+.fo-author { padding: 16px 14px; background: var(--s-2); border-right: 1px solid var(--s-line); min-width: 0; }
+.fo-author > div { min-width: 0; }
+.fo-author small { display: block; margin-top: 3px; color: var(--s-dim); font-size: 12px; line-height: 1.4; overflow-wrap: anywhere; }
+.fo-author .fo-plan { margin-top: 8px; }
+.fo-name { display: block; max-width: 100%; margin-top: 10px; padding: 0; border: 0; background: none; color: var(--s-text); font: 700 15px/1.3 var(--s-font); text-align: left; cursor: pointer; overflow-wrap: anywhere; }
+.fo-name:hover { color: var(--s-acc); }
+.fo-av { display: grid; place-items: center; width: 64px; height: 64px; border-radius: 50%; overflow: hidden; background: var(--s-3); font: 700 24px/1 var(--s-font); color: var(--s-text); flex: none; }
+.fo-av.sq { border-radius: 12px; } .fo-av img { width: 100%; height: 100%; object-fit: cover; }
+.fo-plan { display: inline-block; padding: 1px 6px; border: 1px solid; border-radius: 4px; font: 700 10px/1.5 var(--s-font); letter-spacing: .8px; }
+.fo-stats { margin-top: 8px !important; }
+.fo-main { display: flex; flex-direction: column; min-width: 0; padding: 14px 18px; }
+.fo-main header { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding-bottom: 10px; border-bottom: 1px solid var(--s-line); color: var(--s-dim); font-size: 12px; }
+.fo-num { color: var(--s-dim); font-weight: 700; text-decoration: none; } .fo-num:hover { color: var(--s-acc); }
+.fo-body { margin: 14px 0 0; font-size: 15px; line-height: 1.65; overflow-wrap: anywhere; }
+.fo-body a, .fo-sig a, .fo-quote a { color: var(--s-acc); }
+.fo-modsee { opacity: .6; }
+.fo-removed { margin: 14px 0 0; color: var(--s-dim); font-style: italic; }
+.fo-quote { margin: 14px 0 0; padding: 10px 14px; border-left: 3px solid #b26bff; border-radius: 0 8px 8px 0; background: color-mix(in srgb, #b26bff 10%, #141414); color: #d9dcda; font-size: 14px; line-height: 1.55; overflow-wrap: anywhere; }
+.fo-quote b { display: block; margin-bottom: 4px; color: #dcc2ff; font-size: 13px; }
+.fo-sig { margin-top: 18px; padding-top: 10px; border-top: 1px dashed var(--s-line); color: var(--s-dim); font-size: 13px; line-height: 1.5; overflow-wrap: anywhere; }
+.fo-main footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-top: auto; padding-top: 14px; }
+.fo-reacts, .fo-pacts { display: flex; flex-wrap: wrap; gap: 6px; }
+.fo-react { display: inline-flex; align-items: center; gap: 4px; min-width: 40px; height: 32px; padding: 0 10px; border: 1px solid var(--s-line); border-radius: 99px; background: none; color: var(--s-text); font: 15px/1 var(--s-font); cursor: pointer; }
+.fo-react b { font-size: 12px; font-weight: 700; } .fo-react:hover { border-color: #6a746f; }
+.fo-react.on { border-color: #b26bff; background: color-mix(in srgb, #b26bff 18%, transparent); }
+.fo-act { height: 32px; padding: 0 10px; border: 0; border-radius: 8px; background: none; color: var(--s-dim); font: 600 13px var(--s-font); cursor: pointer; }
+.fo-act:hover { background: var(--s-2); color: var(--s-text); }
+/* a track preview in a post */
+.fo-track { display: flex; align-items: center; gap: 12px; max-width: 560px; margin-top: 14px; padding: 10px 14px 10px 10px; border: 1px solid var(--s-line); border-radius: 12px; background: #0b0f0d; }
+.fo-track.on { border-color: color-mix(in srgb, var(--s-acc) 60%, transparent); }
+.fo-tplay { flex: none; display: grid; place-items: center; width: 44px; height: 44px; border: 0; border-radius: 50%; background: var(--s-acc); color: #0a0c0b; cursor: pointer; }
+.fo-tplay svg { width: 20px; height: 20px; fill: currentColor; }
+.fo-tart { flex: none; display: grid; place-items: center; width: 48px; height: 48px; border-radius: 6px; overflow: hidden; background: var(--s-3); }
+.fo-tart img { width: 100%; height: 100%; object-fit: cover; } .fo-tart svg { width: 22px; fill: var(--s-dim); }
+.fo-tmeta { flex: 1; min-width: 0; } .fo-tmeta b, .fo-tmeta small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fo-tmeta b { font-size: 15px; } .fo-tmeta small { margin-top: 2px; color: var(--s-dim); font-size: 12px; }
+.fo-tbar { display: block; height: 4px; margin-top: 8px; border-radius: 2px; background: #26302b; overflow: hidden; } .fo-tbar i { display: block; width: 0; height: 100%; background: var(--s-acc); }
+.fo-tlen { flex: none; color: var(--s-dim); font-size: 11px; }
+/* writing */
+.fo-compose { display: grid; gap: 8px; margin: 18px 0 0; padding: 18px; border: 1px solid var(--s-line); border-radius: var(--s-r); background: var(--s-1); }
+.fo-box .fo-compose { margin: 0 0 14px; background: var(--s-2); }
+.fo-compose h3 { margin: 0 0 4px; font-size: 16px; }
+.fo-compose textarea { min-height: 110px; resize: vertical; font: 15px/1.55 var(--s-font); }
+.fo-editing { margin: 0; padding: 0; border: 0; background: none; }
+.fo-lbl { display: grid; gap: 6px; color: var(--s-dim); font-size: 13px; font-weight: 600; }
+.fo-crow { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.fo-check { display: flex; align-items: center; gap: 8px; color: var(--s-text); font-size: 14px; }
+.fo-hint { margin: 0; color: var(--s-dim); font-size: 13px; line-height: 1.5; }
+.fo-err { margin: 0; color: #ff9b9b; font-size: 14px; }
+.fo-quoting { display: flex; align-items: flex-start; gap: 8px; } .fo-quoting .fo-quote { flex: 1; margin: 0; }
+.fo-modsel { width: auto; height: 38px; padding: 0 10px; }
+.fo-banrow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 6px; font-size: 14px; }
+.fo-member { display: flex; gap: 20px; align-items: flex-start; margin: 6px 0 24px; } .fo-member .fo-av { width: 96px; height: 96px; font-size: 36px; }
+.fo-member .fo-acts { margin-top: 14px; } .fo-on { color: var(--s-acc); font-weight: 600; }
+@media (max-width: 760px) {
+  .fo-h { font-size: 25px; }
+  .fo-row, .fo-row.fo-trow { grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; }
+  .fo-head { display: none; }
+  .fo-row > .fo-n { display: block; text-align: right; } .fo-row > .fo-n + .fo-n { display: none; } .fo-n small { display: inline; color: var(--s-dim); font-size: 12px; }
+  .fo-last { grid-column: 1 / -1; padding-left: 24px; } .fo-last b { font-size: 13px; } .fo-last small { display: inline; margin-right: 6px; }
+  .fo-post { grid-template-columns: 1fr; }
+  .fo-author { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-right: 0; border-bottom: 1px solid var(--s-line); }
+  .fo-author .fo-av { width: 44px; height: 44px; font-size: 18px; } .fo-name { margin-top: 0; }
+  .fo-author small { display: inline; margin: 0 6px 0 0; } .fo-author .fo-plan { margin: 0 6px 0 0; vertical-align: 1px; } .fo-stats { margin-top: 0 !important; }
+  .fo-main { padding: 12px 14px; }
+  .fo-crow { grid-template-columns: 1fr; }
+  .fo-track { padding-right: 10px; } .fo-tlen { display: none; }
+  .fo-member { flex-direction: column; gap: 12px; } .fo-member .fo-av { width: 72px; height: 72px; }
+}
+
 .pg-empty { margin: 0; padding: 10px 8px; max-width: 60ch; font-size: 14px; line-height: 1.5; color: var(--s-dim); }
 
 .pg-hero { position: relative; display: flex; align-items: flex-end; gap: 20px; min-height: 210px; padding: 56px 20px 20px; overflow: hidden; background: linear-gradient(180deg, color-mix(in srgb, var(--s-acc) 26%, transparent), transparent); }
@@ -5215,6 +5330,9 @@ html.guest body > :not(#landing):not(#login-modal):not(#notif) { visibility: hid
         </div>
         <button class="user-menu-item" onclick="switchTab('settings');closeUserMenu();" id="user-menu-settings">
           ⚙ Settings
+        </button>
+        <button class="user-menu-item" id="user-menu-pages" onclick="navPages();closeUserMenu();" style="display:none;">
+          ★ Artists &amp; Labels
         </button>
         <button class="user-menu-item" onclick="switchTab('help');closeUserMenu();">
           ? Help
@@ -7067,6 +7185,14 @@ html.guest body > :not(#landing):not(#login-modal):not(#notif) { visibility: hid
 
 
     <!-- ════════ HELP PANEL ════════ -->
+    <div class="tab-panel" id="panel-search"><div class="find-wrap">
+      <h1 class="fo-h">Search</h1>
+      <p class="fo-sub">Find artists, labels and people on PromoCat by name or @.</p>
+      <input class="finput ppl-find" type="search" id="find-search-input" placeholder="Search artists, labels and people" aria-label="Search artists, labels and people on PromoCat"
+             autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" oninput="searchConnectUsers(this.value,'find')">
+      <div id="find-search-results"></div>
+    </div></div>
+    <div class="tab-panel" id="panel-forum"><div class="fo" id="fo-body"></div></div>
     <div class="tab-panel" id="panel-help">
       <div class="help-body">
 
@@ -7324,13 +7450,9 @@ html.guest body > :not(#landing):not(#login-modal):not(#notif) { visibility: hid
         </span>
         <span class="bnav-label">PLAYER</span>
       </button>
-      <button class="bnav-item" id="bnav-artist" onclick="navPages()">
-        <span class="bnav-icon">
-          <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor">
-            <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 14.5v-9l6 4.5-6 4.5z"/>
-          </svg>
-        </span>
-        <span class="bnav-label">MANAGE</span>
+      <button class="bnav-item" id="bnav-search" onclick="navSearch()" style="display:none">
+        <span class="bnav-icon"><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><path fill-rule="evenodd" d="M10 3a7 7 0 0 1 5.6 11.2l5.1 5.1-1.4 1.4-5.1-5.1A7 7 0 1 1 10 3m0 2a5 5 0 1 0 0 10 5 5 0 0 0 0-10"/></svg></span>
+        <span class="bnav-label">Search</span>
       </button>
       <button class="bnav-item" id="bnav-upload" onclick="navAddTrack()">
         <span class="bnav-icon">
@@ -7340,6 +7462,10 @@ html.guest body > :not(#landing):not(#login-modal):not(#notif) { visibility: hid
         </span>
         <span class="bnav-label">ADD</span>
       </button>
+      <button class="bnav-item" id="bnav-forum" onclick="navForum('')" style="display:none">
+        <span class="bnav-icon"><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><path d="M3 3h13a1 1 0 0 1 1 1v8a1 1 0 0 1-1 1H8l-4 3.5V13H3a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1m16 5h2a1 1 0 0 1 1 1v8a1 1 0 0 1-1 1h-1v3l-3.5-3H10a1 1 0 0 1-1-1v-2h8a2 2 0 0 0 2-2z"/></svg></span>
+        <span class="bnav-label">Forum</span>
+      </button>
       <button class="bnav-item" id="bnav-connections" onclick="switchTab('connections')" style="display:none">
         <span class="bnav-icon">
           <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor">
@@ -7348,14 +7474,7 @@ html.guest body > :not(#landing):not(#login-modal):not(#notif) { visibility: hid
         </span>
         <span class="bnav-label">CONNECT</span>
       </button>
-      <button class="bnav-item" id="bnav-playlists" onclick="switchTab('playlists')" style="display:none;">
-        <span class="bnav-icon">
-          <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor">
-            <path d="M4 6H2v14c0 1.1.9 2 2 2h14v-2H4V6zm16-4H8c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm-1 9H9V9h10v2zm-4 4H9v-2h6v2zm4-8H9V5h10v2z"/>
-          </svg>
-        </span>
-        <span class="bnav-label">PLAYLISTS</span>
-      </button>
+
     </nav>
 
     <!-- ── MOBILE MORE MENU (slides up from bottom) ── -->
@@ -7566,6 +7685,8 @@ const ICON = (() => {
     code: 'm9.400 16.600-4.600-4.600 4.600-4.600L8 6l-6 6 6 6zm5.200 0 4.600-4.600-4.600-4.600L16 6l6 6-6 6z', palette: 'M12 3a9 9 0 0 0 0 18c1 0 1.500-.700 1.500-1.500 0-1-1-1.300-1-2.500 0-.800.700-1.500 1.500-1.500h2a5 5 0 0 0 5-5c0-4.200-4-7.500-9-7.500M6.500 12a1.500 1.500 0 1 1 0-3 1.500 1.500 0 0 1 0 3m3-4a1.500 1.500 0 1 1 0-3 1.500 1.500 0 0 1 0 3m5 0a1.500 1.500 0 1 1 0-3 1.500 1.500 0 0 1 0 3m3 4a1.500 1.500 0 1 1 0-3 1.500 1.500 0 0 1 0 3',
     refresh: 'M17.600 6.400A8 8 0 1 0 19.700 14h-2.100a6 6 0 1 1-1.400-6.200L13 11h8V3z',
     flag: 'M5 2h2v1h12l-2 5 2 5H7v9H5z',
+    search: 'M10 3a7 7 0 0 1 5.600 11.200l5.100 5.100-1.400 1.400-5.100-5.100A7 7 0 1 1 10 3m0 2a5 5 0 1 0 0 10 5 5 0 0 0 0-10',
+    forum: 'M3 3h13a1 1 0 0 1 1 1v8a1 1 0 0 1-1 1H8l-4 3.500V13H3a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1m16 5h2a1 1 0 0 1 1 1v8a1 1 0 0 1-1 1h-1v3l-3.500-3H10a1 1 0 0 1-1-1v-2h8a2 2 0 0 0 2-2z',
   };
   const o = {}; for (const k in p) o[k] = `<svg viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="${p[k]}"/></svg>`;
   return o;
@@ -7578,14 +7699,15 @@ const ICON = (() => {
   const main = el('main', 'app-main');
   shell.insertBefore(main, top);
   main.append(top, win);
-  ['playlists', 'connections', 'admin', 'help'].forEach(n => { const p = $('panel-' + n); if (p) win.appendChild(p); });
+  ['playlists', 'connections', 'search', 'forum', 'admin', 'help'].forEach(n => { const p = $('panel-' + n); if (p) win.appendChild(p); });
 
   const item = (nav, icon, label, act, extra = '') => `<button type="button" class="side-item" data-nav="${nav}" title="${label}" onclick="${act}" ${extra}>${ICON[icon]}<span>${label}</span></button>`;
   shell.insertBefore(el('nav', 'app-side', `
     <button type="button" class="side-brand" onclick="navLibrary()"><img src="/favicon.png" alt=""><span>PromoCat</span></button>
     ${item('library', 'home', 'My Tracks', 'navLibrary()')}
     ${item('inbox', 'inbox', 'Promos', 'navInbox()')}
-    ${item('artist', 'star', 'Artists &amp; Labels', "navPages()")}
+    ${item('search', 'search', 'Search', 'navSearch()', 'data-auth hidden')}
+    ${item('forum', 'forum', 'Forum', "navForum('')", 'data-auth hidden')}
     ${item('connections', 'people', 'People', "switchTab('connections')", 'data-auth hidden')}
     ${item('upload', 'plus', 'Add Track', "navAddTrack()")}
     <div class="side-sec"><button type="button" onclick="switchTab('playlists')">Playlists</button><button type="button" title="New playlist" aria-label="New playlist" onclick="switchTab('playlists');plTabNewPlaylist()">${ICON.plus}</button></div>
@@ -7611,7 +7733,7 @@ const ICON = (() => {
     </div>
     <div class="pb-right"><span class="pb-info" id="pb-info"></span><button type="button" class="pb-btn" onclick="toggleMute()" aria-label="Mute">${ICON.vol}</button><div class="pb-line pb-vol" id="pb-vol"><i></i></div><button type="button" class="pb-btn" id="pb-panel" onclick="toggleNowPanel()" aria-label="Show or hide now playing">${ICON.panel}</button></div>`);
   now.after(bar);
-  if (bnav) { bar.after(bnav); const l = (id, t) => { const s = bnav.querySelector('#' + id + ' .bnav-label'); if (s) s.textContent = t; }; l('bnav-player', 'Tracks'); l('bnav-artist', 'Artists'); l('bnav-upload', 'Add'); l('bnav-connections', 'People'); l('bnav-playlists', 'Playlists'); }
+  if (bnav) { bar.after(bnav); const l = (id, t) => { const s = bnav.querySelector('#' + id + ' .bnav-label'); if (s) s.textContent = t; }; l('bnav-player', 'Tracks'); l('bnav-search', 'Search'); l('bnav-upload', 'Add'); l('bnav-connections', 'People'); l('bnav-forum', 'Forum'); }
 
   // library header, search box and column titles
   const sec = document.querySelector('#panel-player .pl-section');
@@ -7905,7 +8027,8 @@ function applyUnlock(username, role, token) {
   document.getElementById('tab-upload').textContent = 'ADD TRACK';
   document.getElementById('tab-connections').style.display = 'flex';
   document.getElementById('tab-playlists').style.display = 'flex';
-  document.getElementById('bnav-playlists').style.display = 'flex';
+  for (const id of ['bnav-search', 'bnav-forum']) document.getElementById(id).style.display = 'flex';
+  document.getElementById('user-menu-pages').style.display = '';
   document.getElementById('tab-settings').style.display = 'none';
   // Show bottom nav connections item
   const bnavConn = document.getElementById('bnav-connections');
@@ -8872,7 +8995,7 @@ async function renderPageClaims() {
 }
 // ── Reports (illegal or stolen material): PromoCat reviews them here ──
 let _flags = [];
-const FLAG_WHY = { stolen: 'Stolen / no permission', illegal: 'Illegal', other: 'Other' };
+const FLAG_WHY = { stolen: 'Stolen / no permission', illegal: 'Illegal', abuse: 'Abusive', spam: 'Spam', other: 'Other' };
 async function renderFlags() {
   const els = ['admin-flags', 'admin-flags-m'].map(id => document.getElementById(id)).filter(Boolean);
   let r; try { r = await api('GET', '/admin/flags', null); } catch(e) { r = { ok: false }; }
@@ -8882,14 +9005,16 @@ async function renderFlags() {
   const html = !r.ok ? '<p class="pg-empty">Could not load reports.</p>' : !_flags.length ? '<p class="pg-empty">No reports. 🎉</p>'
     : _flags.map((f, i) => `<div class="flag-row">
       <p><span class="flag-st ${f.status}">${{ open: 'New', blocked: 'Taken down', dismissed: 'Left up', restored: 'Put back' }[f.status] || esc(f.status)}</span> · <b>${esc(f.what)}</b></p>
-      <p>${esc(FLAG_WHY[f.reason] || f.reason)}${f.holder ? ' · says they own the rights' : ''} · <small>${f.kind === 'link' ? 'Shared link' : f.kind === 'page' ? 'Page' : 'Sent track'}${f.owner ? ' by @' + esc(f.owner) : ''}</small></p>
+      <p>${esc(FLAG_WHY[f.reason] || f.reason)}${f.holder ? ' · says they own the rights' : ''} · <small>${f.kind === 'link' ? 'Shared link' : f.kind === 'page' ? 'Page' : f.kind === 'post' ? 'Forum post' : 'Sent track'}${f.owner ? ' by @' + esc(f.owner) : ''}</small></p>
+      ${f.kind === 'post' && f.text ? `<blockquote class="fo-quote">${foText(f.text)}</blockquote>` : ''}
       ${f.details ? `<p>“${esc(f.details)}”</p>` : ''}
       <p><small>From ${f.by ? '@' + esc(f.by) : 'someone not signed in'}${f.email ? ` · <a href="mailto:${esc(f.email)}">${esc(f.email)}</a>` : ''} · ${new Date(f.at).toLocaleString()}${f.note ? ' · note: ' + esc(f.note) : ''}</small></p>
       <div class="pg-acts">
         ${f.key ? `<button type="button" class="pg-btn" onclick="listenFlag(${i})">Listen</button>` : ''}
         ${f.kind === 'link' ? `<button type="button" class="pg-btn" onclick="window.open('/player#p=${encodeURIComponent(f.target)}','_blank')">Open link</button>` : ''}
         ${f.kind === 'page' ? `<button type="button" class="pg-btn" onclick="openPage('${jsq(f.target)}')">Open page</button>` : ''}
-        ${f.status === 'open' || f.status === 'dismissed' || f.status === 'restored' ? `<button type="button" class="pg-btn danger" onclick="decideFlag(${i},'block')">Take down ${f.key ? 'track' : f.kind === 'link' ? 'link' : 'page'}</button>` : ''}
+        ${f.kind === 'post' ? `<button type="button" class="pg-btn" onclick="navForum('t:${f.thread}:p${jsq(f.target)}')">Open post</button>` : ''}
+        ${f.status === 'open' || f.status === 'dismissed' || f.status === 'restored' ? `<button type="button" class="pg-btn danger" onclick="decideFlag(${i},'block')">Take down ${f.kind === 'post' ? 'post' : f.key ? 'track' : f.kind === 'link' ? 'link' : 'page'}</button>` : ''}
         ${f.status === 'open' ? `<button type="button" class="pg-btn" onclick="decideFlag(${i},'dismiss')">Leave it up</button>` : ''}
         ${f.status === 'blocked' ? `<button type="button" class="pg-btn" onclick="decideFlag(${i},'restore')">Put it back</button>` : ''}
       </div></div>`).join('');
@@ -12514,7 +12639,7 @@ function syncPages() {
   renderPagesHome();
   updateManagedArtistsList();
   const pending = myPages.reduce((n, p) => n + pageTodo(p), 0);
-  const nav = document.querySelector('.side-item[data-nav="artist"]');
+  const nav = document.getElementById('user-menu-pages');
   nav?.querySelector('.side-badge')?.remove();
   if (pending) nav?.insertAdjacentHTML('beforeend', `<span class="side-badge">${pending}</span>`);
 }
@@ -12600,6 +12725,8 @@ function pageShared(p) {
 }
 function openPageFromLink() {
   if (!currentUser) return;
+  const fo = /^#forum=(?:t(\d+)(?:-(\d+))?|b([\w-]+))$/.exec(location.hash);
+  if (fo) { history.replaceState(null, '', location.pathname + location.search); navForum(fo[1] ? 't:' + fo[1] + (fo[2] ? ':p' + fo[2] : '') : 'b:' + fo[3]); return; }
   const g = /^#go=(inbox|artist|connections)$/.exec(location.hash);
   if (g) { history.replaceState(null, '', location.pathname + location.search); notifNavigate(g[1]); return; }
   const m = /^#page=([^&]+)(?:&tab=(\w+))?$/.exec(location.hash);
@@ -20754,9 +20881,9 @@ function renderConnectSent(following) {
     `<button type="button" class="pg-btn" onclick="resendConnectRequest('${jsq(f.username)}')">Resend</button><button type="button" class="pg-btn danger" onclick="cancelConnectRequest('${jsq(f.username)}')">Cancel</button>`)).join('');
 }
 
-function searchConnectUsers(q) {
+function searchConnectUsers(q, box = 'connect') {
   clearTimeout(_connectSearchTimer);
-  const el = document.getElementById('connect-search-results');
+  const el = document.getElementById(box + '-search-results');
   q = (q || '').trim();
   if (q.length < 2) { el.innerHTML = ''; return; }
   el.innerHTML = '<p class="pg-empty">Searching…</p>';
@@ -20764,7 +20891,7 @@ function searchConnectUsers(q) {
     let users = null, labels = [], artists = [];
     await api('GET', '/search-users?all=1&q=' + encodeURIComponent(q), null).then(({ ok, data }) => {
       if (ok) { users = data.people || data.users || []; labels = data.labels || []; artists = data.artists || []; } }).catch(() => {});
-    if (document.getElementById('connect-search-input').value.trim() !== q) return; // typed on meanwhile
+    if (document.getElementById(box + '-search-input').value.trim() !== q) return; // typed on meanwhile
     const mineIds = new Set(myPages.map(p => p.id)), conn = new Map(labelConns.map(l => [l.id, l.status]));
     labels = labels.map(l => ({ ...l, mine: mineIds.has(l.id), connection: l.connection || conn.get(l.id) || null }));
     const artistHtml = artists.map(a => `<div class="ppl-row"><button type="button" class="ppl-who" onclick="openPage('${jsq(a.id)}')"><span class="ppl-av sq">${a.photo ? `<img src="${esc(a.photo)}" alt="">` : ICON.star}</span><span><b>${esc(a.name)}${vMark(a)}</b><small>${a.handle ? '@' + esc(a.handle) + ' · ' : ''}${mineIds.has(a.id) ? 'Your page' : 'Artist'}${a.tagline ? ' · ' + esc(a.tagline) : ''}</small></span></button></div>`).join('');
@@ -20936,11 +21063,12 @@ function renderUserNotifList() {
     if (isShareFb && n.shareSlug) notifAction = 'share';
     if (n.type === 'share_link' && n.shareSlug) notifAction = 'sharelink';
     if (pageTab && n.pageId) notifAction = 'page';
+    if (/^forum_/.test(n.type) && /^\/#forum=/.test(n.url || '')) notifAction = 'forum';
     if (isAnnounce && !n.pageId && ['inbox', 'artist', 'connections'].includes(n.go)) notifAction = n.go;
     const isClickable = isTrack || isFeedback || isGranted || isChat || isCodeUsed || notifAction;
     const _nid = jsq(n.id||'');
     const rowClick = notifAction
-      ? `onclick="markNotifRead('${_nid}');toggleNotifPanel();notifNavigate('${notifAction}'${notifAction === 'page' ? `,'${jsq(n.pageId)}','${pageTab}'` : notifAction === 'share' || notifAction === 'sharelink' ? `,'${jsq(n.shareSlug)}'` : ''});"`
+      ? `onclick="markNotifRead('${_nid}');toggleNotifPanel();notifNavigate('${notifAction}'${notifAction === 'page' ? `,'${jsq(n.pageId)}','${pageTab}'` : notifAction === 'share' || notifAction === 'sharelink' ? `,'${jsq(n.shareSlug)}'` : notifAction === 'forum' ? `,'${jsq(n.url)}'` : ''});"`
       : '';
 
     // Action buttons for connection requests
@@ -20971,7 +21099,7 @@ function renderUserNotifList() {
       track_drop: '📬', track_submitted: '📬',
       feedback: '⭐', share_feedback: '⭐', share_link: '🎧', new_user: '🆕',
       access_request: '🤝', access_granted: '✅',
-      chat: '💬', announcement: '📢', flag: '🚩', takedown: '🚩', report_reply: '🚩',
+      chat: '💬', announcement: '📢', forum_reply: '🗨️', forum_mod: '🛡️', flag: '🚩', takedown: '🚩', report_reply: '🚩',
     }[n.type] || esc(n.icon || '🔔');
     const typeTitle = {
       connection_request: 'Connection Request',
@@ -21012,6 +21140,7 @@ function handleNotifItemClick(el) {
 
 function notifNavigate(action, pageId, pageTab) {
   if (action === 'page') { openPage(pageId, pageTab); return; }
+  if (action === 'forum') { history.replaceState(null, '', location.pathname + location.search + pageId.slice(1)); openPageFromLink(); return; }
   if (action === 'share') { openShare(pageId, 'plays'); return; }
   if (action === 'sharelink') { window.open(location.origin + '/player#p=' + encodeURIComponent(pageId), '_blank'); return; }
   if (action === 'sent') { setPlaylistMode('sent'); switchTab('player'); return; }
@@ -23610,6 +23739,420 @@ async function recoverTracksFromR2() {
 const _isDesktop = matchMedia('(min-width: 900px)');
 function resetLibSearch() { _libSearch = ''; const s = document.getElementById('lib-search'); if (s) s.value = ''; }
 function navLibrary() { resetLibSearch(); switchTab('player'); clearPlaylistView(); setPlaylistMode('my'); updateShell(); }
+
+// ═══════════════════════════════════════════════
+// FORUM: boards, threads and replies, members only (the server keeps the rules)
+//   routes: '' home · 'b:<board>[:page]' · 't:<thread>[:page|:new|:p<post>]' · 'new' · 'u:<username>'
+// ═══════════════════════════════════════════════
+const FO_REACTS = [['fire', '🔥', 'Fire'], ['rewind', '⏪', 'Rewind'], ['hundred', '💯', '100'], ['lol', '😂', 'Ha']];
+const _fo = { route: '', home: null, thread: null, audio: null, playing: 0, quote: 0 };
+const foAgo = t => {
+  const s = (Date.now() - t) / 1000;
+  if (s < 60) return 'just now';
+  if (s < 3600) return Math.floor(s / 60) + 'm ago';
+  if (s < 86400) return Math.floor(s / 3600) + 'h ago';
+  if (s < 7 * 86400) return Math.floor(s / 86400) + 'd ago';
+  return new Date(t).toLocaleDateString(undefined, { day: 'numeric', month: 'short', ...(new Date(t).getFullYear() !== new Date().getFullYear() ? { year: 'numeric' } : {}) });
+};
+const foDate = t => new Date(t).toLocaleString(undefined, { day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit' });
+const foText = s => esc(s || '').replace(/https:\/\/[^\s<]+/g, u => { const m = /(&quot;|&#39;|[.,;:!?)\]])+$/.exec(u), tail = m ? m[0] : '', url = tail ? u.slice(0, -tail.length) : u;
+  return `<a href="${url}" target="_blank" rel="noopener nofollow ugc">${url}</a>${tail}`; }).replace(/\n/g, '<br>');
+const foBy = by => by ? esc(by.name || by.u) + vMark(by) : '';
+const foPlan = p => { const b = ROLE_BADGES[p]; return b ? `<span class="fo-plan" style="color:${b.color};background:${b.bg};border-color:${b.color}" title="${b.title}">${b.label}</span>` : ''; };
+const foMe = () => (currentUser?.username || '').toLowerCase();
+const foEl = () => document.getElementById('fo-body');
+
+function navForum(route = '') { switchTab('forum'); foGo(route); }
+function navSearch() { switchTab('search'); setTimeout(() => document.getElementById('find-search-input')?.focus(), 50); }
+
+async function foGo(route = '', opts = {}) {
+  _fo.route = route;
+  const el = foEl(); if (!el) return;
+  const [kind, id, pg] = route.split(':');
+  if (!opts.quiet) el.innerHTML = '<p class="pg-empty">Loading…</p>';
+  const path = !kind ? '/forum'
+    : kind === 'b' ? '/forum/b/' + encodeURIComponent(id) + (pg ? '?page=' + pg : '')
+    : kind === 't' ? '/forum/t/' + encodeURIComponent(id) + (!pg ? '' : pg[0] === 'p' ? '?post=' + pg.slice(1) : '?page=' + pg)
+    : kind === 'new' ? '/forum/new' : '/forum/u/' + encodeURIComponent(id);
+  const { ok, data } = await api('GET', path, null).catch(() => ({}));
+  if (_fo.route !== route) return;   // went somewhere else meanwhile
+  if (!ok) {
+    el.innerHTML = `<p class="pg-empty">${esc(data?.error || 'The forum didn’t load. Check your connection and try again.')}</p>
+      <div class="fo-acts"><button type="button" class="pg-btn" onclick="foGo(_fo.route)">Try again</button><button type="button" class="pg-btn" onclick="foGo('')">Forum home</button></div>`;
+    return;
+  }
+  if (!kind) { _fo.home = data; foHome(data); }
+  else if (kind === 'b') foBoard(data);
+  else if (kind === 't') foThread(data, opts.post || (pg && pg[0] === 'p' ? +pg.slice(1) : 0));
+  else if (kind === 'new') foNew(data);
+  else foMember(data);
+  if (!opts.keepScroll && !(kind === 't' && (opts.post || data.firstNew || (pg && pg[0] === 'p')))) document.getElementById('panel-forum').scrollTop = 0;
+}
+
+const foCrumbs = items => `<nav class="fo-crumbs" aria-label="Where you are"><button type="button" onclick="foGo('')">Forum</button>${items.map(([name, route]) =>
+  ` <span aria-hidden="true">›</span> ${route ? `<button type="button" onclick="foGo('${jsq(route)}')">${esc(name)}</button>` : `<span>${esc(name)}</span>`}`).join('')}</nav>`;
+function foPager(page, pages, to) {
+  if (pages <= 1) return '';
+  const nums = [...new Set([1, page - 2, page - 1, page, page + 1, page + 2, pages])].filter(n => n >= 1 && n <= pages).sort((a, b) => a - b);
+  let out = '', prev = 0;
+  for (const n of nums) { if (n - prev > 1) out += '<span>…</span>'; out += n === page ? `<b aria-current="page">${n}</b>` : `<button type="button" onclick="foGo('${jsq(to(n))}')">${n}</button>`; prev = n; }
+  return `<nav class="fo-pager" aria-label="Pages"><span>Page ${page} of ${pages}</span>${out}</nav>`;
+}
+
+function foHome(d) {
+  const me = d.me;
+  foEl().innerHTML = `
+  <div class="fo-top"><div><h1 class="fo-h">The PromoCat Forum</h1><p class="fo-sub">${d.stats.members} ${d.stats.members === 1 ? 'member' : 'members'} · ${d.stats.threads} ${d.stats.threads === 1 ? 'thread' : 'threads'} · ${d.stats.posts} ${d.stats.posts === 1 ? 'post' : 'posts'}</p></div>
+    <div class="fo-acts"><button type="button" class="pg-btn main" onclick="foGo('new')">New posts</button><button type="button" class="pg-btn" onclick="foMarkRead()">Mark all read</button>
+    <button type="button" class="pg-btn" onclick="foSigEdit()">Your signature</button>${me.admin ? '<button type="button" class="pg-btn" onclick="foAdmin()">Manage boards</button>' : ''}</div></div>
+  ${me.banned ? `<p class="fo-warn">You can’t post on the forum right now${me.banned.reason ? ': ' + esc(me.banned.reason) : ''}.</p>` : ''}
+  <div id="fo-extra"></div>
+  ${d.cats.map(c => `<section class="fo-cat"><h2>${esc(c.name)}</h2><div class="fo-table">
+    <div class="fo-row fo-head" aria-hidden="true"><span>Board</span><span>Threads</span><span>Posts</span><span>Last post</span></div>
+    ${c.boards.map(b => `<a class="fo-row${b.unread ? ' new' : ''}" href="#forum=b${esc(b.id)}" onclick="event.preventDefault();foGo('b:${jsq(b.id)}')">
+      <span class="fo-bname"><i class="fo-dot" role="img" aria-label="${b.unread ? 'New posts' : 'No new posts'}"></i><span><b>${esc(b.name)}</b>${b.descr ? `<small>${esc(b.descr)}</small>` : ''}${b.mods.length ? `<small class="fo-mods">Moderators: ${b.mods.map(m => esc(m.name)).join(', ')}</small>` : ''}</span></span>
+      <span class="fo-n"><b>${b.threads}</b><small> ${b.threads === 1 ? 'thread' : 'threads'}</small></span><span class="fo-n"><b>${b.posts}</b><small> ${b.posts === 1 ? 'post' : 'posts'}</small></span>
+      <span class="fo-last">${b.last ? `<b>${esc(b.last.title)}</b><small>${foBy(b.last.by)} · ${foAgo(b.last.at)}</small>` : '<small>No posts yet</small>'}</span></a>`).join('')}
+  </div></section>`).join('')}
+  <section class="fo-cat fo-online"><h2>Who’s online</h2><div class="fo-box">
+    <p>${d.online.n} ${d.online.n === 1 ? 'member' : 'members'} on the forum in the last 10 minutes${d.online.who.length ? ': ' + d.online.who.map(w => `<button type="button" class="fo-link" onclick="foGo('u:${jsq(w.u)}')">${esc(w.name)}</button>`).join(', ') : ''}</p>
+    ${d.stats.newest ? `<p>Our newest member: <button type="button" class="fo-link" onclick="foGo('u:${jsq(d.stats.newest.u)}')">${esc(d.stats.newest.name || d.stats.newest.u)}</button></p>` : ''}
+    <p class="fo-legend"><i class="fo-dot on"></i> New posts <i class="fo-dot"></i> No new posts</p></div></section>`;
+}
+
+function foThreadRow(t) {
+  return `<a class="fo-row fo-trow${t.unread ? ' new' : ''}${t.removed ? ' gone' : ''}" href="#forum=t${t.id}" onclick="event.preventDefault();foGo('t:${t.id}${t.unread ? ':new' : ''}')">
+    <span class="fo-bname"><i class="fo-dot" role="img" aria-label="${t.unread ? 'New posts' : 'No new posts'}"></i><span><b>${t.pinned ? '<em class="fo-tag">Pinned</em>' : ''}${t.locked ? '<em class="fo-tag">Locked</em>' : ''}${t.removed ? '<em class="fo-tag bad">Removed</em>' : ''}${t.hasTrack ? '<em class="fo-tag trk">♫ Preview</em>' : ''}${esc(t.title)}</b>
+      <small>${foBy(t.by)} · ${foAgo(t.created)}${t.boardName ? ' · in ' + esc(t.boardName) : ''}</small></span></span>
+    <span class="fo-n"><b>${t.replies}</b><small> ${t.replies === 1 ? 'reply' : 'replies'}</small></span><span class="fo-n"><b>${t.views}</b><small> ${t.views === 1 ? 'view' : 'views'}</small></span>
+    <span class="fo-last"><small>${foBy(t.last)}</small><small>${foAgo(t.lastAt)}</small></span></a>`;
+}
+
+function foBoard(d) {
+  const b = d.board;
+  foEl().innerHTML = `${foCrumbs([[b.cat?.name || ''], [b.name]])}
+  <div class="fo-top"><div><h1 class="fo-h">${esc(b.name)}</h1>${b.descr ? `<p class="fo-sub">${esc(b.descr)}</p>` : ''}${b.mods.length ? `<p class="fo-sub">Moderators: ${b.mods.map(m => `<button type="button" class="fo-link" onclick="foGo('u:${jsq(m.u)}')">${esc(m.name)}</button>`).join(', ')}</p>` : ''}</div>
+    <div class="fo-acts">${d.canStart ? `<button type="button" class="pg-btn main" onclick="foCompose('thread','${jsq(b.id)}')">New thread</button>`
+      : d.banned ? `<p class="fo-warn">You can’t post on this board right now${d.banned.reason ? ': ' + esc(d.banned.reason) : ''}.</p>` : b.modsOnly ? '<p class="fo-sub">Only moderators start threads here.</p>' : ''}</div></div>
+  <div id="fo-compose"></div>
+  <div class="fo-table">
+    <div class="fo-row fo-head fo-trow" aria-hidden="true"><span>Thread</span><span>Replies</span><span>Views</span><span>Last post</span></div>
+    ${d.threads.length ? d.threads.map(foThreadRow).join('') : `<p class="pg-empty fo-none">No threads yet.${d.canStart ? ' Start the first one.' : ''}</p>`}
+  </div>${foPager(d.page, d.pages, n => 'b:' + b.id + ':' + n)}`;
+}
+
+function foNew(d) {
+  foEl().innerHTML = `${foCrumbs([['New posts']])}
+  <div class="fo-top"><div><h1 class="fo-h">New posts</h1><p class="fo-sub">Threads with posts you haven’t read yet</p></div>
+    <div class="fo-acts">${d.threads.length ? '<button type="button" class="pg-btn" onclick="foMarkRead()">Mark all read</button>' : ''}</div></div>
+  <div class="fo-table">${d.threads.length ? `<div class="fo-row fo-head fo-trow" aria-hidden="true"><span>Thread</span><span>Replies</span><span>Views</span><span>Last post</span></div>${d.threads.map(foThreadRow).join('')}`
+    : '<p class="pg-empty fo-none">You’re all caught up.</p>'}</div>`;
+}
+
+function foAvatar(w) {
+  const page = w.page, src = page ? page.photo : w.photo, name = page ? page.name : w.name;
+  return `<span class="fo-av${page ? ' sq' : ''}">${src ? `<img src="${esc(src)}" alt="" loading="lazy">` : esc((name || w.u || '?').trim()[0]?.toUpperCase() || '?')}</span>`;
+}
+const foJoined = t => t ? new Date(t).toLocaleDateString(undefined, { month: 'short', year: 'numeric' }) : '';
+
+function foPost(p, d, i) {
+  const w = p.by, page = w.page, mine = w.u === foMe(), num = (d.page - 1) * 25 + i + 1, isNew = p.id === d.firstNew;
+  const who = page ? `<button type="button" class="fo-name" onclick="openPage('${jsq(page.id)}')">${esc(page.name)}${vMark(page)}</button>
+      <small>${page.type === 'label' ? 'Label' : 'Artist'} · @${esc(page.handle)}</small><small>Posted by <button type="button" class="fo-link" onclick="foGo('u:${jsq(w.u)}')">${esc(w.name)}</button></small>`
+    : `<button type="button" class="fo-name" onclick="foGo('u:${jsq(w.u)}')">${esc(w.name)}</button><small>@${esc(w.u)}</small>`;
+  const acts = p.removed ? (d.mod ? `<button type="button" class="fo-act" onclick="foRemove(${p.id},true)">Put back</button>` : '') : `
+      <span class="fo-reacts">${FO_REACTS.map(([k, e, l]) => `<button type="button" class="fo-react${p.mine.includes(k) ? ' on' : ''}" aria-pressed="${p.mine.includes(k)}" title="${l}" aria-label="${l}${p.reacts[k] ? ', ' + p.reacts[k] : ''}" onclick="foReact(${p.id},'${k}',this)">${e}<b>${p.reacts[k] || ''}</b></button>`).join('')}</span>
+      <span class="fo-pacts">${d.canReply ? `<button type="button" class="fo-act" onclick="foQuote(${p.id})">Quote</button>` : ''}${mine || d.mod ? `<button type="button" class="fo-act" onclick="foEdit(${p.id},${num === 1})">Edit</button><button type="button" class="fo-act" onclick="foRemove(${p.id})">Remove</button>` : ''}${!mine ? `<button type="button" class="fo-act" onclick="foReport(${p.id})">Report</button>` : ''}${d.mod && !mine ? `<button type="button" class="fo-act" onclick="foBan('${jsq(w.u)}','${jsq(w.name)}')">Ban</button>` : ''}</span>`;
+  return `<article class="fo-post${p.removed ? ' gone' : ''}${isNew ? ' first-new' : ''}" id="fo-p${p.id}">
+    <aside class="fo-author">${foAvatar(w)}<div>${who}${foPlan(w.plan)}<small class="fo-stats">Posts: ${w.posts}${w.joined ? ' · Joined ' + foJoined(w.joined) : ''}</small></div></aside>
+    <div class="fo-main">
+      <header><a href="#forum=t${p.thread}-${p.id}" class="fo-num" title="Copy a link to this post" onclick="event.preventDefault();foCopyLink(${p.thread},${p.id})">#${num}</a><span>${foDate(p.created)}${p.edited ? ' · edited ' + foAgo(p.edited) : ''}</span>${isNew ? '<em class="fo-tag">New</em>' : ''}</header>
+      ${p.removed ? `<p class="fo-removed">This post was removed.</p>${d.mod && p.body ? `<div class="fo-body fo-modsee">${foText(p.body)}</div>` : ''}` : `
+      ${p.quote ? `<blockquote class="fo-quote"><b>${esc(p.quote.name)} wrote:</b>${foText(p.quote.text)}</blockquote>` : ''}
+      <div class="fo-body" id="fo-b${p.id}">${foText(p.body)}</div>${p.track ? foTrack(p) : ''}`}
+      ${!p.removed && w.sig ? `<div class="fo-sig">${foText(w.sig)}</div>` : ''}
+      <footer>${acts}</footer>
+    </div></article>`;
+}
+
+function foThread(d, focus) {
+  const t = d.thread; _fo.thread = d; _fo.quote = 0;
+  const modMenu = d.mod ? `<select class="finput fo-modsel" aria-label="Moderate this thread" onchange="foMod(this.value);this.value=''"><option value="">Moderate…</option>
+      <option value="${t.pinned ? 'unpin' : 'pin'}">${t.pinned ? 'Unpin' : 'Pin to the top'}</option><option value="${t.locked ? 'unlock' : 'lock'}">${t.locked ? 'Unlock' : 'Lock'}</option>
+      <option value="move">Move to another board</option><option value="${t.removed ? 'restore' : 'remove'}">${t.removed ? 'Put the thread back' : 'Remove the thread'}</option></select>` : '';
+  const pager = foPager(d.page, d.pages, n => 't:' + t.id + ':' + n);
+  foEl().innerHTML = `${foCrumbs([[d.board.cat?.name || ''], [d.board.name, 'b:' + d.board.id], [t.title]])}
+  <div class="fo-top"><div><h1 class="fo-h">${t.pinned ? '<em class="fo-tag">Pinned</em>' : ''}${t.locked ? '<em class="fo-tag">Locked</em>' : ''}${t.removed ? '<em class="fo-tag bad">Removed</em>' : ''}${esc(t.title)}</h1>
+    <p class="fo-sub">Started by ${foBy(t.by)} · ${foDate(t.created)} · ${t.replies} ${t.replies === 1 ? 'reply' : 'replies'} · ${t.views} ${t.views === 1 ? 'view' : 'views'}</p></div>
+    <div class="fo-acts">${d.canReply ? `<button type="button" class="pg-btn main" onclick="foReplyTo()">Reply</button>` : t.locked ? '<p class="fo-sub">This thread is locked.</p>' : ''}${modMenu}</div></div>
+  <div id="fo-move"></div>${pager}
+  <div class="fo-posts">${d.posts.map((p, i) => foPost(p, d, i)).join('')}</div>${pager}
+  ${d.canReply ? '<div id="fo-compose"></div>' : d.banned ? `<p class="fo-warn">You can’t post on this board right now${d.banned.reason ? ': ' + esc(d.banned.reason) : ''}.</p>` : ''}`;
+  if (d.canReply) foCompose('reply', t.id, { quiet: true });
+  const target = focus || d.firstNew;
+  if (target) requestAnimationFrame(() => document.getElementById('fo-p' + target)?.scrollIntoView({ block: 'start' }));
+}
+
+function foMember(d) {
+  const m = d.member;
+  foEl().innerHTML = `${foCrumbs([['Members'], [m.name]])}
+  <div class="fo-member">${foAvatar(m)}<div><h1 class="fo-h">${esc(m.name)}</h1><p class="fo-sub">@${esc(m.u)} ${foPlan(m.plan)}${m.online ? ' <span class="fo-on">Online now</span>' : ''}</p>
+    <p class="fo-sub">${m.posts} ${m.posts === 1 ? 'post' : 'posts'}${m.joined ? ' · Joined ' + foJoined(m.joined) : ''}</p>
+    ${m.sig ? `<div class="fo-sig">${foText(m.sig)}</div>` : ''}
+    <div class="fo-acts">${m.u !== foMe() ? `<button type="button" class="pg-btn main" onclick="openChat('${jsq(m.u)}','${jsq(m.name)}')">Message</button>` : '<button type="button" class="pg-btn" onclick="foSigEdit()">Edit your signature</button>'}<button type="button" class="pg-btn" onclick="openUserProfile('${jsq(m.u)}')">Profile</button></div></div></div>
+  <section class="fo-cat"><h2>Recent posts</h2><div class="fo-table">${d.recent.length ? d.recent.map(r => `<a class="fo-row fo-trow" href="#forum=t${r.id}-${r.post}" onclick="event.preventDefault();foGo('t:${r.id}:p${r.post}')">
+    <span class="fo-bname"><span><b>${esc(r.title)}</b><small>${foAgo(r.created)}</small></span></span></a>`).join('') : '<p class="pg-empty fo-none">No posts yet.</p>'}</div></section>`;
+}
+
+// ── Writing ──
+function foCompose(kind, target, o = {}) {
+  const box = document.getElementById('fo-compose'); if (!box || !currentUser) return;
+  const me = foMe(), pages = (myPages || []).filter(p => ['owner', 'admin', 'manager'].includes(p.myRole));
+  const tracks = (playlist || []).map((t, i) => [t, i]).filter(([t]) => String(t.url || '').startsWith('r2://' + me + '/'));
+  box.innerHTML = `<form class="fo-compose" onsubmit="event.preventDefault();foSend('${kind}','${jsq(String(target))}')">
+    <h3>${kind === 'thread' ? 'Start a new thread' : 'Reply to this thread'}</h3>
+    ${kind === 'thread' ? '<label class="fo-lbl" for="fo-title">Title</label><input class="finput" id="fo-title" maxlength="120" autocomplete="off">' : ''}
+    <div id="fo-quoting"></div>
+    <label class="fo-lbl" for="fo-text">${kind === 'thread' ? 'Message' : 'Your reply'}</label>
+    <textarea class="finput" id="fo-text" rows="${kind === 'thread' ? 8 : 5}" maxlength="10000"></textarea>
+    <div class="fo-crow">
+      <label class="fo-lbl">Post as<select class="finput" id="fo-as"><option value="">Yourself (@${esc(me)})</option>${pages.map(p => `<option value="${esc(p.id)}">${esc(p.name)}, ${p.type === 'label' ? 'label' : 'artist'}</option>`).join('')}</select></label>
+      <label class="fo-lbl">Add a track preview<select class="finput" id="fo-track"><option value="">None</option>${tracks.map(([t, i]) => `<option value="${i}">${esc(t.title || 'Untitled')}${t.artist ? ' · ' + esc(t.artist) : ''}</option>`).join('')}</select></label>
+    </div>
+    <p class="fo-hint">${tracks.length ? 'A preview is 30 seconds of the track. It plays in the post, and nobody can download it.' : 'Upload tracks to My Tracks to add previews of them to your posts.'}</p>
+    <p class="fo-err" id="fo-err" role="alert" hidden></p>
+    <div class="fo-acts"><button class="pg-btn main" id="fo-go">${kind === 'thread' ? 'Post thread' : 'Post reply'}</button>${kind === 'thread' ? `<button type="button" class="pg-btn" onclick="document.getElementById('fo-compose').innerHTML=''">Cancel</button>` : ''}</div>
+  </form>`;
+  if (!o.quiet) { box.scrollIntoView({ block: 'center' }); (document.getElementById('fo-title') || document.getElementById('fo-text')).focus(); }
+}
+function foReplyTo() { const box = document.getElementById('fo-compose'); box?.scrollIntoView({ block: 'center' }); document.getElementById('fo-text')?.focus(); }
+function foQuote(id) {
+  const p = _fo.thread?.posts.find(x => x.id === id); if (!p) return;
+  _fo.quote = id;
+  const name = p.by.page ? p.by.page.name : p.by.name;
+  document.getElementById('fo-quoting').innerHTML = `<div class="fo-quoting"><blockquote class="fo-quote"><b>${esc(name)} wrote:</b>${foText(String(p.body || '').slice(0, 300))}${String(p.body || '').length > 300 ? '…' : ''}</blockquote>
+    <button type="button" class="fo-act" onclick="_fo.quote=0;document.getElementById('fo-quoting').innerHTML=''">Don’t quote</button></div>`;
+  foReplyTo();
+}
+function foErr(msg) { const e = document.getElementById('fo-err'); if (e) { e.textContent = msg; e.hidden = false; } }
+// a 30-second preview of one of your tracks, made now if it doesn't have one yet
+async function foEnsureClip(t) {
+  const k = audioKeyOf(t.url); if (!k) return false;
+  if (_clips.done.has(k)) return true;
+  const { ok, data } = await api('POST', '/clips-missing', { keys: [k] }).catch(() => ({}));
+  if (!ok) return false;
+  if (!data.missing.includes(k)) { _clips.done.add(k); return true; }
+  const made = await makeClip(t, k).catch(() => false);
+  if (made) _clips.done.add(k);
+  return made;
+}
+async function foSend(kind, target) {
+  const $ = id => document.getElementById(id), go = $('fo-go'), label = go.textContent;
+  const body = $('fo-text').value.trim(), title = ($('fo-title')?.value || '').trim(), ti = $('fo-track').value, as = $('fo-as').value;
+  if (kind === 'thread' && title.length < 3) { foErr('Give the thread a title.'); $('fo-title').focus(); return; }
+  const t = ti !== '' ? playlist[+ti] : null;
+  if (!body && !t) { foErr('Write something first.'); $('fo-text').focus(); return; }
+  go.disabled = true; $('fo-err').hidden = true;
+  if (t) {
+    go.textContent = 'Making the preview…';
+    if (!await foEnsureClip(t)) { go.disabled = false; go.textContent = label; foErr('The preview couldn’t be made. Check the track plays, then try again.'); return; }
+  }
+  go.textContent = 'Posting…';
+  const track = t ? { url: t.url, title: t.title, artist: t.artist, genre: t.genre, bpm: t.bpm, camelot: t.camelot, artUrl: t.artUrl } : null;
+  const path = kind === 'thread' ? '/forum/b/' + encodeURIComponent(target) + '/threads' : '/forum/t/' + encodeURIComponent(target) + '/posts';
+  const { ok, data } = await api('POST', path, { title, body, as, track, quote: kind === 'reply' ? _fo.quote : 0 }).catch(() => ({}));
+  if (!ok) { go.disabled = false; go.textContent = label; foErr(data?.error || 'That didn’t post. Check your connection and try again.'); return; }
+  if (kind === 'thread') foGo('t:' + data.thread);
+  else foGo('t:' + target + ':p' + data.post, { post: data.post, quiet: true });
+}
+function foEdit(id, first) {
+  const p = _fo.thread?.posts.find(x => x.id === id), el = document.getElementById('fo-b' + id); if (!p || !el) return;
+  el.innerHTML = `<form class="fo-compose fo-editing" onsubmit="event.preventDefault();foSaveEdit(${id})">
+    ${first ? `<label class="fo-lbl" for="fo-et${id}">Title</label><input class="finput" id="fo-et${id}" maxlength="120" value="${esc(_fo.thread.thread.title)}">` : ''}
+    <label class="fo-lbl" for="fo-e${id}">Edit your post</label><textarea class="finput" id="fo-e${id}" rows="6" maxlength="10000">${esc(p.body)}</textarea>
+    <div class="fo-acts"><button class="pg-btn main">Save</button><button type="button" class="pg-btn" onclick="foGo(_fo.route,{quiet:true,keepScroll:true})">Cancel</button></div></form>`;
+  document.getElementById('fo-e' + id).focus();
+}
+async function foSaveEdit(id) {
+  const body = document.getElementById('fo-e' + id).value.trim(), title = document.getElementById('fo-et' + id)?.value.trim();
+  if (!body) { notify('😾', 'Write something first'); return; }
+  const { ok, data } = await api('POST', '/forum/p/' + id + '/edit', { body, title }).catch(() => ({}));
+  if (!ok) { notify('😾', data?.error || 'That didn’t save'); return; }
+  foGo('t:' + _fo.thread.thread.id + ':p' + id, { post: id, quiet: true });
+}
+async function foRemove(id, restore) {
+  if (!restore && !confirm('Remove this post?')) return;
+  const { ok, data } = await api('POST', '/forum/p/' + id + '/remove', { restore: !!restore }).catch(() => ({}));
+  if (!ok) { notify('😾', data?.error || 'That didn’t work'); return; }
+  foGo('t:' + _fo.thread.thread.id + ':p' + id, { post: id, quiet: true });
+}
+async function foReact(id, kind, btn) {
+  const on = !btn.classList.contains('on');
+  btn.disabled = true;
+  const { ok, data } = await api('POST', '/forum/p/' + id + '/react', { kind, on }).catch(() => ({}));
+  btn.disabled = false;
+  if (!ok) { notify('😾', data?.error || 'That didn’t work'); return; }
+  const p = _fo.thread?.posts.find(x => x.id === id); if (p) { p.reacts = data.reacts; p.mine = data.mine; }
+  btn.closest('.fo-reacts').querySelectorAll('.fo-react').forEach((b, i) => {
+    const [k, , l] = FO_REACTS[i], n = data.reacts[k] || 0, mine = data.mine.includes(k);
+    b.classList.toggle('on', mine); b.setAttribute('aria-pressed', mine); b.setAttribute('aria-label', l + (n ? ', ' + n : '')); b.querySelector('b').textContent = n || '';
+  });
+}
+function foReport(id) {
+  const p = _fo.thread?.posts.find(x => x.id === id);
+  window.pcReport?.({ kind: 'post', target: String(id), name: 'Post by ' + (p ? (p.by.page ? p.by.page.name : p.by.name) : 'a member'), token: currentUser?.token });
+}
+function foCopyLink(t, p) {
+  navigator.clipboard?.writeText(location.origin + '/#forum=t' + t + '-' + p).then(() => notify('✓', 'Link to the post copied'), () => {});
+}
+async function foMarkRead() {
+  await api('POST', '/forum/markread', {}).catch(() => {});
+  notify('✓', 'Everything marked as read');
+  foGo(_fo.route === 'new' ? 'new' : '');
+}
+async function foSigEdit() {
+  const cur = _fo.home?.me?.sig || '';
+  const sig = prompt('Your signature shows under each of your posts (up to 300 characters). Leave it empty for none.', cur);
+  if (sig === null) return;
+  const { ok, data } = await api('POST', '/forum/sig', { sig }).catch(() => ({}));
+  if (!ok) { notify('😾', data?.error || 'That didn’t save'); return; }
+  notify('✓', 'Signature saved');
+  if (_fo.home) _fo.home.me.sig = sig.trim();
+  foGo(_fo.route, { quiet: true, keepScroll: true });
+}
+
+// ── Track previews in posts ──
+function foTrack(p) {
+  const t = p.track;
+  return `<div class="fo-track" id="fo-tr${p.id}"><button type="button" class="fo-tplay" onclick="foPlay(${p.id})" aria-label="Play the preview of ${esc(t.title)}">${ICON.play}</button>
+    <span class="fo-tart">${t.art ? `<img src="${esc(t.art)}" alt="" loading="lazy">` : ICON.note}</span>
+    <span class="fo-tmeta"><b>${esc(t.title)}</b><small>${[esc(t.artist || ''), t.bpm ? t.bpm + ' BPM' : '', esc(t.camelot || ''), t.genre ? esc(genreLabel(t.genre)) : ''].filter(Boolean).join(' · ')}</small>
+      <span class="fo-tbar"><i></i></span></span><small class="fo-tlen">30-sec preview</small></div>`;
+}
+function foPlay(id) {
+  const p = _fo.thread?.posts.find(x => x.id === id); if (!p?.track?.src) return;
+  if (!_fo.audio) {
+    const a = _fo.audio = new Audio();
+    a.addEventListener('timeupdate', () => { const el = document.querySelector('#fo-tr' + _fo.playing + ' .fo-tbar i'); if (el && a.duration) el.style.width = (a.currentTime / a.duration * 100) + '%'; });
+    a.addEventListener('pause', () => foMark(_fo.playing, false));
+    a.addEventListener('play', () => foMark(_fo.playing, true));
+    try { audio.addEventListener('play', () => a.pause()); } catch (e) {}   // the main player takes over
+  }
+  const a = _fo.audio;
+  if (_fo.playing === id && !a.paused) { a.pause(); return; }
+  if (_fo.playing !== id) { a.src = p.track.src; _fo.playing = id; }
+  try { if (!audio.paused) togglePlayback(); } catch (e) {}
+  a.play().catch(() => notify('😾', 'That preview didn’t play. Try again.'));
+}
+function foMark(id, on) {
+  document.querySelectorAll('.fo-track').forEach(el => {
+    const me = on && el.id === 'fo-tr' + id;
+    el.classList.toggle('on', me);
+    const b = el.querySelector('.fo-tplay'); b.innerHTML = me ? ICON.pause : ICON.play;
+  });
+}
+
+// ── Moderators ──
+async function foMod(action) {
+  if (!action) return;
+  const t = _fo.thread?.thread; if (!t) return;
+  if (action === 'move') {
+    if (!_fo.home) { const { ok, data } = await api('GET', '/forum', null).catch(() => ({})); if (ok) _fo.home = data; }
+    const me = _fo.home?.me, boards = (_fo.home?.cats || []).flatMap(c => c.boards.map(b => ({ ...b, catName: c.name })))
+      .filter(b => b.id !== t.board && (me?.admin || me?.modOf?.includes(b.id) || me?.modOf?.includes('*')));
+    if (!boards.length) { notify('😾', 'You don’t moderate any other boards'); return; }
+    document.getElementById('fo-move').innerHTML = `<form class="fo-box fo-acts" onsubmit="event.preventDefault();foMod2('move',this.board.value)"><label class="fo-lbl">Move to<select class="finput" name="board">${boards.map(b => `<option value="${esc(b.id)}">${esc(b.catName)} › ${esc(b.name)}</option>`).join('')}</select></label>
+      <button class="pg-btn main">Move</button><button type="button" class="pg-btn" onclick="document.getElementById('fo-move').innerHTML=''">Cancel</button></form>`;
+    return;
+  }
+  if (action === 'remove' && !confirm('Remove this whole thread? Moderators can still see it and put it back.')) return;
+  foMod2(action);
+}
+async function foMod2(action, board) {
+  const t = _fo.thread.thread;
+  const { ok, data } = await api('POST', '/forum/t/' + t.id + '/mod', { action, board }).catch(() => ({}));
+  if (!ok) { notify('😾', data?.error || 'That didn’t work'); return; }
+  notify('✓', { pin: 'Pinned', unpin: 'Unpinned', lock: 'Locked', unlock: 'Unlocked', move: 'Moved', remove: 'Thread removed', restore: 'Thread put back' }[action]);
+  foGo('t:' + t.id, { quiet: true, keepScroll: true });
+}
+async function foBan(u, name) {
+  const board = _fo.thread?.board;
+  const days = prompt(`Ban ${name} from posting on ${board.name}. For how many days? Leave it empty for no end date.`, '7');
+  if (days === null) return;
+  const reason = prompt('Reason (they see this)', '') ?? '';
+  const { ok, data } = await api('POST', '/forum/ban', { board: board.id, user: u, days: Number(days) || 0, reason }).catch(() => ({}));
+  notify(ok ? '✓' : '😾', ok ? name + ' can’t post on ' + board.name + ' now' : data?.error || 'That didn’t work');
+}
+
+// ── PromoCat's own tools: boards, moderators and bans ──
+async function foAdmin() {
+  const box = document.getElementById('fo-extra'); if (!box || !_fo.home) return;
+  const cats = _fo.home.cats, boards = cats.flatMap(c => c.boards.map(b => ({ ...b, catName: c.name })));
+  const { data } = await api('GET', '/forum/bans', null).catch(() => ({ data: {} }));
+  const bans = data?.bans || [];
+  box.innerHTML = `<section class="fo-cat fo-admin"><h2>Manage boards</h2><div class="fo-box">
+    <form class="fo-compose" onsubmit="event.preventDefault();foSaveBoard(this)">
+      <h3>Add or change a board</h3>
+      <div class="fo-crow"><label class="fo-lbl">Board<select class="finput" name="id" onchange="foPickBoard(this)"><option value="">A new board</option>${boards.map(b => `<option value="${esc(b.id)}">${esc(b.catName)} › ${esc(b.name)}</option>`).join('')}</select></label>
+      <label class="fo-lbl">Section<select class="finput" name="cat">${cats.map(c => `<option value="${esc(c.id)}">${esc(c.name)}</option>`).join('')}<option value="+">A new section…</option></select></label></div>
+      <div class="fo-crow"><label class="fo-lbl">Name<input class="finput" name="name" maxlength="60" required></label><label class="fo-lbl">Short address (new boards)<input class="finput" name="slug" maxlength="40" placeholder="e.g. jungle-classics"></label></div>
+      <label class="fo-lbl">Description<input class="finput" name="descr" maxlength="200"></label>
+      <div class="fo-crow"><label class="fo-lbl">Order in its section<input class="finput" name="sort" type="number" value="0"></label><label class="fo-check"><input type="checkbox" name="modsOnly"> Only moderators start threads</label></div>
+      <div class="fo-acts"><button class="pg-btn main">Save board</button><button type="button" class="pg-btn danger" onclick="foDeleteBoard(this.form)">Delete board</button></div>
+    </form>
+    <form class="fo-compose" onsubmit="event.preventDefault();foSetMod(this,true)"><h3>Moderators</h3>
+      <div class="fo-crow"><label class="fo-lbl">Board<select class="finput" name="board"><option value="*">Every board</option>${boards.map(b => `<option value="${esc(b.id)}">${esc(b.catName)} › ${esc(b.name)}</option>`).join('')}</select></label>
+      <label class="fo-lbl">Member's @username<input class="finput" name="user" maxlength="60" required autocapitalize="none" autocomplete="off"></label></div>
+      <div class="fo-acts"><button class="pg-btn main">Make moderator</button><button type="button" class="pg-btn danger" onclick="foSetMod(this.form,false)">Remove as moderator</button></div>
+      ${boards.some(b => b.mods.length) ? `<p class="fo-hint">${boards.filter(b => b.mods.length).map(b => `${esc(b.name)}: ${b.mods.map(m => esc(m.name) + ' (@' + esc(m.u) + ')').join(', ')}`).join('<br>')}</p>` : ''}
+    </form>
+    <div class="fo-compose"><h3>Bans</h3>${bans.length ? bans.map(b => `<p class="fo-banrow">${esc(b.name)} (@${esc(b.u)}) · ${b.board === '*' ? 'every board' : esc(boards.find(x => x.id === b.board)?.name || b.board)} · ${b.until > 8e15 ? 'no end date' : 'until ' + new Date(b.until).toLocaleDateString()}${b.reason ? ' · ' + esc(b.reason) : ''}
+      <button type="button" class="fo-act" onclick="foLift('${jsq(b.board)}','${jsq(b.u)}')">Lift</button></p>`).join('') : '<p class="fo-hint">Nobody is banned.</p>'}
+      <form class="fo-acts" onsubmit="event.preventDefault();foBanAll(this)"><label class="fo-lbl">Ban from every board<input class="finput" name="user" placeholder="@username" required autocapitalize="none" autocomplete="off"></label><button class="pg-btn danger">Ban</button></form></div>
+    <div class="fo-acts"><button type="button" class="pg-btn" onclick="document.getElementById('fo-extra').innerHTML=''">Close</button></div>
+  </div></section>`;
+}
+function foPickBoard(sel) {
+  const f = sel.form, b = (_fo.home?.cats || []).flatMap(c => c.boards).find(x => x.id === sel.value);
+  f.name.value = b?.name || ''; f.descr.value = b?.descr || ''; f.modsOnly.checked = !!b?.modsOnly; f.slug.disabled = !!b;
+  if (b) f.cat.value = b.cat;
+}
+async function foSaveBoard(f) {
+  let cat = f.cat.value;
+  if (cat === '+') {
+    const name = prompt('Name of the new section'); if (!name) return;
+    const r = await api('POST', '/forum/admin/cat', { name, sort: (_fo.home?.cats.length || 0) }).catch(() => ({}));
+    if (!r.ok) { notify('😾', r.data?.error || 'That didn’t work'); return; }
+    cat = r.data.id;
+  }
+  const { ok, data } = await api('POST', '/forum/admin/board', { id: f.id.value || f.slug.value.trim().toLowerCase(), cat, name: f.name.value, descr: f.descr.value, sort: Number(f.sort.value) || 0, modsOnly: f.modsOnly.checked }).catch(() => ({}));
+  notify(ok ? '✓' : '😾', ok ? 'Board saved' : data?.error || 'That didn’t save');
+  if (ok) { await foGo(''); foAdmin(); }
+}
+async function foDeleteBoard(f) {
+  if (!f.id.value) { notify('😾', 'Pick a board first'); return; }
+  if (!confirm('Delete this board? It has to be empty.')) return;
+  const { ok, data } = await api('POST', '/forum/admin/board-delete', { board: f.id.value }).catch(() => ({}));
+  notify(ok ? '✓' : '😾', ok ? 'Board deleted' : data?.error || 'That didn’t work');
+  if (ok) { await foGo(''); foAdmin(); }
+}
+async function foSetMod(f, on) {
+  const { ok, data } = await api('POST', '/forum/admin/mod', { board: f.board.value, user: f.user.value.trim(), on }).catch(() => ({}));
+  notify(ok ? '✓' : '😾', ok ? (on ? 'Moderator added' : 'Moderator removed') : data?.error || 'That didn’t work');
+  if (ok) { await foGo(''); foAdmin(); }
+}
+async function foLift(board, u) {
+  const { ok, data } = await api('POST', '/forum/ban', { board, user: u, lift: true }).catch(() => ({}));
+  notify(ok ? '✓' : '😾', ok ? 'Ban lifted' : data?.error || 'That didn’t work');
+  if (ok) foAdmin();
+}
+async function foBanAll(f) {
+  const reason = prompt('Reason (they see this)', '') ?? '';
+  const { ok, data } = await api('POST', '/forum/ban', { board: '*', user: f.user.value.trim(), days: 0, reason }).catch(() => ({}));
+  notify(ok ? '✓' : '😾', ok ? 'Banned from the forum' : data?.error || 'That didn’t work');
+  if (ok) foAdmin();
+}
+
 function navInbox()   { resetLibSearch(); switchTab('player'); setPlaylistMode('inbox'); document.getElementById('pl-filter-bar').style.display = ''; updateShell(); }
 function navPlaylist(i) { resetLibSearch(); switchTab('player'); loadPlaylistView(i); updateShell(); }
 
@@ -23750,7 +24293,7 @@ function updateShell() {
   }
 
   // page title
-  const titles = { artist: 'Artists & Labels', upload: 'Add Track', connections: 'People', playlists: 'Playlists', admin: 'Admin', settings: 'Settings', help: 'Help' };
+  const titles = { artist: 'Artists & Labels', search: 'Search', forum: 'Forum', upload: 'Add Track', connections: 'People', playlists: 'Playlists', admin: 'Admin', settings: 'Settings', help: 'Help' };
   $('top-bar-brand').textContent = titles[tab] || (_isDesktop.matches ? '' : 'PromoCat');
 
   // library header

@@ -44,3 +44,11 @@ new_sqlite_classes = ["Names"]
 # [vars]
 # INVITE_CODE = "your-invite-code"
 # JWT_SECRET  = "your-jwt-secret"
+
+[[durable_objects.bindings]]
+name = "FORUM"
+class_name = "Forum"
+
+[[migrations]]
+tag = "v3"
+new_sqlite_classes = ["Forum"]

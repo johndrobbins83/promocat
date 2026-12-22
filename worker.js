@@ -525,6 +525,7 @@ async function handleRequest(request, env) {
     // /pages — artist & label pages (see handlePages)
     // ════════════════════════════════════════════════════════════════════════
     if (path === '/pages' || path.startsWith('/pages/')) return handlePages(path, request, env, url, CORS);
+    if (path === '/forum' || path.startsWith('/forum/')) return handleForum(path, request, env, url, CORS);
 
     // ════════════════════════════════════════════════════════════════════════
     // GET /vapid-public-key — return public VAPID key for client subscription
@@ -1702,14 +1703,15 @@ async function handleRequest(request, env) {
       const b = await request.json().catch(() => ({})), f = all.find(x => x.id === String(b.id || ''));
       if (!f) return json({ error: 'Report not found' }, 404, CORS);
       const action = b.action, note = clipText(b.note, 400);
-      const [kind, id] = f.key ? ['k', f.key] : f.kind === 'link' ? ['l', f.target] : ['p', f.target];
-      const what = f.key ? `Your track “${f.title || 'Untitled'}”` : f.kind === 'link' ? `Your shared link “${f.what}”` : `Your page ${f.what}`;
+      const [kind, id] = f.kind === 'post' ? ['f', f.target] : f.key ? ['k', f.key] : f.kind === 'link' ? ['l', f.target] : ['p', f.target];
+      const what = f.kind === 'post' ? 'Your forum post' : f.key ? `Your track “${f.title || 'Untitled'}”` : f.kind === 'link' ? `Your shared link “${f.what}”` : `Your page ${f.what}`;
       if (action === 'block') {
-        await setBlocked(env, kind, id, f.id);
+        if (kind === 'f') await forum(env, { op: 'flag-remove', post: id }); else await setBlocked(env, kind, id, f.id);
         if (f.owner) await addNotification(env, f.owner, { type: 'takedown', title: 'Taken down after a report',
           message: `${what} was taken down after a report that it’s ${FLAG_REASONS[f.reason]}.${note ? ' ' + note : ''} If this is a mistake, message PromoCat.` });
       } else if (action === 'restore') {
-        if ((await blockedSet(env))[kind][id] === f.id) await setBlocked(env, kind, id, null);
+        if (kind === 'f') await forum(env, { op: 'flag-remove', post: id, restore: true });
+        else if ((await blockedSet(env))[kind][id] === f.id) await setBlocked(env, kind, id, null);
         if (f.owner && f.status === 'blocked') await addNotification(env, f.owner, { type: 'takedown', title: 'Back up', message: `${what} is back up. We looked again and it’s fine.` });
       } else if (action !== 'dismiss') return json({ error: 'Unknown action' }, 400, CORS);
       const status = { block: 'blocked', restore: 'restored', dismiss: 'dismissed' }[action];
@@ -4385,7 +4387,7 @@ async function massAudience(env, audience, me) {
 // Anyone can report a track, a shared link or a public page. PromoCat (an admin) reviews each one.
 // A takedown blocks the thing, reversibly: it stops playing and showing for everyone, and its owner is told why.
 // KV: flag:<time>:<id> = the report;  blocked = { k: { trackKey: flagId }, l: { linkSlug: flagId }, p: { pageId: flagId } }
-const FLAG_REASONS = { stolen: 'stolen or shared without permission', illegal: 'illegal', other: 'other' };
+const FLAG_REASONS = { stolen: 'stolen or shared without permission', illegal: 'illegal', abuse: 'abusive or harassing', spam: 'spam', other: 'other' };
 let _blocked = null;
 async function flagTarget(env, user, b) {
   const kind = String(b.kind || ''), target = String(b.target || '').slice(0, 200);
@@ -4421,6 +4423,13 @@ async function flagTarget(env, user, b) {
     const key = audioKeyOf(target);
     if (!key || !await canHear(env, user, key, b.pageId, { page: {} })) return { error: 'Track not found', status: 404 };
     return { kind, target: key, key, owner: key.split('/')[0], title: clipText(b.title, 120), artist: clipText(b.artist, 120), what: '“' + (clipText(b.title, 120) || 'Untitled') + '”' };
+  }
+  if (kind === 'post') {   // a forum post
+    if (!user) return { error: 'Log in to report this', status: 401 };
+    if (!/^\d{1,12}$/.test(target)) return { error: 'Post not found', status: 404 };
+    const p = await forum(env, { op: 'flag-post', post: target });
+    if (!p.u) return { error: 'Post not found', status: 404 };
+    return { kind, target, thread: p.thread, owner: p.u, text: p.text, what: 'a post in “' + clipText(p.title, 80) + '”' };
   }
   return { error: 'Nothing to report' };
 }
@@ -4588,3 +4597,437 @@ async function addToContacts(env, ownerUsername, contactUsername) {
   }
 }
 
+// ════════════════════════════════════════════════════════════════════
+// FORUM
+//   One Durable Object (class Forum) keeps the whole forum in SQLite, so a post is there the moment
+//   it's made. The worker checks who is asking, which page they may post as and which track they
+//   may attach; the forum object keeps the rules for boards, moderators, bans and unread posts.
+//   Members only: nothing here is public.
+// ════════════════════════════════════════════════════════════════════
+const FORUM_SEED = [
+  ['promocat', 'PromoCat', [['announcements', 'Announcements', 'News from PromoCat', 1], ['introductions', 'Introduce Yourself', 'New here? Say hi and tell people what you make.'],
+    ['help', 'Help & Feedback', 'Questions about PromoCat, ideas and bug reports']]],
+  ['music', 'Music', [['promo-drop', 'Promo Drop', 'Drop previews of your new music'], ['track-feedback', 'Track Feedback', 'Works in progress, and honest notes on them'],
+    ['production', 'Production & Studio', 'Gear, software, mixing and mastering'], ['labels', 'Labels & Demos', 'Running a label, sending demos, planning releases'],
+    ['gigs', 'Gigs & Events', 'Shows, raves, radio and streams']]],
+  ['genres', 'Genres', [['house', 'House & Disco'], ['techno', 'Techno'], ['dnb', 'Drum & Bass and Jungle'], ['bass', 'Dubstep & Bass Music'], ['trance', 'Trance & Progressive'],
+    ['breaks', 'Breaks, Garage & UK'], ['ambient', 'Ambient & Downtempo'], ['hiphop', 'Hip Hop & Rap'], ['rnb', 'R&B, Soul & Funk'], ['pop', 'Pop'], ['rock', 'Rock & Metal'],
+    ['country', 'Country & Folk'], ['jazz', 'Jazz & Blues'], ['reggae', 'Reggae & Caribbean'], ['latin', 'Latin'], ['world', 'African & World'], ['classical', 'Classical & Score']]],
+  ['offtopic', 'Off Topic', [['lounge', 'The Lounge', 'Anything else']]],
+];
+const FORUM_REACTS = ['fire', 'rewind', 'hundred', 'lol'];
+const FORUM_THREADS_PER_PAGE = 30, FORUM_POSTS_PER_PAGE = 25, FORUM_ONLINE_MS = 10 * 60000;
+
+export class Forum {
+  constructor(state, env) {
+    this.sql = state.storage.sql; this.env = env;
+    this.sql.exec(`
+      CREATE TABLE IF NOT EXISTS cats(id TEXT PRIMARY KEY, name TEXT, sort INT);
+      CREATE TABLE IF NOT EXISTS boards(id TEXT PRIMARY KEY, cat TEXT, name TEXT, descr TEXT, sort INT, mods_only INT DEFAULT 0);
+      CREATE TABLE IF NOT EXISTS threads(id INTEGER PRIMARY KEY AUTOINCREMENT, board TEXT, title TEXT, u TEXT, page TEXT, created INT,
+        last_at INT, last_post INT, last_u TEXT, last_page TEXT, replies INT DEFAULT 0, views INT DEFAULT 0, pinned INT DEFAULT 0, locked INT DEFAULT 0, removed INT DEFAULT 0);
+      CREATE INDEX IF NOT EXISTS th_board ON threads(board, last_at);
+      CREATE TABLE IF NOT EXISTS posts(id INTEGER PRIMARY KEY AUTOINCREMENT, thread INT, u TEXT, page TEXT, body TEXT, track TEXT, quote TEXT,
+        created INT, edited INT DEFAULT 0, removed INT DEFAULT 0, removed_by TEXT);
+      CREATE INDEX IF NOT EXISTS po_thread ON posts(thread, id);
+      CREATE INDEX IF NOT EXISTS po_user ON posts(u, created);
+      CREATE TABLE IF NOT EXISTS reacts(post INT, u TEXT, kind TEXT, PRIMARY KEY(post, u, kind));
+      CREATE TABLE IF NOT EXISTS reads(u TEXT, thread INT, last INT, PRIMARY KEY(u, thread));
+      CREATE TABLE IF NOT EXISTS mods(board TEXT, u TEXT, PRIMARY KEY(board, u));
+      CREATE TABLE IF NOT EXISTS bans(board TEXT, u TEXT, until INT, reason TEXT, by TEXT, PRIMARY KEY(board, u));
+      CREATE TABLE IF NOT EXISTS members(u TEXT PRIMARY KEY, name TEXT, photo TEXT, plan TEXT, joined INT, posts INT DEFAULT 0, sig TEXT DEFAULT '', seen INT DEFAULT 0, since INT DEFAULT 0);
+      CREATE TABLE IF NOT EXISTS pages(id TEXT PRIMARY KEY, name TEXT, handle TEXT, type TEXT, verified INT, photo TEXT);`);
+    if (!this.one('SELECT count(*) n FROM cats').n) this.seed();
+  }
+  q(s, ...a) { return this.sql.exec(s, ...a).toArray(); }
+  one(s, ...a) { return this.q(s, ...a)[0] || null; }
+  run(s, ...a) { this.sql.exec(s, ...a); }
+  seed() {
+    FORUM_SEED.forEach(([cid, cname, boards], ci) => {
+      this.run('INSERT INTO cats VALUES (?, ?, ?)', cid, cname, ci);
+      boards.forEach(([id, name, descr, modsOnly], bi) => this.run('INSERT INTO boards VALUES (?, ?, ?, ?, ?, ?)', id, cid, name,
+        descr || (cid === 'genres' ? 'Talk ' + name + ': new music, artists, labels and nights' : ''), bi, modsOnly ? 1 : 0));
+    });
+  }
+
+  // Who's asking: kept up to date each time they come in
+  touch(a) {
+    const now = Date.now(), had = this.one('SELECT since FROM members WHERE u = ?', a.u);
+    if (!had) this.run('INSERT INTO members(u, name, photo, plan, joined, seen, since) VALUES (?, ?, ?, ?, ?, ?, ?)', a.u, a.name, a.photo, a.plan, a.joined || now, now, now);
+    else this.run('UPDATE members SET name = ?, photo = ?, plan = ?, joined = ?, seen = ? WHERE u = ?', a.name, a.photo, a.plan, a.joined || now, now, a.u);
+    if (a.as) this.run('INSERT OR REPLACE INTO pages VALUES (?, ?, ?, ?, ?, ?)', a.as.id, a.as.name, a.as.handle, a.as.type, a.as.verified ? 1 : 0, a.as.photo || '');
+    return had ? had.since : now;
+  }
+  isMod(a, board) { return !!a.admin || !!this.one("SELECT 1 x FROM mods WHERE u = ? AND (board = ? OR board = '*')", a.u, board); }
+  banned(u, board) { return this.one("SELECT until, reason FROM bans WHERE u = ? AND (board = ? OR board = '*') AND until > ? ORDER BY until DESC", u, board, Date.now()); }
+  boardOf(id) { return this.one('SELECT * FROM boards WHERE id = ?', id); }
+  threadOf(id) { return this.one('SELECT * FROM threads WHERE id = ?', Number(id) || 0); }
+  postOf(id) { return this.one('SELECT * FROM posts WHERE id = ?', Number(id) || 0); }
+  online() {
+    const rows = this.q('SELECT u, name FROM members WHERE seen > ? ORDER BY seen DESC LIMIT 60', Date.now() - FORUM_ONLINE_MS);
+    return { n: this.one('SELECT count(*) n FROM members WHERE seen > ?', Date.now() - FORUM_ONLINE_MS).n, who: rows.map(r => ({ u: r.u, name: r.name })) };
+  }
+  // who wrote it, as shown beside a post or in a list
+  who(u, page) {
+    const m = this.one('SELECT u, name, photo, plan, joined, posts, sig FROM members WHERE u = ?', u) || { u, name: u };
+    const out = { u: m.u, name: m.name || m.u, photo: m.photo || '', plan: m.plan || 'user', joined: m.joined || 0, posts: m.posts || 0, sig: m.sig || '' };
+    if (page) { const p = this.one('SELECT * FROM pages WHERE id = ?', page); if (p) out.page = { id: p.id, name: p.name, handle: p.handle, type: p.type, verified: !!p.verified, photo: p.photo }; }
+    return out;
+  }
+  byline(u, page) { const w = this.who(u, page); return { u: w.u, name: w.page ? w.page.name : w.name, verified: !!w.page?.verified }; }
+  unreadWhere() { return 't.removed = 0 AND t.last_at > ? AND t.last_post > COALESCE((SELECT last FROM reads r WHERE r.u = ? AND r.thread = t.id), 0)'; }
+  threadRow(t, a, since, mod) {
+    const unread = !!this.one('SELECT 1 x FROM threads t WHERE t.id = ? AND ' + this.unreadWhere(), t.id, since, a.u);
+    const first = this.one('SELECT track FROM posts WHERE thread = ? ORDER BY id LIMIT 1', t.id);
+    return { id: t.id, board: t.board, title: t.title, by: this.byline(t.u, t.page), created: t.created, lastAt: t.last_at, last: this.byline(t.last_u, t.last_page),
+      replies: t.replies, views: t.views, pinned: !!t.pinned, locked: !!t.locked, removed: mod ? !!t.removed : undefined, unread, hasTrack: !!first?.track };
+  }
+  boardRow(b, a, since) {
+    const st = this.one('SELECT count(*) threads, COALESCE(sum(replies), 0) + count(*) posts FROM threads WHERE board = ? AND removed = 0', b.id);
+    const last = this.one('SELECT * FROM threads WHERE board = ? AND removed = 0 ORDER BY last_at DESC LIMIT 1', b.id);
+    const unread = !!this.one('SELECT 1 x FROM threads t WHERE t.board = ? AND ' + this.unreadWhere() + ' LIMIT 1', b.id, since, a.u);
+    const mods = this.q('SELECT m.u, COALESCE(n.name, m.u) name FROM mods m LEFT JOIN members n ON n.u = m.u WHERE m.board = ?', b.id);
+    return { id: b.id, cat: b.cat, name: b.name, descr: b.descr, modsOnly: !!b.mods_only, threads: st.threads, posts: st.posts, unread, mods,
+      last: last ? { id: last.id, title: last.title, at: last.last_at, by: this.byline(last.last_u, last.last_page) } : null };
+  }
+  post(p, a, mod) {
+    const reacts = {}, mine = [];
+    for (const r of this.q('SELECT kind, count(*) n, max(u = ?) me FROM reacts WHERE post = ? GROUP BY kind', a.u, p.id)) { reacts[r.kind] = r.n; if (r.me) mine.push(r.kind); }
+    const hide = p.removed && !mod, track = p.track ? JSON.parse(p.track) : null;
+    if (track) delete track.key;
+    return { id: p.id, thread: p.thread, by: this.who(p.u, p.page), created: p.created, edited: p.edited || 0, removed: !!p.removed,
+      body: hide ? '' : p.body, track: hide ? null : track, quote: hide || !p.quote ? null : JSON.parse(p.quote), reacts, mine };
+  }
+  tooFast(u, n, ms) { return this.one('SELECT count(*) n FROM posts WHERE u = ? AND created > ?', u, Date.now() - ms).n >= n; }
+  addPost(t, a, body, track, quote) {
+    const now = Date.now(), page = a.as?.id || '';
+    this.run('INSERT INTO posts(thread, u, page, body, track, quote, created) VALUES (?, ?, ?, ?, ?, ?, ?)', t, a.u, page, body, track ? JSON.stringify(track) : null, quote ? JSON.stringify(quote) : null, now);
+    const id = this.one('SELECT last_insert_rowid() id').id;
+    this.run('UPDATE members SET posts = posts + 1 WHERE u = ?', a.u);
+    this.run('INSERT OR REPLACE INTO reads VALUES (?, ?, ?)', a.u, t, id);
+    return id;
+  }
+
+  async fetch(request) {
+    let b;
+    try { b = await request.json(); } catch { return Response.json({ error: 'Bad request' }, { status: 400 }); }
+    try { return Response.json(this.op(b.op, b.a || {}, b)); }
+    catch (e) { return Response.json({ error: e.status ? e.message : 'The forum had a problem. Try again.', status: e.status || 500 }); }
+  }
+  op(op, a, b) {
+    const no = (msg, status = 400) => { const e = new Error(msg); e.status = status; throw e; };
+    // only the worker reaches this object, and only after checking who's asking
+    if (op === 'post-key') { const p = this.postOf(b.post); if (!p?.track) return {}; return { key: JSON.parse(p.track).key, u: p.u, removed: !!p.removed || !!this.threadOf(p.thread)?.removed }; }
+    if (op === 'flag-post') {
+      const p = this.postOf(b.post), t = p && this.threadOf(p.thread);
+      if (!p || !t) return {};
+      return { u: p.u, thread: t.id, title: t.title, text: String(p.body || '').slice(0, 300) };
+    }
+    if (op === 'flag-remove') {
+      const p = this.postOf(b.post); if (!p) return {};
+      const first = this.one('SELECT id FROM posts WHERE thread = ? ORDER BY id LIMIT 1', p.thread);
+      this.run('UPDATE posts SET removed = ?, removed_by = ? WHERE id = ?', b.restore ? 0 : 1, b.restore ? null : 'PromoCat', p.id);
+      if (first?.id === p.id) this.run('UPDATE threads SET removed = ? WHERE id = ?', b.restore ? 0 : 1, p.thread);
+      return { ok: true };
+    }
+    if (!a.u) no('Log in to use the forum', 401);
+    const since = this.touch(a);
+
+    if (op === 'home') {
+      const cats = this.q('SELECT * FROM cats ORDER BY sort'), boards = this.q('SELECT * FROM boards ORDER BY sort');
+      const stats = { members: this.one('SELECT count(*) n FROM members').n, threads: this.one('SELECT count(*) n FROM threads WHERE removed = 0').n,
+        posts: this.one('SELECT count(*) n FROM posts p JOIN threads t ON t.id = p.thread WHERE p.removed = 0 AND t.removed = 0').n,
+        newest: this.one('SELECT u, name FROM members ORDER BY joined DESC LIMIT 1') };
+      const me = this.who(a.u);
+      return { ok: true, cats: cats.map(c => ({ id: c.id, name: c.name, boards: boards.filter(x => x.cat === c.id).map(x => this.boardRow(x, a, since)) })),
+        online: this.online(), stats, me: { ...me, admin: !!a.admin, modOf: this.q('SELECT board FROM mods WHERE u = ?', a.u).map(r => r.board), banned: this.banned(a.u, '*') } };
+    }
+    if (op === 'new') {
+      const rows = this.q('SELECT * FROM threads t WHERE ' + this.unreadWhere() + ' ORDER BY t.last_at DESC LIMIT 60', since, a.u);
+      const names = Object.fromEntries(this.q('SELECT id, name FROM boards').map(r => [r.id, r.name]));
+      return { ok: true, threads: rows.map(t => ({ ...this.threadRow(t, a, since, false), boardName: names[t.board] || '' })) };
+    }
+    if (op === 'markread') { this.run('UPDATE members SET since = ? WHERE u = ?', Date.now(), a.u); this.run('DELETE FROM reads WHERE u = ?', a.u); return { ok: true }; }
+    if (op === 'board') {
+      const bd = this.boardOf(b.board); if (!bd) no('Board not found', 404);
+      const mod = this.isMod(a, bd.id), where = 'board = ?' + (mod ? '' : ' AND removed = 0');
+      const total = this.one('SELECT count(*) n FROM threads WHERE ' + where, bd.id).n, pages = Math.max(1, Math.ceil(total / FORUM_THREADS_PER_PAGE));
+      const pg = Math.min(pages, Math.max(1, Number(b.page) || 1));
+      const rows = this.q('SELECT * FROM threads WHERE ' + where + ' ORDER BY pinned DESC, last_at DESC LIMIT ? OFFSET ?', bd.id, FORUM_THREADS_PER_PAGE, (pg - 1) * FORUM_THREADS_PER_PAGE);
+      const ban = this.banned(a.u, bd.id);
+      return { ok: true, board: { ...this.boardRow(bd, a, since), cat: this.one('SELECT id, name FROM cats WHERE id = ?', bd.cat) }, threads: rows.map(t => this.threadRow(t, a, since, mod)),
+        page: pg, pages, mod, banned: ban, canStart: !ban && (!bd.mods_only || mod) };
+    }
+    if (op === 'thread') {
+      const t = this.threadOf(b.thread), bd = t && this.boardOf(t.board), mod = !!bd && this.isMod(a, bd.id);
+      if (!t || !bd || (t.removed && !mod)) no('That thread isn’t here any more', 404);
+      const total = this.one('SELECT count(*) n FROM posts WHERE thread = ?', t.id).n, pages = Math.max(1, Math.ceil(total / FORUM_POSTS_PER_PAGE));
+      let pg = b.page === 'last' ? pages : Math.min(pages, Math.max(1, Number(b.page) || 1));
+      if (b.post) { const n = this.one('SELECT count(*) n FROM posts WHERE thread = ? AND id < ?', t.id, Number(b.post) || 0).n; pg = Math.floor(n / FORUM_POSTS_PER_PAGE) + 1; }
+      if (b.page === 'new') {   // the first post they haven't read
+        const r0 = this.one('SELECT last FROM reads WHERE u = ? AND thread = ?', a.u, t.id)?.last || 0;
+        const fn = this.one('SELECT id FROM posts WHERE thread = ? AND id > ? AND created >= ? ORDER BY id LIMIT 1', t.id, r0, since);
+        pg = fn ? Math.floor(this.one('SELECT count(*) n FROM posts WHERE thread = ? AND id < ?', t.id, fn.id).n / FORUM_POSTS_PER_PAGE) + 1 : pages;
+      }
+      const rows = this.q('SELECT * FROM posts WHERE thread = ? ORDER BY id LIMIT ? OFFSET ?', t.id, FORUM_POSTS_PER_PAGE, (pg - 1) * FORUM_POSTS_PER_PAGE);
+      const read = this.one('SELECT last FROM reads WHERE u = ? AND thread = ?', a.u, t.id)?.last || 0;
+      const firstNew = rows.find(p => p.id > read && p.created >= since)?.id;
+      const top = rows.length ? rows[rows.length - 1].id : 0;
+      if (top > read) this.run('INSERT OR REPLACE INTO reads VALUES (?, ?, ?)', a.u, t.id, top);
+      if (!read || top > read) this.run('UPDATE threads SET views = views + 1 WHERE id = ?', t.id);
+      const ban = this.banned(a.u, bd.id);
+      return { ok: true, thread: { ...this.threadRow(t, a, since, mod), unread: false }, board: { id: bd.id, name: bd.name, cat: this.one('SELECT id, name FROM cats WHERE id = ?', bd.cat) },
+        posts: rows.map(p => this.post(p, a, mod)), page: pg, pages, mod, firstNew: firstNew || 0, banned: ban, canReply: !ban && (!t.locked || mod) };
+    }
+    if (op === 'start') {
+      const bd = this.boardOf(b.board); if (!bd) no('Board not found', 404);
+      const mod = this.isMod(a, bd.id), ban = this.banned(a.u, bd.id);
+      if (ban) no('You can’t post here right now' + (ban.reason ? ': ' + ban.reason : ''), 403);
+      if (bd.mods_only && !mod) no('Only moderators start threads on this board', 403);
+      if (!mod && this.one('SELECT count(*) n FROM threads WHERE u = ? AND created > ?', a.u, Date.now() - 600000).n >= 5) no('That’s a lot of new threads. Try again in a few minutes.', 429);
+      if (!mod && this.tooFast(a.u, 20, 600000)) no('You’re posting very fast. Try again in a few minutes.', 429);
+      const now = Date.now(), page = a.as?.id || '';
+      this.run('INSERT INTO threads(board, title, u, page, created, last_at, last_u, last_page) VALUES (?, ?, ?, ?, ?, ?, ?, ?)', bd.id, b.title, a.u, page, now, now, a.u, page);
+      const t = this.one('SELECT last_insert_rowid() id').id, pid = this.addPost(t, a, b.body, b.track, null);
+      this.run('UPDATE threads SET last_post = ? WHERE id = ?', pid, t);
+      return { ok: true, thread: t, post: pid };
+    }
+    if (op === 'reply') {
+      const t = this.threadOf(b.thread), bd = t && this.boardOf(t.board); if (!t || !bd || t.removed) no('That thread isn’t here any more', 404);
+      const mod = this.isMod(a, bd.id), ban = this.banned(a.u, bd.id);
+      if (ban) no('You can’t post here right now' + (ban.reason ? ': ' + ban.reason : ''), 403);
+      if (t.locked && !mod) no('This thread is locked', 403);
+      if (!mod && this.tooFast(a.u, 20, 600000)) no('You’re posting very fast. Try again in a few minutes.', 429);
+      let quote = null;
+      if (b.quote) {
+        const q = this.postOf(b.quote);
+        if (q && q.thread === t.id && !q.removed) quote = { id: q.id, name: this.byline(q.u, q.page).name, text: String(q.body || '').slice(0, 800) };
+      }
+      const pid = this.addPost(t.id, a, b.body, b.track, quote), now = Date.now();
+      this.run('UPDATE threads SET last_at = ?, last_post = ?, last_u = ?, last_page = ?, replies = replies + 1 WHERE id = ?', now, pid, a.u, a.as?.id || '', t.id);
+      const tell = new Set();
+      if (t.u !== a.u) tell.add(t.u);
+      const qp = quote && this.postOf(quote.id); if (qp && qp.u !== a.u) tell.add(qp.u);
+      const n = this.one('SELECT count(*) n FROM posts WHERE thread = ? AND id < ?', t.id, pid).n;
+      return { ok: true, post: pid, page: Math.floor(n / FORUM_POSTS_PER_PAGE) + 1, tell: [...tell], title: t.title, quoted: qp && qp.u !== a.u ? qp.u : '' };
+    }
+    if (op === 'edit') {
+      const p = this.postOf(b.post), t = p && this.threadOf(p.thread); if (!p || !t || p.removed) no('Post not found', 404);
+      if (p.u !== a.u && !this.isMod(a, t.board)) no('You can only edit your own posts', 403);
+      this.run('UPDATE posts SET body = ?, edited = ? WHERE id = ?', b.body, Date.now(), p.id);
+      const first = this.one('SELECT id FROM posts WHERE thread = ? ORDER BY id LIMIT 1', t.id);
+      if (b.title && first.id === p.id) this.run('UPDATE threads SET title = ? WHERE id = ?', b.title, t.id);
+      return { ok: true };
+    }
+    if (op === 'remove') {
+      const p = this.postOf(b.post), t = p && this.threadOf(p.thread); if (!p || !t) no('Post not found', 404);
+      const mod = this.isMod(a, t.board);
+      if (p.u !== a.u && !mod) no('You can only remove your own posts', 403);
+      if (b.restore && !mod) no('Only moderators can put a post back', 403);
+      if (p.removed_by && p.removed_by !== a.u && !b.restore && !mod) no('Post not found', 404);
+      this.run('UPDATE posts SET removed = ?, removed_by = ? WHERE id = ?', b.restore ? 0 : 1, b.restore ? null : a.u, p.id);
+      this.run('UPDATE members SET posts = max(0, posts + ?) WHERE u = ?', b.restore ? 1 : -1, p.u);
+      return { ok: true };
+    }
+    if (op === 'react') {
+      const p = this.postOf(b.post); if (!p || p.removed) no('Post not found', 404);
+      if (!FORUM_REACTS.includes(b.kind)) no('Unknown reaction');
+      if (b.on) this.run('INSERT OR IGNORE INTO reacts VALUES (?, ?, ?)', p.id, a.u, b.kind); else this.run('DELETE FROM reacts WHERE post = ? AND u = ? AND kind = ?', p.id, a.u, b.kind);
+      return { ok: true, ...this.post(p, a, false) };
+    }
+    if (op === 'mod') {
+      const t = this.threadOf(b.thread); if (!t) no('Thread not found', 404);
+      if (!this.isMod(a, t.board)) no('Only moderators can do that', 403);
+      const set = { pin: ['pinned', 1], unpin: ['pinned', 0], lock: ['locked', 1], unlock: ['locked', 0], remove: ['removed', 1], restore: ['removed', 0] }[b.action];
+      if (set) this.run(`UPDATE threads SET ${set[0]} = ? WHERE id = ?`, set[1], t.id);
+      else if (b.action === 'move') {
+        const to = this.boardOf(b.board); if (!to) no('Board not found', 404);
+        if (!this.isMod(a, to.id)) no('You can only move threads to boards you moderate', 403);
+        this.run('UPDATE threads SET board = ? WHERE id = ?', to.id, t.id);
+      } else no('Unknown action');
+      return { ok: true, tell: b.action === 'remove' && t.u !== a.u ? t.u : '', title: t.title };
+    }
+    if (op === 'ban') {
+      const board = b.board === '*' ? '*' : this.boardOf(b.board)?.id;
+      if (!board) no('Board not found', 404);
+      if (board === '*' ? !a.admin : !this.isMod(a, board)) no('Only moderators can do that', 403);
+      const who = String(b.user || '').toLowerCase();
+      if (!this.one('SELECT 1 x FROM members WHERE u = ?', who)) no('That member hasn’t used the forum', 404);
+      if (who === a.u) no('That’s you');
+      if (this.isMod({ u: who }, board === '*' ? '' : board) && !a.admin) no('Only PromoCat can ban a moderator', 403);
+      if (b.lift) { this.run('DELETE FROM bans WHERE board = ? AND u = ?', board, who); return { ok: true }; }
+      const days = Math.max(0, Math.min(3650, Number(b.days) || 0));
+      this.run('INSERT OR REPLACE INTO bans VALUES (?, ?, ?, ?, ?)', board, who, days ? Date.now() + days * 864e5 : 9e15, b.reason || '', a.u);
+      return { ok: true };
+    }
+    if (op === 'bans') {
+      const rows = this.q('SELECT b.*, COALESCE(m.name, b.u) name FROM bans b LEFT JOIN members m ON m.u = b.u WHERE b.until > ? ORDER BY b.until DESC', Date.now());
+      return { ok: true, bans: rows.filter(r => r.board === '*' ? a.admin : this.isMod(a, r.board)).map(r => ({ board: r.board, u: r.u, name: r.name, until: r.until, reason: r.reason, by: r.by })) };
+    }
+    if (op === 'sig') { this.run('UPDATE members SET sig = ? WHERE u = ?', b.sig, a.u); return { ok: true }; }
+    if (op === 'member') {
+      const m = this.one('SELECT u FROM members WHERE u = ?', String(b.user || '').toLowerCase()); if (!m) no('That member hasn’t used the forum', 404);
+      const recent = this.q('SELECT t.id, t.title, p.id post, p.created FROM posts p JOIN threads t ON t.id = p.thread WHERE p.u = ? AND p.removed = 0 AND t.removed = 0 ORDER BY p.id DESC LIMIT 10', m.u);
+      return { ok: true, member: { ...this.who(m.u), online: !!this.one('SELECT 1 x FROM members WHERE u = ? AND seen > ?', m.u, Date.now() - FORUM_ONLINE_MS) }, recent };
+    }
+    // PromoCat's own tools: boards and moderators
+    if (op === 'board-save' || op === 'board-delete' || op === 'set-mod' || op === 'cat-save') {
+      if (!a.admin) no('Only PromoCat can do that', 403);
+      if (op === 'cat-save') {
+        const id = b.id || 'c' + Date.now().toString(36);
+        this.run('INSERT INTO cats VALUES (?, ?, ?) ON CONFLICT(id) DO UPDATE SET name = excluded.name, sort = excluded.sort', id, b.name, Number(b.sort) || 0);
+        return { ok: true, id };
+      }
+      if (op === 'board-save') {
+        if (!this.one('SELECT 1 x FROM cats WHERE id = ?', b.cat)) no('Pick a section for the board');
+        const id = b.id && this.boardOf(b.id) ? b.id : (b.id || '').replace(/[^a-z0-9-]/g, '') || 'b' + Date.now().toString(36);
+        if (!this.boardOf(id) && b.id && b.id !== id) no('Board ids are lowercase letters, numbers and dashes');
+        this.run(`INSERT INTO boards VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT(id) DO UPDATE SET cat = excluded.cat, name = excluded.name, descr = excluded.descr,
+          sort = excluded.sort, mods_only = excluded.mods_only`, id, b.cat, b.name, b.descr || '', Number(b.sort) || 0, b.modsOnly ? 1 : 0);
+        return { ok: true, id };
+      }
+      if (op === 'board-delete') {
+        const bd = this.boardOf(b.board); if (!bd) no('Board not found', 404);
+        if (this.one('SELECT count(*) n FROM threads WHERE board = ?', bd.id).n) no('Move or remove this board’s threads first');
+        this.run('DELETE FROM boards WHERE id = ?', bd.id); this.run('DELETE FROM mods WHERE board = ?', bd.id);
+        return { ok: true };
+      }
+      const board = b.board === '*' ? '*' : this.boardOf(b.board)?.id; if (!board) no('Board not found', 404);
+      const who = String(b.user || '').toLowerCase();
+      if (b.on) this.run('INSERT OR IGNORE INTO mods VALUES (?, ?)', board, who); else this.run('DELETE FROM mods WHERE board = ? AND u = ?', board, who);
+      return { ok: true };
+    }
+    no('Not found', 404);
+  }
+}
+
+async function forum(env, body) {
+  if (!env.FORUM) return { error: 'The forum isn’t set up', status: 503 };
+  const r = await env.FORUM.get(env.FORUM.idFromName('all')).fetch('https://forum/', { method: 'POST', body: JSON.stringify(body) });
+  return r.json();
+}
+const forumPhoto = v => typeof v === 'string' && (/^https:\/\//.test(v) ? v.length < 600 : /^data:image\/(jpeg|png|webp);base64,/.test(v) && v.length < 40000) ? v : '';
+const forumText = (v, max) => String(v ?? '').replace(/\r\n?/g, '\n').replace(/[\x00-\x08\x0b-\x1f\x7f]/g, '').replace(/\n{4,}/g, '\n\n\n').trim().slice(0, max);
+
+// /forum/... — members only
+async function handleForum(path, request, env, url, CORS) {
+  const fail = (error, status = 400) => json({ error }, status, CORS);
+  const parts = path.split('/').filter(Boolean).slice(1), method = request.method;
+  // GET /forum/a/<post>?e&t — a track preview in a post (the address is signed, as audio elements can't send a login)
+  if (parts[0] === 'a' && method === 'GET') {
+    const id = parts[1] || '', e = Number(url.searchParams.get('e'));
+    if (!/^\d{1,12}$/.test(id) || !(e > Date.now()) || !sameText(url.searchParams.get('t') || '', await audioHmac(env, 'fa|' + id + '|' + e))) return fail('This address has expired. Open the thread again.', 403);
+    const p = await forum(env, { op: 'post-key', post: id });
+    if (!p.key || p.removed || (await blockedSet(env)).k[p.key]) return fail('Not available', 410);
+    const owner = await loadUser(env, p.u).catch(() => null);
+    if (!owner || !await canHear(env, { username: owner.username, role: roleOf(owner) }, p.key, undefined, { page: {} })) return fail('Not available', 410);
+    return serveR2(env, clipKey(p.key), request, CORS);
+  }
+  const user = await getUser(request, env);
+  if (!user) return fail('Log in to use the forum', 401);
+  const me = user.username.toLowerCase(), u = await loadUser(env, me);
+  const body = method === 'GET' ? {} : await request.json().catch(() => null) || {};
+  const a = { u: me, name: clipText(u?.preferences?.displayName, 80) || u?.username || me, photo: forumPhoto(u?.preferences?.userProfile?.photo || u?.preferences?.profilePhoto),
+    plan: roleOf(u || user), joined: u?.createdAt || 0, admin: await isAdminUser(user, env) };
+  const call = async (op, more = {}) => {
+    const r = await forum(env, { op, a, ...more });
+    return r.error ? fail(r.error, r.status || 400) : r;
+  };
+  const out = r => r instanceof Response ? r : json(r, 200, CORS);
+  // posting as one of your pages: you need to run it (manager or owner)
+  const asPage = async () => {
+    if (!body.as) return null;
+    const page = upgradePage(await loadPage(env, String(body.as)) || {});
+    if (!page.id || pageRank(page, me) < PAGE_RANK.manager) return { error: 'You can only post as a page you run' };
+    if ((await blockedSet(env)).p[page.id]) return { error: 'That page is taken down' };
+    return { id: page.id, name: clipText(page.name, 80), handle: handleOf(page), type: page.type, verified: !!page.verified, photo: forumPhoto(page.photo) };
+  };
+  // a 30-second preview of one of your own tracks
+  const attach = async () => {
+    const t = body.track;
+    if (!t) return null;
+    const key = audioKeyOf(String(t.url || ''));
+    if (!key || key.split('/')[0] !== me || !await env.PROMOCAT_KV.get('file:' + key)) return { error: 'You can only post previews of your own tracks' };
+    const c = await env.PROMOCAT_R2.head(clipKey(key)).catch(() => null);
+    if (!c) return { error: 'That track has no preview yet. Try again in a moment.' };
+    if ((await blockedSet(env)).k[key]) return { error: 'That track is taken down' };
+    const art = cleanUrl(t.artUrl);
+    return { key, title: clipText(t.title, 120) || 'Untitled', artist: clipText(t.artist, 120), genre: clipText(t.genre, 60), bpm: Number(t.bpm) > 0 ? Math.round(Number(t.bpm) * 10) / 10 : 0,
+      camelot: clipText(t.camelot, 8), art: /^https:\/\//.test(art) && art.length < 600 ? art : '', start: Number(c.customMetadata?.start) || 0, len: Number(c.customMetadata?.len) || 30 };
+  };
+  // signed addresses for the previews in a page of posts
+  const signPosts = async r => {
+    const exp = passExp();
+    for (const p of r.posts || []) if (p.track) p.track.src = API_ORIGIN + '/forum/a/' + p.id + '?e=' + exp + '&t=' + await audioHmac(env, 'fa|' + p.id + '|' + exp);
+    return r;
+  };
+  const tell = async (who, n) => { for (const w of who) await addNotification(env, w, n).catch(() => {}); };
+
+  if (method === 'GET') {
+    if (!parts.length) return out(await call('home'));
+    if (parts[0] === 'new') return out(await call('new'));
+    if (parts[0] === 'bans') return out(await call('bans'));
+    if (parts[0] === 'b' && parts[1]) return out(await call('board', { board: parts[1], page: url.searchParams.get('page') }));
+    if (parts[0] === 't' && parts[1]) {
+      const r = await call('thread', { thread: parts[1], page: url.searchParams.get('page'), post: url.searchParams.get('post') });
+      return out(r instanceof Response ? r : await signPosts(r));
+    }
+    if (parts[0] === 'u' && parts[1]) return out(await call('member', { user: parts[1] }));
+    return fail('Not found', 404);
+  }
+  if (method !== 'POST') return fail('Not found', 404);
+  if (tooMany(request, 'forum', 60, 60000)) return fail('Slow down a little and try again.', 429);
+  const text = forumText(body.body, 10000);
+  if (parts[0] === 'b' && parts[2] === 'threads') {          // POST /forum/b/<board>/threads { title, body, as?, track? }
+    const title = forumText(body.title, 120).replace(/\n/g, ' ');
+    if (title.length < 3) return fail('Give the thread a title');
+    if (!text && !body.track) return fail('Write something first');
+    const as = await asPage(); if (as?.error) return fail(as.error, 403);
+    const track = await attach(); if (track?.error) return fail(track.error, 403);
+    return out(await forum(env, { op: 'start', a: { ...a, as }, board: parts[1], title, body: text, track }).then(r => r.error ? fail(r.error, r.status) : r));
+  }
+  if (parts[0] === 't' && parts[2] === 'posts') {            // POST /forum/t/<id>/posts { body, as?, track?, quote? }
+    if (!text && !body.track) return fail('Write something first');
+    const as = await asPage(); if (as?.error) return fail(as.error, 403);
+    const track = await attach(); if (track?.error) return fail(track.error, 403);
+    const r = await forum(env, { op: 'reply', a: { ...a, as }, thread: parts[1], body: text, track, quote: Number(body.quote) || 0 });
+    if (r.error) return fail(r.error, r.status);
+    const who = as ? as.name : a.name, link = '/#forum=t' + parts[1] + '-' + r.post;
+    await tell(r.tell.filter(x => x !== r.quoted), { type: 'forum_reply', from: me, title: 'New reply', url: link, message: who + ' replied to “' + clipText(r.title, 80) + '”' });
+    if (r.quoted) await tell([r.quoted], { type: 'forum_reply', from: me, title: 'You were quoted', url: link, message: who + ' quoted you in “' + clipText(r.title, 80) + '”' });
+    const { tell: _t, quoted: _q, ...rest } = r;
+    return out(rest);
+  }
+  if (parts[0] === 'p' && parts[1]) {
+    const post = parts[1];
+    if (parts[2] === 'edit') {
+      if (!text) return fail('Write something first');
+      return out(await call('edit', { post, body: text, title: forumText(body.title, 120).replace(/\n/g, ' ') }));
+    }
+    if (parts[2] === 'remove') return out(await call('remove', { post, restore: !!body.restore }));
+    if (parts[2] === 'react') return out(await call('react', { post, kind: String(body.kind || ''), on: !!body.on }));
+  }
+  if (parts[0] === 't' && parts[2] === 'mod') {
+    const r = await call('mod', { thread: parts[1], action: String(body.action || ''), board: String(body.board || '') });
+    if (r instanceof Response) return r;
+    if (r.tell) await tell([r.tell], { type: 'forum_mod', title: 'Thread removed', message: 'A moderator removed your thread “' + clipText(r.title, 80) + '”.' });
+    return out({ ok: true });
+  }
+  if (parts[0] === 'ban') return out(await call('ban', { board: String(body.board || ''), user: String(body.user || '').replace(/^@/, ''), days: body.days, reason: clipText(body.reason, 200), lift: !!body.lift }));
+  if (parts[0] === 'sig') return out(await call('sig', { sig: forumText(body.sig, 300) }));
+  if (parts[0] === 'markread') return out(await call('markread'));
+  if (parts[0] === 'admin') {
+    const act = parts[1];
+    if (act === 'board') return out(await call('board-save', { id: String(body.id || '').toLowerCase().slice(0, 40), cat: String(body.cat || ''), name: forumText(body.name, 60), descr: forumText(body.descr, 200), sort: body.sort, modsOnly: !!body.modsOnly }));
+    if (act === 'board-delete') return out(await call('board-delete', { board: String(body.board || '') }));
+    if (act === 'cat') return out(await call('cat-save', { id: String(body.id || '').slice(0, 40), name: forumText(body.name, 60), sort: body.sort }));
+    if (act === 'mod') {
+      const who = String(body.user || '').replace(/^@/, '').toLowerCase();
+      if (!await loadUser(env, who)) return fail('There’s no PromoCat member called @' + clipText(who, 60), 404);
+      const r = await call('set-mod', { board: String(body.board || ''), user: who, on: !!body.on });
+      if (!(r instanceof Response) && body.on) await tell([who], { type: 'forum_mod', title: 'You’re a moderator', url: '/#forum=b' + String(body.board || ''), message: 'You’re now a moderator on the PromoCat forum.' });
+      return out(r);
+    }
+  }
+  return fail('Not found', 404);
+}

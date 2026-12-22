@@ -28,16 +28,16 @@
     const whole = o.kind === 'page' ? 'The whole page' : 'The whole link';
     back.innerHTML = `<div class="pcr" role="dialog" aria-modal="true" aria-labelledby="pcr-h">
       <h2 id="pcr-h">Report</h2>
-      <p>Tell PromoCat about music that’s stolen, shared without permission, or illegal. We review every report.</p>
+      <p>${o.kind === 'post' ? 'Tell PromoCat about a forum post that’s abusive, spam, illegal, or shares music without permission. We review every report.' : 'Tell PromoCat about music that’s stolen, shared without permission, or illegal. We review every report.'}</p>
       ${o.kind !== 'track' && tracks.length ? `<label for="pcr-what">What’s wrong?</label>
         <select id="pcr-what"><option value="">${whole}${o.name ? ': ' + esc(o.name) : ''}</option>
         ${tracks.map((t, i) => `<option value="${i}"${String(o.track) === String(i) ? ' selected' : ''}>${esc(t.title || 'Untitled')}${t.artist ? ' · ' + esc(t.artist) : ''}</option>`).join('')}</select>`
         : `<p style="margin:0;color:#f1f4f2"><b>${esc(o.name || '')}</b></p>`}
       <label>Why?</label>
       <label class="opt"><input type="radio" name="pcr-why" value="stolen"><span>Stolen, or shared without permission<small>Someone else’s music, or yours, shared without the rights holder’s OK</small></span></label>
-      <label class="opt"><input type="radio" name="pcr-why" value="illegal"><span>Illegal content</span></label>
+      ${o.kind === 'post' ? '<label class="opt"><input type="radio" name="pcr-why" value="abuse"><span>Abusive or harassing</span></label><label class="opt"><input type="radio" name="pcr-why" value="spam"><span>Spam</span></label>' : ''}<label class="opt"><input type="radio" name="pcr-why" value="illegal"><span>Illegal content</span></label>
       <label class="opt"><input type="radio" name="pcr-why" value="other"><span>Something else</span></label>
-      <label class="opt"><input type="checkbox" id="pcr-holder"><span>I own the rights to this music, or act for whoever does</span></label>
+      <label class="opt"${o.kind === 'post' ? ' hidden' : ''}><input type="checkbox" id="pcr-holder"><span>I own the rights to this music, or act for whoever does</span></label>
       <label for="pcr-more">Details <small style="font-weight:400;color:#a5aea9">(optional)</small></label>
       <textarea id="pcr-more" maxlength="1500" placeholder="e.g. where the original was released, and by whom"></textarea>
       ${o.token ? '' : `<label for="pcr-email">Your email <small style="font-weight:400;color:#a5aea9">(optional, so we can reply)</small></label>
