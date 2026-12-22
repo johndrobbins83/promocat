@@ -23908,7 +23908,7 @@ function foMember(d) {
 function foCompose(kind, target, o = {}) {
   const box = document.getElementById('fo-compose'); if (!box || !currentUser) return;
   const me = foMe(), pages = (myPages || []).filter(p => ['owner', 'admin', 'manager'].includes(p.myRole));
-  const tracks = (playlist || []).map((t, i) => [t, i]).filter(([t]) => String(t.url || '').startsWith('r2://' + me + '/'));
+  const tracks = (playlist || []).map((t, i) => [t, i]).filter(([t]) => audioKeyOf(t.url).split('/')[0] === me);   // your own uploads, whichever way their address is written
   box.innerHTML = `<form class="fo-compose" onsubmit="event.preventDefault();foSend('${kind}','${jsq(String(target))}')">
     <h3>${kind === 'thread' ? 'Start a new thread' : 'Reply to this thread'}</h3>
     ${kind === 'thread' ? '<label class="fo-lbl" for="fo-title">Title</label><input class="finput" id="fo-title" maxlength="120" autocomplete="off">' : ''}
