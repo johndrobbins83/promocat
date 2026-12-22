@@ -1586,7 +1586,7 @@ function renderList() {
       <div class="track-num">${String(i+1).padStart(2,'0')}</div>
       <div class="track-info">
         <div class="track-title">${esc(t.title || 'Unknown')}</div>
-        <div class="track-sub">${esc([t.artist, String(t.genre || '').toUpperCase(), t.bpm ? t.bpm + ' BPM' : ''].filter(Boolean).join(' · '))}${t.src ? '' : ` <span class="track-pv">· ${t.takenDown ? 'taken down after a report' : 'no preview yet'}</span>`}</div>
+        <div class="track-sub">${esc([t.artist, String(t.genre || '').replace(/-/g, ' ').toUpperCase(), t.bpm ? t.bpm + ' BPM' : ''].filter(Boolean).join(' · '))}${t.src ? '' : ` <span class="track-pv">· ${t.takenDown ? 'taken down after a report' : 'no preview yet'}</span>`}</div>
       </div>
     </div>
   `).join('');

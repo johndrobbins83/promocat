@@ -4900,17 +4900,31 @@ html.guest body > :not(#landing):not(#login-modal):not(#notif) { visibility: hid
 .ld-hero h1 { font-size: clamp(40px, 5.6vw, 72px); }
 .ld-hero p { max-width: 34em; margin-top: 20px !important; font-size: clamp(17px, 1.5vw, 20px); }
 .ld-cta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 30px; }
-.ld-demo { text-align: center; }
-#ld-cat { display: block; width: min(100%, 400px); aspect-ratio: 216/220; margin: 0 auto; pointer-events: none; }
+.ld-hero .ld-in { grid-template-columns: minmax(0, 1fr) !important; min-height: 0 !important; gap: 40px !important; padding-bottom: 0 !important; }
+.ld-hero .ld-in > div:first-child { max-width: 760px; }
+.ld-hero { overflow: hidden; }
+.ld-shot { margin: 0; } .ld-shot img { display: block; width: 100%; height: auto; }
+.ld-desk img { border-radius: 14px; box-shadow: 0 24px 70px rgba(0,0,0,.45); border: 1px solid rgba(255,255,255,.08); }
+.ld-hero-shot { margin-bottom: -6vw; } .ld-hero-shot img { border-radius: 16px 16px 0 0; box-shadow: 0 -10px 60px rgba(0,0,0,.25), 0 30px 80px rgba(0,0,0,.5); }
+.ld-phone { justify-self: center; width: min(100%, 320px); padding: 10px; border-radius: 44px; background: #050807; box-shadow: 0 0 0 2px #26302b, 0 24px 60px rgba(0,0,0,.5); }
+.ld-phone img { border-radius: 34px; }
+.ld-viz { position: relative; display: flex; align-items: center; gap: 8px; min-width: 0; }
+.ld-viz-track { display: flex; flex: 1; min-width: 0; overflow-x: auto; scroll-snap-type: x mandatory; scroll-behavior: smooth; scrollbar-width: none; gap: 24px; padding: 6px 4px 18px; }
+.ld-viz-track::-webkit-scrollbar { display: none; }
+.ld-viz-track > .ld-phone { flex: 0 0 min(100%, 320px); scroll-snap-align: center; margin: 0 auto; }
+.ld-viz-track > .ld-phone:first-child { margin-left: max(0px, calc(50% - 160px)); } .ld-viz-track > .ld-phone:last-child { margin-right: max(0px, calc(50% - 160px)); }
+#landing .ld-viz-arrow { flex: none; width: 48px; height: 48px; border: 2px solid #3a4640; border-radius: 50%; background: none; color: #f1f4f2; font-size: 28px; line-height: 1; }
+#landing .ld-viz-arrow:hover { border-color: #44dd88; color: #44dd88; } #landing .ld-viz-arrow:disabled { opacity: .3; cursor: default; }
+.ld-viz-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 24px; }
+#landing .ld-viz-tabs button { min-height: 44px; padding: 0 18px; border: 2px solid #3a4640; border-radius: 22px; background: none; color: #f1f4f2; font-size: 15px; }
+#landing .ld-viz-tabs button[aria-pressed=true] { border-color: #44dd88; background: #44dd88; color: var(--ink); }
+#landing .ld-viz-say { min-height: 3em; }
+.ld-cat { display: block; width: 120px; height: auto; margin: 0 auto 18px; }
 #landing .cat-svg-wrap { display: block !important; width: 100%; height: 100%; filter: none !important; }
 #landing .cat-svg { width: 100% !important; height: 100% !important; opacity: 1 !important; transform: none !important; filter: none !important; overflow: visible; }
 #landing .cat-svg .cat-accent-fill { fill: var(--mood); transition: fill .6s; }
 #landing .cat-svg .cat-accent-stroke { stroke: var(--mood); transition: stroke .6s; }
 #landing .cat-svg .cat-whisker { stroke: #f4f6f5; opacity: 1; }
-.ld-demo > span { display: block; margin: 14px 0 10px; font-weight: 600; font-size: 15px; }
-.ld-moods { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; max-width: 360px; margin: 0 auto; }
-#landing .ld-moods button { min-height: 44px; padding: 0 16px; border: 2px solid var(--ink); border-radius: 22px; background: none; color: var(--ink); font-size: 14px; }
-#landing .ld-moods button[aria-pressed=true] { background: var(--ink); color: #fff; }
 
 .ld-row { padding-top: clamp(64px, 9vw, 116px); }
 .ld-end { margin-top: clamp(64px, 9vw, 116px); }
@@ -4942,14 +4956,14 @@ html.guest body > :not(#landing):not(#login-modal):not(#notif) { visibility: hid
 
 @media (max-width: 820px) {
   .ld-hero .ld-in { grid-template-columns: minmax(0, 1fr); min-height: 0; padding-top: 32px; padding-bottom: 36px; gap: 30px; }
-  #ld-cat { width: min(62vw, 270px); }
+  .ld-hero-shot { margin-bottom: -10vw; }
+  .ld-viz-arrow { display: none !important; } .ld-viz-track > .ld-phone { flex-basis: min(78vw, 300px); }
   .ld-row > .ld-in { grid-template-columns: minmax(0, 1fr); }
   .ld-row.flip .ld-copy { order: 0; }
 }
 @media (max-width: 420px) {
   .ld-bar .ld-in { gap: 0; } .ld-logo { font-size: 20px; gap: 8px; } .ld-logo img { width: 30px; height: 30px; }
   .ld-text { padding: 0 10px; } .ld-btn.sm { padding: 0 16px; }
-  .ld-moods { gap: 6px; } #landing .ld-moods button { padding: 0 6px; }
   .ld-cta .ld-btn { padding: 0 24px; }
 }
 @media (prefers-reduced-motion: reduce) { #landing { scroll-behavior: auto; } .ld-btn { transition: none; } }
@@ -4993,11 +5007,8 @@ html.guest body > :not(#landing):not(#login-modal):not(#notif) { visibility: hid
           <button type="button" class="ld-text" onclick="openAuth('signin')">I have an account</button>
         </div>
       </div>
-      <div class="ld-demo">
-        <div id="ld-cat"></div>
-        <span id="ld-moods-label">PromoCat feels every genre. Pick one.</span>
-        <div class="ld-moods" id="ld-moods" role="group" aria-labelledby="ld-moods-label"></div>
-      </div>
+      <figure class="ld-shot ld-desk ld-hero-shot"><img src="/img/app-desktop.webp" width="1920" height="1200" fetchpriority="high"
+        alt="PromoCat on a computer: a library of tracks with genre, tempo, key and length, and a player showing the playing track, its waveform, loudness and a spectrum"></figure>
     </div></section>
 
     <section class="ld-row"><div class="ld-in">
@@ -5005,13 +5016,8 @@ html.guest body > :not(#landing):not(#login-modal):not(#notif) { visibility: hid
         <h2>Promos that don't get lost in email</h2>
         <p>Tracks from your connections arrive in one inbox, ready to play. Nobody can send you music until you've both agreed to connect.</p>
       </div>
-      <div class="ld-card">
-        <b>Promos</b>
-        <div class="ld-item on"><i style="--art:radial-gradient(circle at 30% 70%,#ffd166 0 28%,#ef476f 29% 55%,#5b1a4a 56%)"></i><span><strong>Fever Line</strong><small>Kez Moro</small></span><em>New</em></div>
-        <div class="ld-item"><i style="--art:linear-gradient(135deg,#118ab2 0 50%,#8fe3ff 50% 62%,#073b4c 62%)"></i><span><strong>Cold Open</strong><small>Ada Vance</small></span><em>New</em></div>
-        <div class="ld-item"><i style="--art:repeating-linear-gradient(0deg,#f4a261 0 8px,#9c3d1e 8px 16px)"></i><span><strong>Half Moon Dub</strong><small>Northbound</small></span></div>
-        <p class="ld-note">Example tracks</p>
-      </div>
+      <figure class="ld-shot ld-phone"><img src="/img/app-mobile.webp" width="780" height="1688" loading="lazy"
+        alt="PromoCat on a phone: a list of tracks with cover art and tempo, and the playing track at the bottom"></figure>
     </div></section>
 
     <section class="ld-row flip"><div class="ld-in">
@@ -5030,21 +5036,37 @@ html.guest body > :not(#landing):not(#login-modal):not(#notif) { visibility: hid
       </div>
     </div></section>
 
-    <section class="ld-row"><div class="ld-in">
+    <section class="ld-row ld-viz-sec" aria-labelledby="ld-viz-h"><div class="ld-in">
       <div class="ld-copy">
-        <h2>One link plays the whole playlist</h2>
-        <p>Build a playlist, add a cover and share the link. Anyone you give it to can listen in their browser without an account. When members play your tracks, you see who they are.</p>
+        <h2 id="ld-viz-h">See the music as it plays</h2>
+        <p>Four live views come with the player. Swipe through them, or pick one.</p>
+        <div class="ld-viz-tabs" role="group" aria-label="Visualizer views">
+          <button type="button" aria-pressed="true" onclick="ldViz(0)">Dancer</button><button type="button" aria-pressed="false" onclick="ldViz(1)">Stereo</button><button type="button" aria-pressed="false" onclick="ldViz(2)">Loudness</button><button type="button" aria-pressed="false" onclick="ldViz(3)">Scope</button>
+        </div>
+        <p class="ld-viz-say" id="ld-viz-say" aria-live="polite">A dancer that moves with the track's stereo image.</p>
       </div>
-      <div class="ld-card">
-        <b>Who played Night Bus</b>
-        <div class="ld-item"><i class="who" style="--art:#ffd166">K</i><span><strong>Kez Moro</strong><small>Artist</small></span></div>
-        <div class="ld-item"><i class="who" style="--art:#8fe3ff">N</i><span><strong>Northbound</strong><small>DJ</small></span></div>
-        <div class="ld-item"><i class="who" style="--art:#ff9fb2">A</i><span><strong>Ada Vance</strong><small>Producer</small></span></div>
-        <p class="ld-note">Example listeners</p>
+      <div class="ld-viz">
+        <button type="button" class="ld-viz-arrow prev" onclick="ldViz(_ldViz - 1)" aria-label="Previous view">‹</button>
+        <div class="ld-viz-track" id="ld-viz-track">
+          <figure class="ld-shot ld-phone"><img src="/img/viz-dancer.webp" width="780" height="1688" loading="lazy" alt="The dancer view: a glowing line figure dancing to the music"></figure>
+          <figure class="ld-shot ld-phone"><img src="/img/viz-stereo.webp" width="780" height="1688" loading="lazy" alt="The stereo view: a glowing trace showing how wide the sound is, with a correlation reading"></figure>
+          <figure class="ld-shot ld-phone"><img src="/img/viz-loudness.webp" width="780" height="1688" loading="lazy" alt="The loudness view: meters for loudness now and over three seconds, and left and right peaks"></figure>
+          <figure class="ld-shot ld-phone"><img src="/img/viz-scope.webp" width="780" height="1688" loading="lazy" alt="The scope view: both channels drawn as moving waves"></figure>
+        </div>
+        <button type="button" class="ld-viz-arrow next" onclick="ldViz(_ldViz + 1)" aria-label="Next view">›</button>
       </div>
     </div></section>
 
     <section class="ld-row flip"><div class="ld-in">
+      <div class="ld-copy">
+        <h2>One link plays the whole playlist</h2>
+        <p>Build a playlist, add a cover and share the link. Anyone you give it to can listen in their browser without an account. When members play your tracks, you see who they are.</p>
+      </div>
+      <figure class="ld-shot ld-desk"><img src="/img/link-player.webp" width="1920" height="1200" loading="lazy"
+        alt="A shared PromoCat link in a browser: the playlist Friday Promos with six tracks, one playing as a 30-second preview"></figure>
+    </div></section>
+
+    <section class="ld-row"><div class="ld-in">
       <div class="ld-copy">
         <h2>Running a label? Bring your team</h2>
         <p>Demos sent to your label wait for approval before your team hears them. You choose which senders skip the queue, and your team's feedback stays private.</p>
@@ -5059,6 +5081,7 @@ html.guest body > :not(#landing):not(#login-modal):not(#notif) { visibility: hid
     </div></section>
 
     <section class="ld-end"><div class="ld-in">
+      <img class="ld-cat" src="/img/cat.webp" width="160" height="163" loading="lazy" alt="">
       <h2>Send your first promo today</h2>
       <p>It's free to join, and it works in the browser on your phone or computer.</p>
       <button type="button" class="ld-btn" onclick="openAuth('register')">Sign up free</button>
@@ -7891,34 +7914,42 @@ async function logout({ save = true, notice = '' } = {}) {
 
 // ── LANDING PAGE ──
 // The cat is the app's own: it moves into the landing page and back into the deck on login.
-const LANDING_MOODS = [
-  ['House', 'house', 124, '#44dd88'], ['Ambient', 'ambient', 80, '#a9b8ff'], ['Hip-hop', 'hip-hop', 90, '#ffc857'],
-  ['Techno', 'techno', 132, '#5fd4e6'], ['DnB', 'drum-and-bass', 174, '#5b8dff'], ['Metal', 'metal', 190, '#ff7a6b'],
-];
-const _catHome = document.createComment('cat');
 function isGuest() { return document.documentElement.classList.contains('guest'); }
-function setLandingMood(i) {
-  const [, genre, bpm, colour] = LANDING_MOODS[i];
-  document.getElementById('landing').style.setProperty('--mood', colour);
-  document.querySelectorAll('#ld-moods button').forEach((b, k) => b.setAttribute('aria-pressed', k === i));
-  catRig.setDemo({ genre, bpm });
+// The visualizer views on the landing page: tabs, arrows and swiping all stay in step
+const LD_VIZ_SAY = ['A dancer that moves with the track\'s stereo image.', 'How wide the sound is, and whether it holds together in mono.',
+  'Loudness as it plays, the way streaming services measure it, with left and right peaks.', 'The waveform itself, both channels, as it plays.'];
+let _ldViz = 0, _ldVizT = null;
+function ldVizMark(i) {
+  _ldViz = i;
+  document.querySelectorAll('.ld-viz-tabs button').forEach((b, k) => b.setAttribute('aria-pressed', k === i));
+  const say = document.getElementById('ld-viz-say'); if (say) say.textContent = LD_VIZ_SAY[i];
+  document.querySelector('.ld-viz-arrow.prev')?.toggleAttribute('disabled', i === 0);
+  document.querySelector('.ld-viz-arrow.next')?.toggleAttribute('disabled', i === LD_VIZ_SAY.length - 1);
 }
+function ldViz(i) {
+  const tr = document.getElementById('ld-viz-track'); if (!tr) return;
+  i = Math.max(0, Math.min(tr.children.length - 1, i));
+  const f = tr.children[i];
+  tr.scrollTo({ left: f.offsetLeft - (tr.clientWidth - f.offsetWidth) / 2, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  ldVizMark(i);
+}
+document.addEventListener('DOMContentLoaded', () => {
+  const tr = document.getElementById('ld-viz-track'); if (!tr) return;
+  ldVizMark(0);
+  tr.addEventListener('scroll', () => { clearTimeout(_ldVizT); _ldVizT = setTimeout(() => {
+    const mid = tr.scrollLeft + tr.clientWidth / 2;
+    let best = 0, d = 1e9; [...tr.children].forEach((f, k) => { const x = Math.abs(f.offsetLeft + f.offsetWidth / 2 - mid); if (x < d) { d = x; best = k; } });
+    if (best !== _ldViz) ldVizMark(best);
+  }, 90); }, { passive: true });
+});
 function showLanding() {
   document.documentElement.classList.add('guest');
-  const cat = getCatWrap();
-  if (!_catHome.isConnected) { cat.before(_catHome); document.getElementById('ld-cat').append(cat); }
-  document.getElementById('ld-moods').innerHTML = LANDING_MOODS.map((m, i) => `<button type="button" onclick="setLandingMood(${i})">${m[0]}</button>`).join('');
   document.getElementById('landing').scrollTop = 0;
-  setLandingMood(0);
-  showCatLook('classic');
   updateAnimPause();
-  catRig.start();
 }
 function hideLanding() {
   if (!isGuest()) return;
   document.documentElement.classList.remove('guest');
-  if (_catHome.isConnected) { _catHome.replaceWith(getCatWrap()); catRig.setDemo(null); }
-  showCatLook(_catLook);
   updateAnimPause();
 }
 window.addEventListener('DOMContentLoaded', () => {
