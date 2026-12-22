@@ -88,7 +88,7 @@ function getCorsHeaders(request) {
   return {
     'Access-Control-Allow-Origin':  allowedOrigin,
     'Access-Control-Allow-Methods': 'GET, POST, PUT, DELETE, OPTIONS',
-    'Access-Control-Allow-Headers': 'Content-Type, Authorization, X-File-Name, X-File-Size, X-File-Type, X-Track-Key, X-Clip-Start, X-Clip-Len, X-Clip-Dur',
+    'Access-Control-Allow-Headers': 'Content-Type, Authorization, X-File-Name, X-File-Size, X-File-Type, X-Track-Key, X-Clip-Start, X-Clip-Len, X-Clip-Dur, X-Page-Id, X-Pin-Id',
     'Vary': 'Origin',
   };
 }
@@ -96,7 +96,7 @@ function getCorsHeaders(request) {
 const CORS_HEADERS = {
   'Access-Control-Allow-Origin':  'https://thepromocat.com',
   'Access-Control-Allow-Methods': 'GET, POST, PUT, DELETE, OPTIONS',
-  'Access-Control-Allow-Headers': 'Content-Type, Authorization, X-File-Name, X-File-Size, X-File-Type, X-Track-Key, X-Clip-Start, X-Clip-Len, X-Clip-Dur',
+  'Access-Control-Allow-Headers': 'Content-Type, Authorization, X-File-Name, X-File-Size, X-File-Type, X-Track-Key, X-Clip-Start, X-Clip-Len, X-Clip-Dur, X-Page-Id, X-Pin-Id',
 };
 
 // A normal website name, not a bare IP address or something on a private network
@@ -846,6 +846,22 @@ async function handleRequest(request, env) {
       if (buf.byteLength > 8e6 || buf.byteLength < 1000 || !head.startsWith('RIFF') || head.slice(8) !== 'WAVE') return json({ error: 'Not a WAV preview' }, 400, CORS);
       const num = (h, max) => String(Math.max(0, Math.min(max, Number(request.headers.get(h)) || 0)).toFixed(2));
       await env.PROMOCAT_R2.put(clipKey(key), buf, { httpMetadata: { contentType: 'audio/wav' }, customMetadata: { start: num('X-Clip-Start', 36000), len: num('X-Clip-Len', 40), dur: num('X-Clip-Dur', 36000) } });
+      return json({ ok: true }, 200, CORS);
+    }
+    // PUT /pin-clip  headers: X-Page-Id, X-Pin-Id   body: audio/wav — the 30 seconds an artist pinned
+    if (path === '/pin-clip' && request.method === 'PUT') {
+      const user = await getUser(request, env);
+      if (!user) return json({ error: 'Unauthorised' }, 401, CORS);
+      const page = await loadPage(env, String(request.headers.get('X-Page-Id') || ''));
+      if (!page || pageRank(page, user.username.toLowerCase()) < PAGE_RANK.manager) return json({ error: 'Not your page' }, 403, CORS);
+      const pin = (page.pins || []).find(p => p.id === String(request.headers.get('X-Pin-Id') || ''));
+      if (!pin) return json({ error: 'No such snippet' }, 404, CORS);
+      if (Number(request.headers.get('Content-Length') || 0) > 8e6) return json({ error: 'Snippet too large' }, 413, CORS);
+      const buf = await request.arrayBuffer();
+      const head = new TextDecoder().decode(new Uint8Array(buf, 0, Math.min(12, buf.byteLength)));
+      if (buf.byteLength > 8e6 || buf.byteLength < 1000 || !head.startsWith('RIFF') || head.slice(8) !== 'WAVE') return json({ error: 'Not a WAV snippet' }, 400, CORS);
+      await env.PROMOCAT_R2.put(pinKey(page.id, pin.id), buf, { httpMetadata: { contentType: 'audio/wav' } });
+      _snipCache.delete(page.id);
       return json({ ok: true }, 200, CORS);
     }
     if (path === '/clips-missing' && request.method === 'POST') {
@@ -1634,6 +1650,7 @@ async function handleRequest(request, env) {
 
     // Shared playlist links (see handleShare)
     if (path === '/share' || path === '/my-shares' || path.startsWith('/share/')) return handleShare(path, request, env, url, CORS);
+    if (path.startsWith('/p/')) return handlePublicPage(path, request, env, url, CORS);
 
     // ════════════════════════════════════════════════════════════════════════
     // GET /waveform-proxy?url=<encoded>  — proxy external audio for waveform analysis
@@ -3518,6 +3535,81 @@ async function artistPageFor(env, username, artist) {
   }
   return null;
 }
+// ── The public page: thepromocat.com/@handle ──
+// Anyone can see an artist's info and five 30-second snippets: the ones the artist pinned, then
+// (unless they switched it off) previews from their own shared links, so nothing turns up here that
+// wasn't already out there. Contacts, the team and everything else stay inside PromoCat.
+const pinKey = (pageId, pinId) => 'pins/' + pageId + '/' + pinId + '.wav';
+const _snipCache = new Map();
+async function pageSnippets(env, page) {
+  const hit = _snipCache.get(page.id);
+  if (hit && Date.now() - hit.at < 60000) return hit.list;
+  const out = [], team = Object.keys(page.team || {}), seen = new Set();
+  for (const p of (page.pins || []).slice(0, 5)) {
+    seen.add(p.key);
+    if (await env.PROMOCAT_R2.head(pinKey(page.id, p.id)).catch(() => null))
+      out.push({ r2: pinKey(page.id, p.id), title: p.title, artist: p.artist || page.name, len: 30, pinned: true });
+  }
+  if (page.snippetsAuto !== false && page.type === 'artist' && out.length < 5) {
+    const links = [];
+    for (const u of team) links.push(...await listReviews(env, 'sharelink:' + u + ':'));
+    links.sort((a, b) => (b.metadata?.at || 0) - (a.metadata?.at || 0));
+    for (const k of links) {
+      if (out.length >= 5) break;
+      const sh = await kvJson(env, 'share:' + k.name.split(':')[2], null);
+      if (!sh || sh.off || sh.pass || (sh.expiresAt && Date.now() > sh.expiresAt)) continue;   // only links that are open to anyone
+      for (const t of sh.tracks || []) {
+        if (out.length >= 5) break;
+        const key = audioKeyOf(t.url);
+        if (!key || seen.has(key) || !team.includes(key.split('/')[0]) || !byArtist(t.artist, page)) continue;
+        seen.add(key);
+        const c = await env.PROMOCAT_R2.head(clipKey(key)).catch(() => null);
+        if (c) out.push({ r2: clipKey(key), title: t.title || 'Untitled', artist: t.artist || page.name, len: Number(c.customMetadata?.len) || 30, pinned: false });
+      }
+    }
+  }
+  _snipCache.set(page.id, { at: Date.now(), list: out });
+  if (_snipCache.size > 500) _snipCache.clear();
+  return out;
+}
+async function pageByHandle(env, handle) {
+  const key = nameKey(handle);
+  if (!key) return null;
+  if (env.NAMES) { const r = await names(env, { op: 'holder', key }); return r.id ? loadPage(env, r.id) : null; }
+  return (await allPages(env)).map(upgradePage).find(p => nameKey(p.name) === key) || null;   // tests without the name holder
+}
+function publicCard(p) {
+  const str = v => typeof v === 'string' ? v : '';
+  return { id: p.id, type: p.type, name: p.name, handle: p.handle || nameKey(p.name), verified: !!p.verified,
+    tagline: str(p.tagline), location: str(p.location), genre: str(p.genre), founded: str(p.founded), bio: str(p.bio),
+    pressQuote: str(p.pressQuote), pressSource: str(p.pressSource),
+    photo: dirPhoto(p.photo), heroImage: dirPhoto(p.heroImage), links: (p.links || []).filter(l => /^https?:\/\//i.test(l.url)).slice(0, 12) };
+}
+async function handlePublicPage(path, request, env, url, CORS) {
+  const fail = (error, status = 404) => json({ error }, status, CORS);
+  if (request.method !== 'GET') return fail('Not found');
+  const [h = '', act = '', n = ''] = path.slice(3).split('/').map(x => { try { return decodeURIComponent(x); } catch(e) { return ''; } });
+  if (tooMany(request, 'pub', act === 's' ? 240 : 300)) return fail('Slow down a little and try again.', 429);
+  const page = upgradePage(await pageByHandle(env, h) || {});
+  if (!page.id || page.publicPage === false) return fail('No such page');
+  if (act === 's') {   // a snippet playing; checked every time, so unpinning or switching the page off stops it
+    const e = Number(url.searchParams.get('e'));
+    if (!/^[0-4]$/.test(n) || !(e > Date.now()) || !sameText(url.searchParams.get('t') || '', await audioHmac(env, 'p|' + page.id + '|' + n + '|' + e)))
+      return fail('This address has expired. Open the page again.', 403);
+    const sn = (await pageSnippets(env, page))[Number(n)];
+    return sn ? serveR2(env, sn.r2, request, CORS) : fail('No such snippet');
+  }
+  if (act) return fail('Not found');
+  const user = await getUser(request, env).catch(() => null), me = user?.username?.toLowerCase() || '';
+  const viewer = { loggedIn: !!me, onTeam: !!(me && page.team[me]), connected: false };
+  if (me && !viewer.onTeam) for (const u of Object.keys(page.team))
+    if ((await kvJson(env, connectionKey(me, u), null))?.status === 'accepted') { viewer.connected = true; break; }
+  const exp = passExp(), base = API_ORIGIN + '/p/' + encodeURIComponent(page.handle || nameKey(page.name)) + '/s/';
+  const snippets = await Promise.all((await pageSnippets(env, page)).map(async (x, i) =>
+    ({ title: x.title, artist: x.artist, len: x.len, pinned: x.pinned, src: base + i + '?e=' + exp + '&t=' + await audioHmac(env, 'p|' + page.id + '|' + i + '|' + exp) })));
+  return json({ ok: true, page: publicCard(page), snippets, viewer }, 200, CORS);
+}
+
 const pageCard = p => ({ id: p.id, type: p.type, name: p.name, tagline: p.tagline || '', photo: p.photo || '', verified: !!p.verified });
 
 async function areConnected(env, a, b) {
@@ -3618,6 +3710,7 @@ async function removePage(env, page) {
   }
   for (const k of ['entity:', 'pageinbox:', 'backup:entity:']) await env.PROMOCAT_KV.delete(k + page.id);
   await names(env, { op: 'release', key: nameKey(page.name), id: page.id });
+  for (const p of page.pins || []) await env.PROMOCAT_R2.delete(pinKey(page.id, p.id)).catch(() => {});
   await dirDel(env, page.type === 'label' ? 'l' : 'a', page.id);
   for (const k of await listReviews(env, 'claim:' + page.id + ':')) await env.PROMOCAT_KV.delete(k.name);
 }
@@ -3740,7 +3833,7 @@ async function handlePages(path, request, env, url, CORS) {
     }
     const { team, roster, labels, senders = {}, autoSend, _dir, ...kit } = page;
     const claim = await kvJson(env, 'claim:' + page.id + ':' + me, null);
-    return ok({ page: { ...kit, verified: !!page.verified, myClaim: claim ? { status: claim.status, code: claim.code } : null, myRole: team[me] || null, linked, connection: senders[me]?.status || null,
+    return ok({ page: { ...kit, handle: page.handle || nameKey(page.name), publicPage: page.publicPage !== false, snippetsAuto: page.snippetsAuto !== false, verified: !!page.verified, myClaim: claim ? { status: claim.status, code: claim.code } : null, myRole: team[me] || null, linked, connection: senders[me]?.status || null,
                         ...(rank ? { team, autoSend: !!autoSend } : {}), ...(rank >= PAGE_RANK.manager ? { senders } : {}) } });
   }
 
@@ -3848,6 +3941,42 @@ async function handlePages(path, request, env, url, CORS) {
     page.autoSend = !!body.autoSend;
     await putPage(env, page);
     return ok({ autoSend: page.autoSend });
+  }
+
+  // POST /pages/:id/public { publicPage, snippetsAuto, pins: [{ id?, url, title, artist, start }] }
+  // The public page at thepromocat.com/@handle and the (up to) five 30-second snippets on it.
+  // A pin is one of the team's own tracks; its app cuts the 30 seconds and sends them to /pin-clip.
+  if (sub === 'public' && method === 'POST') {
+    const no = need('manager'); if (no) return no;
+    if (body.publicPage !== undefined) page.publicPage = !!body.publicPage;
+    if (body.snippetsAuto !== undefined) page.snippetsAuto = !!body.snippetsAuto;
+    if (Array.isArray(body.pins)) {
+      if (body.pins.length > 5) return fail('Up to 5 snippets');
+      const had = new Map((page.pins || []).map(p => [p.id, p])), pins = [];
+      for (const p of body.pins) {
+        const key = audioKeyOf(p?.url) || had.get(p?.id)?.key;
+        if (!key || !page.team[key.split('/')[0]] || !await env.PROMOCAT_KV.get('file:' + key)) return fail('A snippet has to come from a track someone on the team uploaded');
+        const old = had.get(p.id);
+        pins.push({ id: old ? old.id : randomId().slice(0, 10), key, title: cleanText(p.title, 200) || old?.title || 'Untitled',
+                    artist: cleanText(p.artist, 200) || old?.artist || page.name, start: Math.max(0, Math.min(36000, Number(p.start) || 0)) });
+        if (old && old.start !== pins[pins.length - 1].start) await env.PROMOCAT_R2.delete(pinKey(page.id, old.id)).catch(() => {});   // a new start: a new cut
+      }
+      for (const [id] of had) if (!pins.some(p => p.id === id)) await env.PROMOCAT_R2.delete(pinKey(page.id, id)).catch(() => {});
+      page.pins = pins;
+    }
+    await putPage(env, page);
+    _snipCache.delete(page.id);
+    const have = await Promise.all((page.pins || []).map(p => env.PROMOCAT_R2.head(pinKey(page.id, p.id)).catch(() => null)));
+    return ok({ publicPage: page.publicPage !== false, snippetsAuto: page.snippetsAuto !== false, handle: page.handle || nameKey(page.name),
+                pins: (page.pins || []).map((p, i) => ({ id: p.id, url: 'r2://' + p.key, title: p.title, artist: p.artist, start: p.start, ready: !!have[i] })) });
+  }
+  // GET /pages/:id/public — the same, for the page's own team
+  if (sub === 'public' && method === 'GET') {
+    const no = need('manager'); if (no) return no;
+    const have = await Promise.all((page.pins || []).map(p => env.PROMOCAT_R2.head(pinKey(page.id, p.id)).catch(() => null)));
+    return ok({ publicPage: page.publicPage !== false, snippetsAuto: page.snippetsAuto !== false, handle: page.handle || nameKey(page.name),
+                pins: (page.pins || []).map((p, i) => ({ id: p.id, url: 'r2://' + p.key, title: p.title, artist: p.artist, start: p.start, ready: !!have[i] })),
+                snippets: (await pageSnippets(env, page)).map(x => ({ title: x.title, artist: x.artist, pinned: x.pinned })) });
   }
 
   // POST /pages/:id/submit { url, title, ... } — send a promo straight to a label

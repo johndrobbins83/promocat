@@ -8067,7 +8067,7 @@ async function doLogin() {
     const effectiveRole = username.toLowerCase() === 'johnadmin' ? 'admin' : (data.role || 'user');
     localStorage.setItem(SESSION_KEY, JSON.stringify({ username: data.username, role: effectiveRole, token: data.token }));
     const next = new URLSearchParams(location.search).get('next');   // came from a shared link to sign in
-    if (next && /^\/player#p=[a-z0-9]{16,80}$/i.test(next)) { location.replace(next); return; }
+    if (next && (/^\/player#p=[a-z0-9]{16,80}$/i.test(next) || /^\/@[\w%.~-]{1,160}$/.test(next))) { location.replace(next); return; }
     document.getElementById('l-password').value = '';
     hideLoginModal();
     applyUnlock(data.username, effectiveRole, data.token);
@@ -12448,6 +12448,114 @@ function pageShared(p) {
       <span><b>${esc(t.title)}</b><small>${[t.artist, t.genre, t.receivedAt ? 'Sent ' + new Date(t.receivedAt).toLocaleDateString() : ''].filter(Boolean).map(esc).join(' · ')}</small></span></div>`; }).join('')}
     <p class="pg-hint">Only you see these: the tracks ${esc(p.name)} sent you. Nobody else can open them from this page.</p>`;
 }
+function openPageFromLink() {
+  const m = /^#page=(.+)$/.exec(location.hash);
+  if (!m || !currentUser) return;
+  let id = ''; try { id = decodeURIComponent(m[1]); } catch(e) { return; }
+  history.replaceState(null, '', location.pathname + location.search);
+  if (/^(artist|label):[\w-]{1,80}$/.test(id)) openPage(id, myPages.some(p => p.id === id) ? 'about' : 'shared');
+}
+
+// ── The public page: thepromocat.com/@handle, and the five snippets on it ──
+const _pagePublic = {}, _pin = { t: null, buf: null, start: 0, au: null, busy: false };
+const publicUrl = h => location.origin + '/@' + encodeURIComponent(h);
+const mmss = s => Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0');
+async function loadPagePublic(id) {
+  let r; try { r = await api('GET', pageUrl(id, '/public'), null); } catch(e) { r = { ok: false }; }
+  _pagePublic[id] = r.ok ? r.data : { error: true };
+  if (_page?.id === id && _pageTab === 'public') renderPage();
+}
+function pagePublic(p) {
+  const d = _pagePublic[p.id];
+  if (!d) { loadPagePublic(p.id); return '<p class="pg-empty">Loading…</p>'; }
+  if (d.error) return '<p class="pg-empty">Couldn’t load this. Try again in a moment.</p>';
+  const me = currentUser.username.toLowerCase();
+  const mine = playlist.filter(t => audioKeyOf(t.url).split('/')[0] === me);
+  const link = publicUrl(d.handle);
+  return `
+    <label class="pg-opt"><span><b>Public page</b><small style="display:block;color:var(--s-dim)">Anyone with the link sees your info and five 30-second snippets. Contacts and everything else stay inside PromoCat. People you’re connected with get your full page instead.</small></span>
+      <input type="checkbox" ${d.publicPage ? 'checked' : ''} onchange="setPagePublic({ publicPage: this.checked })"></label>
+    ${d.publicPage ? `<div class="pg-code"><code style="font-size:15px">${esc(link.replace(/^https?:\/\//, ''))}</code>
+      <button type="button" class="pg-btn" onclick="copyText('${jsq(link)}','Link copied')">Copy</button>
+      <a class="pg-btn" href="${esc(link)}?view=public" target="_blank" rel="noopener">View</a></div>` : ''}
+    <h3>Pinned snippets <small style="color:var(--s-dim);font-weight:500">${d.pins.length} of 5</small></h3>
+    ${d.pins.map(x => `<div class="pg-row"><span><b>${esc(x.title)}</b><small>From ${mmss(x.start)}${x.ready ? '' : ' · <span class="pg-unv">no audio yet: remove it and pin it again</span>'}</small></span>
+      <button type="button" class="pg-btn" onclick="unpinSnippet('${jsq(x.id)}')">Remove</button></div>`).join('') || '<p class="pg-empty" style="padding-left:0">Nothing pinned yet.</p>'}
+    ${d.pins.length < 5 ? (_pin.t ? pinPicker() : `<div class="pg-acts" style="padding:10px 0 0">${mine.length
+        ? `<select class="finput" id="pin-track" style="flex:1;min-width:0" aria-label="Track to pin"><option value="">Pin a snippet from one of your tracks…</option>${mine.map(t => `<option value="${playlist.indexOf(t)}">${esc(t.title)}${t.artist ? ' · ' + esc(t.artist) : ''}</option>`).join('')}</select>
+           <button type="button" class="pg-btn main" onclick="pickPinTrack()">Choose</button>`
+        : '<p class="pg-hint" style="margin:0">Upload a track to pin a snippet from it.</p>'}</div>`) : ''}
+    <label class="pg-opt" style="margin-top:18px"><span><b>Fill the empty spots</b><small style="display:block;color:var(--s-dim)">With previews of ${esc(p.name)} tracks from your open shared links: they’re already out there, so nothing new is made public.</small></span>
+      <input type="checkbox" ${d.snippetsAuto ? 'checked' : ''} onchange="setPagePublic({ snippetsAuto: this.checked })"></label>
+    ${d.publicPage ? `<h3>Visitors hear</h3>${(d.snippets || []).map((x, i) => `<div class="pg-row"><span><b>${i + 1}. ${esc(x.title)}</b><small>${x.pinned ? 'Pinned' : 'From a shared link'}</small></span></div>`).join('') || '<p class="pg-empty" style="padding-left:0">No snippets yet: the page shows your info only.</p>'}` : ''}`;
+}
+function pinPicker() {
+  const t = _pin.t;
+  if (!_pin.buf) return `<p class="pg-empty" style="padding-left:0">Reading “${esc(t.title)}”…</p>`;
+  const max = Math.max(0, Math.floor(_pin.buf.duration - 30));
+  return `<div class="pg-share" style="margin-top:12px"><b>${esc(t.title)}</b>
+    <label for="pin-start" style="display:block;margin:8px 0 4px;font-size:13px">Starts at <span id="pin-at">${mmss(_pin.start)}</span>, plays to ${mmss(Math.min(_pin.buf.duration, _pin.start + 30))}</label>
+    <input type="range" id="pin-start" min="0" max="${max}" step="1" value="${Math.round(_pin.start)}" style="width:100%;accent-color:var(--s-acc)" oninput="movePin(+this.value)">
+    <div><button type="button" class="pg-btn" id="pin-listen" onclick="listenPin()">Listen</button>
+      <button type="button" class="pg-btn main" onclick="savePin(this)">Pin it</button>
+      <button type="button" class="pg-btn" onclick="cancelPin()">Cancel</button></div></div>`;
+}
+async function pickPinTrack() {
+  const t = playlist[+document.getElementById('pin-track').value];
+  if (!t) return;
+  stopPinListen(); Object.assign(_pin, { t, buf: null, start: 0 }); renderPage();
+  try {
+    const ab = await fetchTrackAudioForAnalysis(t.url);
+    if (!ab) throw new Error('no audio');
+    const buf = await decodeAudioArrayBuffer(ab);
+    if (_pin.t !== t) return;
+    _pin.buf = buf; _pin.start = Math.round(await clipStartFor(buf));   // from just before the drop, unless they move it
+  } catch(e) { notify('😾', 'Couldn’t read that track'); _pin.t = null; }
+  renderPage();
+}
+function movePin(v) {
+  _pin.start = v;
+  const at = document.getElementById('pin-at'); if (at) at.textContent = mmss(v);
+  if (_pin.au && !_pin.au.paused) _pin.au.currentTime = v;
+}
+function stopPinListen() { if (_pin.au) { _pin.au.pause(); _pin.au = null; } const b = document.getElementById('pin-listen'); if (b) b.textContent = 'Listen'; }
+async function listenPin() {
+  if (_pin.au) { stopPinListen(); return; }
+  if (isPlaying) pauseTrack();
+  const a = _pin.au = new Audio(await resolveTrackUrl(_pin.t.url));
+  a.addEventListener('loadedmetadata', () => { a.currentTime = _pin.start; a.play().catch(() => {}); }, { once: true });
+  a.addEventListener('timeupdate', () => { if (a.currentTime >= _pin.start + 30) stopPinListen(); });
+  document.getElementById('pin-listen').textContent = 'Stop';
+}
+function cancelPin() { stopPinListen(); _pin.t = _pin.buf = null; renderPage(); }
+async function savePin(btn) {
+  const d = _pagePublic[_page.id], t = _pin.t, start = _pin.start, buf = _pin.buf;
+  btn.disabled = true; stopPinListen();
+  const had = new Set(d.pins.map(x => x.id));
+  const r = await pageCall('POST', '/public', { pins: [...d.pins.map(x => ({ id: x.id, url: x.url, start: x.start })), { url: t.url, title: t.title, artist: t.artist, start }] });
+  if (!r) { btn.disabled = false; return; }
+  const pin = r.pins.find(x => !had.has(x.id));
+  let ok = false;
+  try {
+    const blob = await encodeClip(buf, start, Math.min(30, buf.duration - start));
+    const res = await fetch(API_BASE + '/pin-clip', { method: 'PUT', body: blob, headers: { Authorization: 'Bearer ' + currentUser.token, 'Content-Type': 'audio/wav', 'X-Page-Id': _page.id, 'X-Pin-Id': pin.id } });
+    ok = res.ok;
+  } catch(e) {}
+  if (!ok) { await pageCall('POST', '/public', { pins: r.pins.filter(x => x.id !== pin.id).map(x => ({ id: x.id, url: x.url, start: x.start })) }); notify('😾', 'Couldn’t save the snippet. Try again.'); }
+  else notify('✓', 'Pinned “' + t.title + '”');
+  _pin.t = _pin.buf = null;
+  loadPagePublic(_page.id);
+}
+async function unpinSnippet(id) {
+  const d = _pagePublic[_page.id];
+  const r = await pageCall('POST', '/public', { pins: d.pins.filter(x => x.id !== id).map(x => ({ id: x.id, url: x.url, start: x.start })) });
+  if (r) loadPagePublic(_page.id);
+}
+async function setPagePublic(change) {
+  const r = await pageCall('POST', '/public', change);
+  if (r) loadPagePublic(_page.id);
+}
+
 function setPageTab(tab) {
   _pageTabChosen = true;
   _pageTab = tab;
@@ -12460,6 +12568,7 @@ function renderPage() {
   const tabs = [['about', 'About'], [label ? 'roster' : 'labels', label ? 'Roster' : 'Labels']];
   const shared = _pageShared[p.id];
   if (!label && !p.myRole && currentUser) tabs.unshift(['shared', 'Shared with you' + (shared?.length ? ` <span class="side-badge">${shared.length}</span>` : '')]);
+  if (canPage(p, 'manager')) tabs.push(['public', 'Public page']);
   if (p.myRole) tabs.push(['promos', 'Promos' + (p.pending ? ` <span class="side-badge">${p.pending}</span>` : '')], ['team', 'Team']);
   if (label && canPage(p, 'manager')) tabs.splice(3, 0, ['senders', 'Senders' + (p.requests ? ` <span class="side-badge">${p.requests}</span>` : '')]);
   if (_pageTab === 'verify' && !pageCanVerify(p)) _pageTab = 'about';
@@ -12478,12 +12587,13 @@ function renderPage() {
       ${canPage(p, 'manager') ? `<button type="button" class="pg-btn main" onclick="editPage('${jsq(p.id)}')">Edit page</button>` : ''}
       ${label && !p.myRole && currentUser ? labelConnectBtn(p.id, p.name, p.connection) : ''}
       ${claimBtn}
+      ${!p.myRole && p.handle && p.publicPage ? `<button type="button" class="pg-btn" onclick="copyText('${jsq(publicUrl(p.handle))}','Link to ${jsq(p.name)}’s page copied')">Copy page link</button>` : ''}
       <button type="button" class="pg-btn" onclick="downloadEPK()">Press kit (PDF)</button>
       ${p.myRole === 'owner' ? `<button type="button" class="pg-btn danger" onclick="deletePage()">Delete</button>`
         : p.myRole ? `<button type="button" class="pg-btn danger" onclick="removeTeamMember('${jsq(currentUser.username.toLowerCase())}')">Leave</button>` : ''}
     </div>
     <div class="pg-tabs" role="tablist">${tabs.map(([k, t]) => `<button type="button" role="tab" aria-selected="${k === _pageTab}" onclick="setPageTab('${k}')">${t}</button>`).join('')}</div>
-    <div class="pg-body">${{ verify: pageVerify, shared: pageShared, about: pageAbout, roster: pageLinked, labels: pageLinked, promos: pagePromos, senders: pageSenders, team: pageTeam }[_pageTab](p)}</div>`;
+    <div class="pg-body">${{ verify: pageVerify, shared: pageShared, public: pagePublic, about: pageAbout, roster: pageLinked, labels: pageLinked, promos: pagePromos, senders: pageSenders, team: pageTeam }[_pageTab](p)}</div>`;
 }
 
 // ── Verification: the owner asks for the tick; the real artist or label claims a page someone else made ──
@@ -18255,6 +18365,7 @@ async function loadUserData() {
   // Mark app as fully loaded — toasts/notifications can now show
   setTimeout(() => { _appFullyLoaded = true; }, 2000);
   setTimeout(backfillClips, 20000);
+  openPageFromLink();
 }
 
 // ── Profiles ──
