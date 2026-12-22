@@ -10947,15 +10947,23 @@ function vizDancer(g, W, H, dpr, dt, pcm, center, col, t) {
   const stoppedNow = !!A && A.stops.some(([a, b]) => t >= a && t < b);
   const T = danceJoints(pose);
 
-  const sc = Math.min(H * 0.8 / 1.22, W / 1.05), gy = H * 0.94;
-  // where she is on the stage: moves that travel carry her, and between them she drifts about
-  // (further on a wide screen), never off the edge
-  const st = D.stage ||= { x: 0, cb, song: '' }, room = Math.max(0, W / sc / 2 - 0.42);
-  if (st.song !== D.song) { st.song = D.song; st.x = 0; }
+  // the room: a floor and walls in perspective. She moves about it in depth as well as sideways,
+  // smaller and higher up the further back she is, so she has room to travel and still stays near the middle
+  const R = danceRoom(W, H);
+  const st = D.stage ||= { x: 0, z: 0.4, cb, song: '' };
+  if (st.song !== D.song) { st.song = D.song; st.x = 0; st.z = 0.4; }
   const dB = cb - st.cb; st.cb = cb;
-  const yaw = pose.face * Math.PI / 180 + pose.turn * 2 * Math.PI, go = pose.tv * Math.sin(yaw) + pose.lx * Math.cos(yaw);
-  if (dB > 0 && dB < 0.5 && !stoppedNow) st.x += go * dB;
-  if (Math.abs(go) < 0.01) { const tgt = (_dHash(D.seed + 31, Math.floor(cb / 16), 7) * 2 - 1) * room * (now.kind === 'main' ? 0.45 : 0.15); st.x += (tgt - st.x) * (1 - Math.exp(-dt / 5)); }
+  const yaw = pose.face * Math.PI / 180 + pose.turn * 2 * Math.PI;
+  const goX = pose.tv * Math.sin(yaw) + pose.lx * Math.cos(yaw), goZ = -(pose.tv * Math.cos(yaw) - pose.lx * Math.sin(yaw));   // toward us = forward
+  if (dB > 0 && dB < 0.5 && !stoppedNow) { st.x += goX * dB; st.z += goZ * dB / R.depth; }
+  // between travelling moves she wanders the middle ground; a drop brings her forward, the build before it sends her back
+  const phrase = Math.floor(cb / 8), main = now.kind === 'main';
+  let tz = main ? 0.08 + 0.84 * _dHash(D.seed + 37, phrase, 3) : 0.45, tx = (_dHash(D.seed + 31, phrase, 7) * 2 - 1) * (main ? 0.7 : 0.15), tau = 2.5;
+  if (drop) { tz = drop.m === DANCE_GATHER ? 0.6 : 0.08; tau = 1.2; }
+  if (Math.abs(goZ) < 0.01) st.z += (tz - st.z) * (1 - Math.exp(-dt / tau));
+  st.z = Math.max(0.08, Math.min(1, st.z));
+  const f = R.f(st.z), sc = R.sc0 * f, gy = R.gy(st.z), room = Math.max(0, W / sc / 2 - 0.42) * 0.6;
+  if (Math.abs(goX) < 0.01) st.x += (tx * room - st.x) * (1 - Math.exp(-dt / 3));
   st.x = Math.max(-room, Math.min(room, st.x));
   const gx = W / 2 + st.x * sc;
   const P = ([px, py]) => [gx + px * sc, gy - py * sc];
@@ -10982,7 +10990,41 @@ function vizDancer(g, W, H, dpr, dt, pcm, center, col, t) {
   danceLight(b, ghost(14), sc, pcm, center - Math.floor(pcm.sr * 0.3), gain, col.b, 0.2, dpr, D.lvl, 1, true);   // echoes
   danceLight(b, ghost(7), sc, pcm, center - Math.floor(pcm.sr * 0.15), gain, col.b, 0.35, dpr, D.lvl, 1, true);
   danceLight(b, D.J, sc, pcm, center, gain, col.a, 1, dpr, D.lvl, 2);
+  danceDrawRoom(g, R, W, H, dpr, col, D.lvl, K, gx, gy, sc);
   g.drawImage(D.buf, 0, 0);
+}
+// The room the dancer is in. The camera is about head height (c, in body heights), the floor runs back
+// 4 body heights to the back wall, and everything shrinks toward the horizon line by 1 / (1 + kz z).
+function danceRoom(W, H) {
+  const sc0 = Math.min(H * 0.8 / 1.22, W / 1.05) * 1.08, gy0 = H * 0.95, hy = H * 0.33, kz = 1.4, c = (gy0 - hy) / sc0;
+  const f = z => 1 / (1 + kz * z);
+  return { sc0, gy0, hy, c, f, depth: 4, wall: 1.6,
+    gy: z => hy + (gy0 - hy) * f(z),
+    X: (x, z) => W / 2 + x * sc0 * f(z), Y: (h, z) => hy + (c - h) * sc0 * f(z) };
+}
+function danceDrawRoom(g, R, W, H, dpr, col, lvl, kick, gx, gy, sc) {
+  const half = W / R.sc0 / 2 + 0.6, step = 0.4, beat = Math.min(1, kick || 0);
+  const line = (x1, y1, x2, y2, a) => { g.globalAlpha = a; g.beginPath(); g.moveTo(x1, y1); g.lineTo(x2, y2); g.stroke(); };
+  g.save(); g.lineWidth = Math.max(1, dpr); g.strokeStyle = col.b;
+  const base = 0.1 + 0.08 * lvl + 0.1 * beat;
+  // floor: lines running back to the wall, and across it, dimmer with distance
+  for (let x = -Math.ceil(half / step) * step; x <= half + 1e-6; x += step) line(R.X(x, 0), R.Y(0, 0), R.X(x, 1), R.Y(0, 1), base * 0.8);
+  for (let i = 0; i <= 12; i++) { const z = i / 12; line(R.X(-half, z), R.Y(0, z), R.X(half, z), R.Y(0, z), base * (0.35 + 0.65 * R.f(z))); }
+  // back wall
+  for (let x = -Math.ceil(half / step) * step; x <= half + 1e-6; x += step) line(R.X(x, 1), R.Y(0, 1), R.X(x, 1), R.Y(R.wall, 1), base * 0.45);
+  for (let h = 0; h <= R.wall + 1e-6; h += R.wall / 4) line(R.X(-half, 1), R.Y(h, 1), R.X(half, 1), R.Y(h, 1), base * 0.45);
+  // side walls, where the screen is wide enough to show them
+  for (const sd of [-1, 1]) {
+    for (let h = R.wall / 4; h <= R.wall + 1e-6; h += R.wall / 4) line(R.X(sd * half, 1), R.Y(h, 1), R.X(sd * half, 0), R.Y(h, 0), base * 0.4);
+    for (let i = 0; i < 8; i += 2) { const z = i / 8; line(R.X(sd * half, z), R.Y(0, z), R.X(sd * half, z), R.Y(R.wall, z), base * 0.4 * R.f(z)); }
+  }
+  // her light on the floor, under her feet
+  g.globalAlpha = 0.18 + 0.3 * lvl;
+  const r = sc * 0.32, glow = g.createRadialGradient(gx, gy, 0, gx, gy, r);
+  glow.addColorStop(0, col.a); glow.addColorStop(1, 'rgba(0,0,0,0)');
+  g.fillStyle = glow; g.translate(gx, gy); g.scale(1, 0.22); g.translate(-gx, -gy);
+  g.beginPath(); g.arc(gx, gy, r, 0, Math.PI * 2); g.fill();
+  g.restore();
 }
 // Smooth curve through points (Catmull-Rom), sampled at u in 0..1
 function _dCurve(pts, u) {
