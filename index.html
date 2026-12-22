@@ -4583,6 +4583,18 @@ body { background: var(--s-base) !important; overflow: hidden !important; height
 .ppl-av.sq, .ppl-av.sq img { border-radius: 9px; } .ppl-av.sq svg { width: 20px; fill: currentColor; }
 .pg-add { display: flex; gap: 8px; margin-bottom: 10px; } .pg-add input { flex: 1; min-width: 0; } .pg-add select { flex: none; width: 124px; }
 .pg-hint { margin: 16px 0 0; max-width: 60ch; font-size: 13px; line-height: 1.5; color: var(--s-dim); }
+.vbadge { display: inline-flex; flex: none; width: 1em; height: 1em; margin-left: .25em; vertical-align: -.12em; color: #4fb3ff; } .vbadge svg { width: 100%; height: 100%; fill: currentColor; }
+.pg-title .vbadge { width: .62em; height: .62em; vertical-align: .08em; }
+.pg-unv { color: #ffc27a; } .pg-title .pg-unv { color: #ffd59c; }
+.pg-verify { max-width: 62ch; } .pg-verify p { margin: 0 0 12px; font-size: 14px; line-height: 1.55; }
+.pg-code { display: flex; align-items: center; gap: 10px; margin: 4px 0 16px; padding: 12px 14px; border-radius: 10px; background: var(--s-2); }
+.pg-code code { flex: 1; min-width: 0; font: 700 18px/1.3 ui-monospace, Menlo, Consolas, monospace; letter-spacing: .03em; overflow-wrap: anywhere; user-select: all; }
+.pg-verify .finput { width: 100%; box-sizing: border-box; margin-bottom: 10px; } .pg-verify label { display: block; margin: 0 0 4px; font-size: 13px; font-weight: 600; }
+.pg-taken { margin-top: 8px; padding: 12px 14px; border-radius: 10px; background: color-mix(in srgb, #ffc27a 14%, transparent); font-size: 14px; line-height: 1.5; }
+.pg-taken p { margin: 0 0 8px; } .pg-taken .finput { width: 100%; box-sizing: border-box; }
+.dir-h { margin: 14px 0 2px; font-size: 13px; font-weight: 700; color: var(--s-dim); }
+.claim-row { padding: 12px 14px; border-bottom: 1px solid var(--border-lo); font: 14px/1.5 Inter, sans-serif; } .claim-row p { margin: 4px 0; overflow-wrap: anywhere; }
+.claim-row code { font-weight: 700; } .claim-row .pg-acts { padding: 8px 0 0; } .claim-row label { display: flex; gap: 6px; align-items: center; font-size: 13px; }
 #artist-edit-title ~ .settings-save-btn { flex: none; width: auto !important; padding: 9px 26px; }
 #artist-edit-title { flex: 1; min-width: 0; font: 700 18px/1.3 var(--s-font) !important; color: var(--s-text) !important; }
 @media (max-width: 599px) {
@@ -5901,7 +5913,13 @@ html.guest body > :not(#landing):not(#login-modal):not(#notif) { visibility: hid
         <div class="settings-content">
           <div class="frow">
             <label class="flbl" for="s-artist-name" id="s-name-label">Artist name</label>
-            <input class="finput" type="text" id="s-artist-name" placeholder="Your name or alias..." autocorrect="off" autocapitalize="words">
+            <input class="finput" type="text" id="s-artist-name" placeholder="Your name or alias..." autocorrect="off" autocapitalize="words" oninput="hideNameTaken()">
+            <small class="pg-hint" id="s-name-locked" hidden style="display:block;margin-top:6px">This page is verified, so its name is locked. Ask PromoCat if it needs to change.</small>
+            <div class="pg-taken" id="s-name-taken" hidden>
+              <p id="s-name-taken-msg"></p>
+              <input class="finput" type="text" id="s-name-suffix" maxlength="40" placeholder="Add something of your own, e.g. a city or (UK)" autocorrect="off">
+              <p class="pg-hint" id="s-name-taken-hint" style="margin:8px 0 0"></p>
+            </div>
           </div>
           <div class="frow">
             <label class="flbl" for="s-tagline">Tagline</label>
@@ -6390,7 +6408,7 @@ html.guest body > :not(#landing):not(#login-modal):not(#notif) { visibility: hid
   <!-- ══ PEOPLE ══ -->
   <div id="people-panel-connect">
     <div class="ppl-list" id="people-unified-list">
-      <input class="finput ppl-find" type="search" id="connect-search-input" placeholder="Find people and labels" aria-label="Find people and labels on PromoCat"
+      <input class="finput ppl-find" type="search" id="connect-search-input" placeholder="Find artists, labels and people" aria-label="Find artists, labels and people on PromoCat"
              autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" oninput="searchConnectUsers(this.value)">
       <div id="connect-search-results"></div>
       <section id="ppl-requests-section" class="ppl-req" style="display:none"><h3>Requests</h3><div id="connect-pending-list"></div></section>
@@ -6484,6 +6502,10 @@ html.guest body > :not(#landing):not(#login-modal):not(#notif) { visibility: hid
               <div id="user-list-mobile" style="max-height:60vh;overflow-y:auto;"><div style="font-family:Inter,sans-serif;font-size:13px;color:var(--text-muted);padding:16px;text-align:center;">Loading…</div></div>
             </div>
           </div>
+<div class="settings-section">
+            <div class="settings-hdr" onclick="toggleSettingsSection(this);if(this.parentElement.classList.contains('open'))renderPageClaims()">✔️ PAGE VERIFICATION <span class="side-badge" data-claims-badge hidden></span></div>
+            <div class="settings-content" style="padding:0;"><div id="admin-claims-m"></div></div>
+          </div>
           <div class="settings-section">
             <div class="settings-hdr" onclick="toggleSettingsSection(this);if(this.parentElement.classList.contains('open'))loadAdminMetrics()">📊 PLATFORM METRICS</div>
             <div class="settings-content" style="padding:0;">
@@ -6556,6 +6578,14 @@ html.guest body > :not(#landing):not(#login-modal):not(#notif) { visibility: hid
                 <div style="background:var(--win-bg);padding:10px;text-align:center;"><div style="font-family:Inter,sans-serif;font-size:22px;font-weight:700;color:var(--cat-orange);" id="m-minutes">—</div><div style="font-family:Inter,sans-serif;font-size:10px;color:var(--text-muted);margin-top:3px;letter-spacing:.5px;">MINS</div></div>
                 <div style="background:var(--win-bg);padding:10px;text-align:center;"><div style="font-family:Inter,sans-serif;font-size:22px;font-weight:700;color:var(--cat-orange);" id="m-downloads">—</div><div style="font-family:Inter,sans-serif;font-size:10px;color:var(--text-muted);margin-top:3px;letter-spacing:.5px;">DL</div></div>
               </div>
+            </div>
+
+            <!-- Page verification requests -->
+            <div style="border-bottom:1px solid var(--border-lo);">
+              <div style="display:flex;align-items:center;padding:10px 14px;background:var(--pl-bar-bg);">
+                <button class="promo-btn" style="padding:4px 8px;font-size:11px;margin-right:6px;" onclick="renderPageClaims()">↻</button><span style="font-family:Inter,sans-serif;font-size:12px;font-weight:700;color:var(--cat-orange);letter-spacing:.5px;">✔️ PAGE VERIFICATION</span> <span class="side-badge" data-claims-badge hidden style="margin-left:8px"></span>
+              </div>
+              <div id="admin-claims"></div>
             </div>
 
             <!-- Two-column tool row: Promo Codes + Mass Message -->
@@ -8753,6 +8783,39 @@ async function adminDMUser(username) {
 }
 
 const _roleJustSet = {}; // username → { role, at }
+// Requests to verify a page, or to claim one someone else made. Check the code is at the link first.
+let _claims = [];
+async function renderPageClaims() {
+  const els = ['admin-claims', 'admin-claims-m'].map(id => document.getElementById(id)).filter(Boolean);
+  let r; try { r = await api('GET', '/admin/claims', null); } catch(e) { r = { ok: false }; }
+  _claims = r.ok ? r.data.claims || [] : [];
+  document.querySelectorAll('[data-claims-badge]').forEach(b => { b.hidden = !_claims.length; b.textContent = _claims.length || ''; });
+  const html = !r.ok ? '<p class="pg-empty">Could not load requests.</p>' : !_claims.length ? '<p class="pg-empty">No requests waiting.</p>'
+    : _claims.map((c, i) => { const own = c.onTeam === 'owner'; return `<div class="claim-row">
+      <b><button type="button" class="pg-btn" style="padding:2px 10px" onclick="openPage('${jsq(c.pageId)}')">${esc(c.name)}</button></b> <small>${c.type === 'label' ? 'Label' : 'Artist'} · ${new Date(c.at).toLocaleDateString()}</small>
+      <p>${own ? `Owner <b>@${esc(c.user)}</b> asks to be verified.` : `<b>@${esc(c.user)}</b> says this is them. Page owned by <b>@${esc(c.owner)}</b>${c.onTeam ? ` (they’re on its team as ${esc(c.onTeam)})` : ''}.`}</p>
+      <p>Code to look for: <code>${esc(c.code)}</code><br>At: <a href="${safeLink(c.proof)}" target="_blank" rel="noopener noreferrer">${esc(c.proof)}</a></p>
+      ${c.note ? `<p>“${esc(c.note)}”</p>` : ''}
+      ${own ? '' : `<label><input type="checkbox" id="claim-rm-${i}"> Also remove @${esc(c.owner)} from the page (hacked or fake)</label>`}
+      <div class="pg-acts">${own ? `<button type="button" class="pg-btn main" onclick="decideClaim(${i},'verify')">Verify</button>`
+        : `<button type="button" class="pg-btn main" onclick="decideClaim(${i},'transfer')">Give them the page, verified</button>`}
+        <button type="button" class="pg-btn danger" onclick="decideClaim(${i},'deny')">Deny</button></div></div>`; }).join('');
+  for (const el of els) el.innerHTML = html;
+}
+async function decideClaim(i, action) {
+  const c = _claims[i]; if (!c) return;
+  const removeOld = !!document.getElementById('claim-rm-' + i)?.checked;
+  let reason = '';
+  if (action === 'deny') { reason = prompt('Why not? (sent to @' + c.user + ')', 'We couldn’t find the code at that link.'); if (reason === null) return; }
+  else if (!confirm(action === 'verify' ? `Verify ${c.name}? Check the code is at the link first.`
+    : `Give ${c.name} to @${c.user} and verify it?${removeOld ? ` @${c.owner} will be removed from it.` : ` @${c.owner} stays on as an admin.`}`)) return;
+  try {
+    const { ok, data } = await api('POST', '/admin/claims', { pageId: c.pageId, user: c.user, action, removeOld, reason });
+    notify(ok ? '✓' : '😾', ok ? (action === 'deny' ? 'Denied' : c.name + ' verified') : data?.error || 'That didn’t work');
+  } catch(e) { notify('😾', 'Server unreachable'); }
+  renderPageClaims();
+}
+
 async function renderUserList() {
   const el = document.getElementById('user-list');
   if (!el) return;
@@ -12260,6 +12323,17 @@ let _share     = null;    // { id, to:Set } while choosing who gets a promo
 let _editPage  = null;    // { type } when new, the page itself when editing
 
 const canPage = (p, role) => (PAGE_RANK[p?.myRole] || 0) >= PAGE_RANK[role];
+// A blue tick for pages PromoCat has checked belong to the real artist or label
+const vMark = p => p?.verified ? '<span class="vbadge" role="img" title="Verified by PromoCat" aria-label="Verified"><svg viewBox="0 0 24 24"><path d="M12 1l2.6 2.2 3.4-.4.9 3.3 3 1.6-1.2 3.2 1.2 3.2-3 1.6-.9 3.3-3.4-.4L12 23l-2.6-2.2-3.4.4-.9-3.3-3-1.6L3.3 13 2.1 9.8l3-1.6.9-3.3 3.4.4zm-1.4 14.6l6.3-6.3-1.4-1.4-4.9 4.9-2.3-2.3-1.4 1.4z"/></svg></span>' : '';
+function showNameTaken(name, suggestion) {
+  const box = document.getElementById('s-name-taken');
+  document.getElementById('s-name-taken-msg').innerHTML = `<b>“${esc(name)}” is already taken on PromoCat.</b> Each artist and label name belongs to one page.`;
+  document.getElementById('s-name-taken-hint').textContent = `Then save again. Leave it blank and the page will be called “${suggestion}”. If “${name}” is really you, save this one, then open the other page and use “This is me: claim”.`;
+  box.hidden = false;
+  box.scrollIntoView({ block: 'center', behavior: 'smooth' });
+  document.getElementById('s-name-suffix').focus({ preventScroll: true });
+}
+function hideNameTaken() { const b = document.getElementById('s-name-taken'); if (b && !b.hidden) { b.hidden = true; document.getElementById('s-name-suffix').value = ''; } }
 const pageTodo = p => canPage(p, 'manager') ? (p.pending || 0) + (p.requests || 0) : 0; // promos to approve + connection requests
 const pageUrl = (id, rest = '') => '/pages/' + encodeURIComponent(id) + rest;
 
@@ -12303,7 +12377,7 @@ function renderPagesHome() {
   const card = p => `
     <button type="button" class="pg-card" onclick="openPage('${jsq(p.id)}')">
       <span class="pg-pic ${p.type}">${p.photo ? `<img src="${esc(p.photo)}" alt="">` : ICON[p.type === 'label' ? 'list' : 'star']}</span>
-      <b>${esc(p.name)}</b>
+      <b>${esc(p.name)}${vMark(p)}</b>
       <small>${pageTodo(p) ? `<em>${pageTodo(p)} to review</em>` : esc(p.tagline || (p.myRole === 'owner' ? (p.type === 'label' ? 'Label' : 'Artist') : PAGE_ROLES[p.myRole] || ''))}</small>
     </button>`;
   for (const [type, hint] of [['artist', 'Create a page for yourself or an act you look after: photos, bio, links, contacts and a downloadable press kit.'],
@@ -12354,25 +12428,72 @@ function renderPage() {
   const tabs = [['about', 'About'], [label ? 'roster' : 'labels', label ? 'Roster' : 'Labels']];
   if (p.myRole) tabs.push(['promos', 'Promos' + (p.pending ? ` <span class="side-badge">${p.pending}</span>` : '')], ['team', 'Team']);
   if (label && canPage(p, 'manager')) tabs.splice(3, 0, ['senders', 'Senders' + (p.requests ? ` <span class="side-badge">${p.requests}</span>` : '')]);
-  if (!tabs.some(([k]) => k === _pageTab)) _pageTab = 'about';
+  if (_pageTab === 'verify' && !pageCanVerify(p)) _pageTab = 'about';
+  if (_pageTab !== 'verify' && !tabs.some(([k]) => k === _pageTab)) _pageTab = 'about';
+  const claimBtn = pageCanVerify(p) && _pageTab !== 'verify'
+    ? `<button type="button" class="pg-btn${p.myRole === 'owner' && !p.myClaim ? ' main' : ''}" onclick="setPageTab('verify')">${p.myClaim?.status === 'pending' ? 'Verification sent' : p.myRole === 'owner' ? 'Get verified' : 'This is me: claim'}</button>` : '';
   document.getElementById('page-view').innerHTML = `
     <div class="pg-hero${p.heroImage ? ' has-img' : ''}">
       ${p.heroImage ? `<img class="pg-banner" src="${esc(p.heroImage)}" alt="">` : ''}
       <button type="button" class="pg-back" onclick="showPagesHome()" aria-label="Back to all pages">‹</button>
       <div class="pg-pic ${p.type}">${p.photo ? `<img src="${esc(p.photo)}" alt="">` : ICON[label ? 'list' : 'star']}</div>
-      <div class="pg-title"><small>${label ? 'Label' : 'Artist'}</small><h1>${esc(p.name)}</h1>
+      <div class="pg-title"><small>${label ? 'Label' : 'Artist'}${p.verified ? ' · Verified' : p.myRole ? ' · <span class="pg-unv">Not verified yet</span>' : ' · <span class="pg-unv">Not verified</span>'}</small><h1>${esc(p.name)}${vMark(p)}</h1>
         <p>${[p.tagline, p.location, label && p.founded ? 'Since ' + p.founded : p.genre].filter(Boolean).map(esc).join(' · ')}</p></div>
     </div>
     <div class="pg-acts">
       ${canPage(p, 'manager') ? `<button type="button" class="pg-btn main" onclick="editPage('${jsq(p.id)}')">Edit page</button>` : ''}
       ${label && !p.myRole && currentUser ? labelConnectBtn(p.id, p.name, p.connection) : ''}
+      ${claimBtn}
       <button type="button" class="pg-btn" onclick="downloadEPK()">Press kit (PDF)</button>
       ${p.myRole === 'owner' ? `<button type="button" class="pg-btn danger" onclick="deletePage()">Delete</button>`
         : p.myRole ? `<button type="button" class="pg-btn danger" onclick="removeTeamMember('${jsq(currentUser.username.toLowerCase())}')">Leave</button>` : ''}
     </div>
     <div class="pg-tabs" role="tablist">${tabs.map(([k, t]) => `<button type="button" role="tab" aria-selected="${k === _pageTab}" onclick="setPageTab('${k}')">${t}</button>`).join('')}</div>
-    <div class="pg-body">${{ about: pageAbout, roster: pageLinked, labels: pageLinked, promos: pagePromos, senders: pageSenders, team: pageTeam }[_pageTab](p)}</div>`;
+    <div class="pg-body">${{ verify: pageVerify, about: pageAbout, roster: pageLinked, labels: pageLinked, promos: pagePromos, senders: pageSenders, team: pageTeam }[_pageTab](p)}</div>`;
 }
+
+// ── Verification: the owner asks for the tick; the real artist or label claims a page someone else made ──
+const pageCanVerify = p => !!currentUser && (p.verified ? !p.myRole : !p.myRole || p.myRole === 'owner'); // the owner asks for the tick; outsiders claim; anyone else on the team asks the owner
+function pageVerify(p) {
+  const c = p.myClaim, own = p.myRole === 'owner', what = p.type === 'label' ? 'label' : 'artist';
+  if (!c?.code) {
+    if (!p._claimLoading) { p._claimLoading = true; pageCall('POST', '/claim', { draft: true }).then(r => { if (r && _page?.id === p.id) { _page.myClaim = r.claim; renderPage(); } }); }
+    return '<p class="pg-empty">Loading…</p>';
+  }
+  if (c.status === 'pending') return `<div class="pg-verify">
+    <h3 style="margin-top:4px">Sent. PromoCat is checking.</h3>
+    <p>We’ll look for <b>${esc(c.code)}</b> at the link you sent and let you know in your notifications. Keep the code up until then.</p>
+    <div class="pg-acts" style="padding:4px 0"><button type="button" class="pg-btn" onclick="setPageTab('about')">Done</button><button type="button" class="pg-btn danger" onclick="cancelClaim()">Withdraw the request</button></div></div>`;
+  return `<div class="pg-verify">
+    <h3 style="margin-top:4px">${own ? `Get ${esc(p.name)} verified` : `Is ${esc(p.name)} you?`}</h3>
+    <p>${own ? `A verified page shows a tick${vMark({ verified: 1 })}, so people know it’s really the ${what}. Nobody else can take its name or rename it.`
+      : `If this page uses your name and isn’t run by you, PromoCat can check and hand it over to you, verified. If it was hacked, we can also remove whoever runs it now.`}</p>
+    <p><b>1.</b> Put this code somewhere only the real ${what} controls: an Instagram, X or TikTok bio, a SoundCloud, Bandcamp or Spotify for Artists profile, or the official website.</p>
+    <div class="pg-code"><code id="pg-claim-code">${esc(c.code)}</code><button type="button" class="pg-btn" onclick="copyText('${jsq(c.code)}','Code copied')">Copy</button></div>
+    <p><b>2.</b> Paste the link to where you put it.</p>
+    <label for="pg-claim-proof">Link</label><input class="finput" id="pg-claim-proof" type="url" inputmode="url" placeholder="https://instagram.com/…" autocapitalize="none" autocorrect="off" spellcheck="false">
+    <label for="pg-claim-note">Anything else that helps (optional)</label><textarea class="finput" id="pg-claim-note" rows="3" maxlength="1000" placeholder="e.g. your manager or label contact, other official links"></textarea>
+    <p class="pg-hint" style="margin:0 0 12px">You can take the code down once you’re verified.</p>
+    <div class="pg-acts" style="padding:0"><button type="button" class="pg-btn main" onclick="sendClaim(this)">Send to PromoCat</button><button type="button" class="pg-btn" onclick="setPageTab('about')">Not now</button></div></div>`;
+}
+async function sendClaim(btn) {
+  let proof = document.getElementById('pg-claim-proof').value.trim();
+  if (proof && !/^https?:\/\//i.test(proof)) proof = 'https://' + proof;
+  if (!/^https?:\/\/\S+\.\S+/i.test(proof)) { notify('😾', 'Paste the link where you put the code'); document.getElementById('pg-claim-proof').focus(); return; }
+  btn.disabled = true;
+  const r = await pageCall('POST', '/claim', { proof, note: document.getElementById('pg-claim-note').value.trim() });
+  btn.disabled = false;
+  if (!r) return;
+  _page.myClaim = r.claim;
+  notify('✓', 'Sent. We’ll let you know.');
+  renderPage();
+}
+async function cancelClaim() {
+  if (!confirm('Withdraw this request?')) return;
+  if (!await pageCall('POST', '/claim', { cancel: true })) return;
+  _page.myClaim = null; _pageTab = 'about'; renderPage();
+}
+function copyText(t, msg) { navigator.clipboard?.writeText(t).then(() => notify('✓', msg || 'Copied'), () => notify('😾', 'Select the text to copy it')); }
 
 const pageContactNames = type => type === 'label'
   ? { booking: 'A&R / demos', mgmt: 'Press', pub: 'Licensing & publishing' }
@@ -12400,7 +12521,7 @@ function pageLinked(p) {
     ${label && admin ? `<input class="finput" id="pg-roster-q" type="search" placeholder="Find an artist page to add…" oninput="searchRoster(this.value)" autocomplete="off"><div id="pg-roster-results"></div>` : ''}
     ${list.map(o => `<div class="pg-row">
       <button type="button" class="pg-who" onclick="openPage('${jsq(o.id)}')"><span class="pg-pic ${o.type}">${o.photo ? `<img src="${esc(o.photo)}" alt="">` : ICON[label ? 'star' : 'list']}</span>
-        <span><b>${esc(o.name)}</b><small>${o.status === 'invited' ? (label ? 'Invited, waiting for a reply' : 'Wants to add you to its roster') : esc(o.tagline)}</small></span></button>
+        <span><b>${esc(o.name)}${vMark(o)}</b><small>${o.status === 'invited' ? (label ? 'Invited, waiting for a reply' : 'Wants to add you to its roster') : esc(o.tagline)}</small></span></button>
       ${admin && !label && o.status === 'invited' ? `<button type="button" class="pg-btn main" onclick="rosterAct('${jsq(o.id)}','accept')">Accept</button>` : ''}
       ${admin ? `<button type="button" class="pg-btn" onclick="rosterAct('${jsq(o.id)}','remove')">${o.status === 'invited' ? (label ? 'Cancel' : 'Decline') : 'Remove'}</button>` : ''}</div>`).join('')
       || `<p class="pg-empty">${label ? 'No artists on the roster yet.' : 'Not on a label roster. Labels can invite this page from their Roster tab.'}</p>`}`;
@@ -12416,7 +12537,7 @@ function searchRoster(q) {
     const { ok, data } = await api('GET', '/pages/search?q=' + encodeURIComponent(q.trim()), null).catch(() => ({ ok: false }));
     const have = new Set((_page?.linked || []).map(l => l.id));
     const list = ok ? data.pages.filter(p => !have.has(p.id)) : [];
-    el.innerHTML = list.map(p => `<div class="pg-row"><span><b>${esc(p.name)}</b><small>@${esc(p.owner)}${p.tagline ? ' · ' + esc(p.tagline) : ''}</small></span>
+    el.innerHTML = list.map(p => `<div class="pg-row"><span><b>${esc(p.name)}${vMark(p)}</b><small>@${esc(p.owner)}${p.tagline ? ' · ' + esc(p.tagline) : ''}</small></span>
       <button type="button" class="pg-btn main" onclick="rosterAct('${jsq(p.id)}','invite')">Add</button></div>`).join('') || '<p class="pg-empty">No artist pages match.</p>';
   }, 300);
 }
@@ -12450,9 +12571,10 @@ function pageTeam(p) {
       <input class="finput" id="pg-add-user" list="pg-known" placeholder="Username of a connection" autocapitalize="none" autocorrect="off" spellcheck="false"><datalist id="pg-known">${known.map(u => `<option value="${esc(u)}">`).join('')}</datalist>
       ${roles('staff', 'id="pg-add-role" aria-label="Role"')}<button class="pg-btn main">Add</button></form>` : ''}
     ${team.map(([u, r]) => `<div class="pg-row"><span><b>@${esc(u)}</b></span>
+      ${p.myRole === 'owner' && r !== 'owner' ? `<button type="button" class="pg-btn" onclick="handOverPage('${jsq(u)}')">Make owner</button>` : ''}
       ${admin && r !== 'owner' ? roles(r, `aria-label="Role for ${esc(u)}" onchange="setTeamRole('${jsq(u)}',this.value)"`) + `<button type="button" class="pg-btn" onclick="removeTeamMember('${jsq(u)}')">Remove</button>`
         : `<small>${r === 'owner' ? 'Owner' : PAGE_ROLES[r]}</small>`}</div>`).join('')}
-    <p class="pg-hint"><b>Admins</b> manage the team and roster. <b>Managers</b> edit the page, accept senders and share promos. <b>Staff</b> get the promos that are shared with them. Promos show up in each person’s own Promos list with a ${esc(p.name)} badge.</p>`;
+    <p class="pg-hint"><b>The owner</b> is the page’s master account and can hand it over to someone on the team. <b>Admins</b> manage the team and roster. <b>Managers</b> edit the page, accept senders and share promos. <b>Staff</b> get the promos that are shared with them. Promos show up in each person’s own Promos list with a ${esc(p.name)} badge.</p>`;
 }
 
 async function addTeamMember() {
@@ -12465,6 +12587,12 @@ async function setTeamRole(username, role) {
   if (r) _page.team = r.team;
   renderPage();
   return r;
+}
+async function handOverPage(username) {
+  if (!confirm(`Make @${username} the owner of ${_page.name}?\n\nThe owner is the page’s master account: they control the team and can delete the page. You’ll stay on as an admin. Only they can give it back.`)) return;
+  if (!await setTeamRole(username, 'owner')) return;
+  notify('✓', '@' + username + ' owns ' + _page.name + ' now');
+  await loadMyPages(); refreshPage(_page.id);
 }
 async function removeTeamMember(username) {
   const self = username === currentUser.username.toLowerCase();
@@ -12707,6 +12835,10 @@ function openPageForm(title) {
   document.querySelectorAll('#artist-edit-view [data-for]').forEach(el => { el.hidden = el.dataset.for !== _editPage.type; });
   document.getElementById('s-founded').value = _editPage.founded || '';
   document.getElementById('s-name-label').textContent = label ? 'Label name' : 'Artist name';
+  const locked = !!_editPage.verified && currentUser?.role !== 'admin';
+  document.getElementById('s-artist-name').readOnly = locked;
+  document.getElementById('s-name-locked').hidden = !locked;
+  hideNameTaken();
   for (const k in names) document.getElementById('s-' + k + '-head').textContent = names[k];
   showPagesView('edit');
   if (document.querySelector('.tab-panel.active')?.id !== 'panel-artist') switchTab('artist');
@@ -12750,8 +12882,15 @@ async function saveArtistProfile() {
       profilePhotoIdx: chosen ? gallery.indexOf(chosen) : -1,
       links, contacts: { booking: contact('booking'), mgmt: contact('mgmt'), pub: contact('pub') },
     };
+    // Name taken: they can add their own wording; left blank, it gets the next number
+    const taken = !document.getElementById('s-name-taken').hidden;
+    if (taken) { const sfx = val('s-name-suffix'); if (sfx) body.suffix = sfx; else body.auto = true; }
     const { ok, data } = _editPage.id ? await api('PUT', pageUrl(_editPage.id), body) : await api('POST', '/pages', body);
+    if (!ok && data?.taken) { showNameTaken(name, data.suggestion); return; }
     if (!ok) { notify('😾', data?.error || 'Could not save'); return; }
+    hideNameTaken();
+    if (data.page?.name && data.page.name !== name) notify('✓', 'Saved as ' + data.page.name);
+    if (!_editPage.id && data.page?.id) { _editPage = null; notify('✓', name + ' saved'); await loadMyPages(); openPage(data.page.id, 'verify'); return; }
     _editPage = null;
     notify('✓', name + ' saved');
     await loadMyPages();
@@ -18039,6 +18178,7 @@ async function loadUserData() {
   if (currentUser?.role === 'admin') {
     renderInviteCodes();
     renderUserList();
+    renderPageClaims();
     loadAdminMetrics();
   }
   // Mark app as fully loaded — toasts/notifications can now show
@@ -20139,19 +20279,21 @@ function searchConnectUsers(q) {
   if (q.length < 2) { el.innerHTML = ''; return; }
   el.innerHTML = '<p class="pg-empty">Searching…</p>';
   _connectSearchTimer = setTimeout(async () => {
-    let users = null, labels = [];
-    await Promise.all([
-      api('GET', '/search-users?q=' + encodeURIComponent(q), null).then(({ ok, data }) => { if (ok) users = data.users || data.results || []; }).catch(() => {}),
-      api('GET', '/pages/search?type=label&q=' + encodeURIComponent(q), null).then(({ ok, data }) => { if (ok) labels = (data.pages || []).filter(p => p.type === 'label'); }).catch(() => {}),
-    ]);
+    let users = null, labels = [], artists = [];
+    await api('GET', '/search-users?all=1&q=' + encodeURIComponent(q), null).then(({ ok, data }) => {
+      if (ok) { users = data.people || data.users || []; labels = data.labels || []; artists = data.artists || []; } }).catch(() => {});
     if (document.getElementById('connect-search-input').value.trim() !== q) return; // typed on meanwhile
+    const mineIds = new Set(myPages.map(p => p.id)), conn = new Map(labelConns.map(l => [l.id, l.status]));
+    labels = labels.map(l => ({ ...l, mine: mineIds.has(l.id), connection: l.connection || conn.get(l.id) || null }));
+    const artistHtml = artists.map(a => `<div class="ppl-row"><button type="button" class="ppl-who" onclick="openPage('${jsq(a.id)}')"><span class="ppl-av sq">${a.photo ? `<img src="${esc(a.photo)}" alt="">` : ICON.star}</span><span><b>${esc(a.name)}${vMark(a)}</b><small>${mineIds.has(a.id) ? 'Your page' : 'Artist'}${a.tagline ? ' · ' + esc(a.tagline) : ''}</small></span></button></div>`).join('');
+    const head = (t, n) => n ? `<h4 class="dir-h">${t}</h4>` : '';
     const status = u => (window._connectedCache || []).some(f => f.username === u.username) ? 'Connected'
       : (window._followingCache || []).some(f => f.username === u.username && f.status === 'pending') ? 'Requested' : '';
-    const labelHtml = labels.map(l => labelRow(l, 'Label' + (l.tagline ? ' · ' + esc(l.tagline) : ''), l.mine ? '<small class="ppl-state">Your label</small>' : l.connection ? `<small class="ppl-state">${l.connection === 'accepted' ? 'Connected' : 'Requested'}</small>`
+    const labelHtml = head('Labels', labels.length) + labels.map(l => labelRow({ ...l, name: l.name }, (l.verified ? 'Verified label' : 'Label') + (l.tagline ? ' · ' + esc(l.tagline) : ''), l.mine ? '<small class="ppl-state">Your label</small>' : l.connection ? `<small class="ppl-state">${l.connection === 'accepted' ? 'Connected' : 'Requested'}</small>`
       : `<button type="button" class="pg-btn main" onclick="labelConnect('${jsq(l.id)}','${jsq(l.name)}','request')">Connect</button>`)).join('');
-    el.innerHTML = labelHtml + (!users ? '<p class="pg-empty">Search isn’t working right now. Try again in a moment.</p>'
-      : !users.length ? (labels.length ? '' : `<p class="pg-empty">Nobody called “${esc(q)}” on PromoCat.</p>`)
-      : users.map(u => personRow(u, '@' + esc(u.username) + (u.tagline ? ' · ' + esc(u.tagline) : ''), status(u) ? `<small class="ppl-state">${status(u)}</small>`
+    el.innerHTML = head('Artists', artists.length) + artistHtml + labelHtml + (!users ? '<p class="pg-empty">Search isn’t working right now. Try again in a moment.</p>'
+      : !users.length ? (labels.length || artists.length ? '' : `<p class="pg-empty">No artists, labels or people called “${esc(q)}” on PromoCat.</p>`)
+      : head('People', 1) + users.map(u => personRow(u, '@' + esc(u.username) + (u.tagline ? ' · ' + esc(u.tagline) : ''), status(u) ? `<small class="ppl-state">${status(u)}</small>`
         : `<button type="button" class="pg-btn main" onclick="sendConnectRequest('${jsq(u.username)}','${jsq(u.name || u.displayName || u.username)}',this)">Connect</button>`)).join(''));
   }, 400);
 }

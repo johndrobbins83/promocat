@@ -30,6 +30,15 @@ class_name = "Guesses"
 tag = "v1"
 new_sqlite_classes = ["Guesses"]
 
+# One holder per artist or label name (class Names in worker.js)
+[[durable_objects.bindings]]
+name = "NAMES"
+class_name = "Names"
+
+[[migrations]]
+tag = "v2"
+new_sqlite_classes = ["Names"]
+
 # Environment variables — set these in the Cloudflare dashboard
 # (never commit secrets to wrangler.toml in production)
 # [vars]
