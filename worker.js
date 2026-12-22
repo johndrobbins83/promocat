@@ -278,6 +278,9 @@ async function deleteUserAndFiles(env, username) {
   await env.PROMOCAT_KV.delete('procode:' + u);
 
   for (const k of ['push:', 'stats:', 'backup:', 'prefs:']) await env.PROMOCAT_KV.delete(k + u);
+  // Pages this account followed
+  for (const id of await kvJson(env, 'follows:' + u, [])) await setFollow(env, u, id, false);
+  await env.PROMOCAT_KV.delete('follows:' + u);
   // Connections and chats, or whoever takes this name next would inherit them
   for (const p of ['conn:', 'chat:']) for (const k of await listReviews(env, p)) if (k.name.split(':').slice(1).includes(u)) await env.PROMOCAT_KV.delete(k.name);
   for (const k of await listReviews(env, 'procode:')) if (k.name.slice(8).toLowerCase() === u) await env.PROMOCAT_KV.delete(k.name);
@@ -1084,6 +1087,17 @@ async function handleRequest(request, env) {
         const b = await request.json().catch(() => ({})), page = await loadPage(env, String(b.pageId || ''));
         if (!page) return json({ error: 'Page not found' }, 404, CORS);
         if (b.action === 'unverify') { delete page.verified; await putPage(env, page); return json({ ok: true }, 200, CORS); }
+        // verify: PromoCat already knows it's the real artist or label, so no request is needed
+        if (b.action === 'verify' && b.direct) {
+          const owner = String(page.createdBy || '').toLowerCase();
+          page.verified = { at: Date.now(), by: admin.username, direct: true };
+          await putPage(env, page);
+          if (page.type === 'artist' && owner && await loadUser(env, owner)) await syncProfileSummary(env, owner);
+          if (owner) await env.PROMOCAT_KV.delete('claim:' + page.id + ':' + owner);   // the owner's own request is answered
+          if (owner && owner !== admin.username.toLowerCase())
+            await addNotification(env, owner, { type: 'page_team', pageId: page.id, from: admin.username, title: page.name, message: page.name + ' is verified' });
+          return json({ ok: true, page: { id: page.id, verified: true, owner } }, 200, CORS);
+        }
         const who = String(b.user || '').toLowerCase(), key = 'claim:' + page.id + ':' + who, claim = await kvJson(env, key, null);
         if (!claim) return json({ error: 'No such request' }, 404, CORS);
         if (!['verify', 'transfer', 'deny'].includes(b.action)) return json({ error: 'action must be verify, transfer, deny or unverify' }, 400, CORS);
@@ -3754,7 +3768,10 @@ async function handlePublicPage(path, request, env, url, CORS) {
   return json({ ok: true, page: publicCard(page), snippets, viewer }, 200, CORS);
 }
 
-const pageCard = p => ({ id: p.id, type: p.type, name: p.name, handle: handleOf(p), tagline: p.tagline || '', photo: p.photo || '', verified: !!p.verified });
+// Who can send a page promos: nobody (off), people it accepted (connections), or anyone, through review (open)
+const PAGE_PROMOS = ['off', 'connections', 'open'];
+const pagePromos = p => PAGE_PROMOS.includes(p?.promos) ? p.promos : 'connections';
+const pageCard = p => ({ id: p.id, type: p.type, name: p.name, handle: handleOf(p), tagline: p.tagline || '', photo: p.photo || '', verified: !!p.verified, promos: pagePromos(p) });
 
 async function areConnected(env, a, b) {
   return (await kvJson(env, connectionKey(a, b), null))?.status === 'accepted';
@@ -3772,6 +3789,24 @@ async function setUserLabel(env, username, id, on) {
   const ids = (await kvJson(env, key, [])).filter(x => x !== id);
   if (on) ids.push(id);
   await env.PROMOCAT_KV.put(key, JSON.stringify(ids));
+}
+
+// Following an artist or label page: news from it, nothing more. Two lists, so each side reads one key.
+const FOLLOW_MAX = 5000, FOLLOWS_MAX = 1000, FOLLOW_NOTIFY = 300;
+async function setFollow(env, username, pageId, on) {
+  const u = username.toLowerCase(), fk = 'pagefollow:' + pageId, mk = 'follows:' + u;
+  const fans = (await kvJson(env, fk, [])).filter(x => x !== u), mine = (await kvJson(env, mk, [])).filter(x => x !== pageId);
+  if (on) { if (mine.length >= FOLLOWS_MAX) return 'You follow as many pages as you can'; if (fans.length >= FOLLOW_MAX) return 'This page can\'t take more followers right now'; fans.push(u); mine.push(pageId); }
+  await env.PROMOCAT_KV.put(fk, JSON.stringify(fans));
+  await env.PROMOCAT_KV.put(mk, JSON.stringify(mine));
+  return null;
+}
+// Tell a page's followers some news; its own team hears about it some other way
+async function tellFollowers(env, page, notif) {
+  const team = new Set(Object.keys(page.team || {}));
+  // one request can only reach so many accounts; past that, a queue will be needed
+  for (const u of (await kvJson(env, 'pagefollow:' + page.id, [])).filter(x => !team.has(x)).slice(0, FOLLOW_NOTIFY))
+    await addNotification(env, u, { pageId: page.id, title: page.name, ...notif }).catch(() => {});
 }
 
 // Team feedback. One key per person, so people rating at the same time can't overwrite each other.
@@ -3840,6 +3875,10 @@ async function logSent(env, username, entry) {
 }
 
 async function removePage(env, page) {
+  for (const u of await kvJson(env, 'pagefollow:' + page.id, [])) {
+    const mk = 'follows:' + u; await env.PROMOCAT_KV.put(mk, JSON.stringify((await kvJson(env, mk, [])).filter(x => x !== page.id)));
+  }
+  await env.PROMOCAT_KV.delete('pagefollow:' + page.id);
   for (const name of Object.keys(page.senders || {})) await setUserLabel(env, name, page.id, false);
   await dropReviews(env, page.id);
   for (const name of Object.keys(page.team)) {
@@ -3934,7 +3973,15 @@ async function handlePages(path, request, env, url, CORS) {
     return ok({ page: { ...page, myRole: 'owner', pending: 0 } });
   }
 
-  // GET /pages/connected — labels I'm connected with, or have asked to connect with
+  // GET /pages/following — the artist and label pages I follow
+  if (parts[0] === 'following' && method === 'GET') {
+    const pages = [], gone = [];
+    for (const id of await kvJson(env, 'follows:' + me, [])) { const p = await loadPage(env, id); if (p) pages.push(pageCard(p)); else gone.push(id); }
+    if (gone.length) await env.PROMOCAT_KV.put('follows:' + me, JSON.stringify((await kvJson(env, 'follows:' + me, [])).filter(x => !gone.includes(x))));
+    return ok({ pages });
+  }
+
+  // GET /pages/connected — pages I'm connected with, or have asked to connect with
   if (parts[0] === 'connected' && method === 'GET') {
     const labels = [];
     for (const id of await kvJson(env, 'userlabels:' + me, [])) {
@@ -3994,8 +4041,8 @@ async function handlePages(path, request, env, url, CORS) {
     const takenDown = !!(await blockedSet(env)).p[page.id];
     if (takenDown && !rank && user.role !== 'admin') return fail('This page was taken down after a report.', 451);
     if (takenDown) kit.takenDown = true;
-    const claim = await kvJson(env, 'claim:' + page.id + ':' + me, null);
-    return ok({ page: { ...kit, handle: handleOf(page), publicPage: page.publicPage !== false, snippetsAuto: page.snippetsAuto !== false, verified: !!page.verified, myClaim: claim ? { status: claim.status, code: claim.code } : null, myRole: team[me] || null, linked, connection: senders[me]?.status || null,
+    const claim = await kvJson(env, 'claim:' + page.id + ':' + me, null), fans = await kvJson(env, 'pagefollow:' + page.id, []);
+    return ok({ page: { ...kit, handle: handleOf(page), publicPage: page.publicPage !== false, snippetsAuto: page.snippetsAuto !== false, verified: !!page.verified, myClaim: claim ? { status: claim.status, code: claim.code } : null, myRole: team[me] || null, linked, connection: senders[me]?.status || null, promos: pagePromos(page), following: fans.includes(me), followers: fans.length,
                         ...(rank ? { team, autoSend: !!autoSend } : {}), ...(rank >= PAGE_RANK.manager ? { senders } : {}) } });
   }
 
@@ -4060,21 +4107,31 @@ async function handlePages(path, request, env, url, CORS) {
     return ok({ claim: { status: claim.status, code } });
   }
 
-  // POST /pages/:id/connect { action: 'request'|'cancel', note } — a sender's side of a label connection
+  // POST /pages/:id/follow { on } — follow a page for its news, or stop
+  if (sub === 'follow' && method === 'POST') {
+    if (body.on !== false && (await blockedSet(env)).p[page.id]) return fail('This page was taken down', 451);
+    const err = await setFollow(env, me, page.id, body.on !== false);
+    if (err) return fail(err, 409);
+    return ok({ following: body.on !== false, followers: (await kvJson(env, 'pagefollow:' + page.id, [])).length });
+  }
+
+  // POST /pages/:id/connect { action: 'request'|'cancel', note } — a sender's side of a page connection
   if (sub === 'connect' && method === 'POST') {
-    if (page.type !== 'label') return fail('Only labels take connections', 400);
+    const takes = pagePromos(page);
+    if (body.action === 'request' && takes === 'off') return fail(`${page.name} isn't taking promos right now`, 403);
     page.senders = page.senders || {};
     const had = page.senders[me];
     if (body.action === 'request') {
-      if (rank) return fail('You\'re already on this label\'s team', 409);
+      if (rank) return fail('You\'re already on this page\'s team', 409);
       if (had) return ok({ connection: had.status });
-      page.senders[me] = { status: 'pending', at: Date.now(), note: String(body.note || '').trim().slice(0, 200) };
+      // an open page needs no answer: anyone can send, and every promo is reviewed
+      page.senders[me] = { status: takes === 'open' ? 'accepted' : 'pending', at: Date.now(), note: String(body.note || '').trim().slice(0, 200) };
     } else if (body.action === 'cancel') {
       delete page.senders[me];
     } else return fail('action must be request or cancel');
     await putPage(env, page);
     await setUserLabel(env, me, page.id, body.action === 'request');
-    if (body.action === 'request') await notifyPage(env, page, PAGE_RANK.manager, { type: 'page_connect', from: user.username,
+    if (body.action === 'request' && page.senders[me].status === 'pending') await notifyPage(env, page, PAGE_RANK.manager, { type: 'page_connect', from: user.username,
       title: page.name, message: `@${user.username} wants to connect with ${page.name}` });
     return ok({ connection: page.senders[me]?.status || null });
   }
@@ -4082,7 +4139,6 @@ async function handlePages(path, request, env, url, CORS) {
   // POST /pages/:id/senders { username, action: 'accept'|'remove'|'trust'|'untrust' } — the label's side
   if (sub === 'senders' && method === 'POST') {
     const no = need('manager'); if (no) return no;
-    if (page.type !== 'label') return fail('Only labels take connections', 400);
     const who = String(body.username || '').toLowerCase().trim();
     page.senders = page.senders || {};
     const was = page.senders[who];
@@ -4105,12 +4161,13 @@ async function handlePages(path, request, env, url, CORS) {
     return ok({ senders: page.senders });
   }
 
-  // POST /pages/:id/settings { autoSend } — skip approval for everyone
+  // POST /pages/:id/settings { autoSend, promos } — skip approval for everyone; who can send promos
   if (sub === 'settings' && method === 'POST') {
     const no = need('admin'); if (no) return no;
-    page.autoSend = !!body.autoSend;
+    if ('autoSend' in body) page.autoSend = !!body.autoSend;
+    if ('promos' in body) { if (!PAGE_PROMOS.includes(body.promos)) return fail('promos must be off, connections or open'); page.promos = body.promos; }
     await putPage(env, page);
-    return ok({ autoSend: page.autoSend });
+    return ok({ autoSend: !!page.autoSend, promos: pagePromos(page) });
   }
 
   // POST /pages/:id/public { publicPage, snippetsAuto, pins: [{ id?, url, title, artist, start }] }
@@ -4133,9 +4190,12 @@ async function handlePages(path, request, env, url, CORS) {
       }
       for (const [id] of had) if (!pins.some(p => p.id === id)) await env.PROMOCAT_R2.delete(pinKey(page.id, id)).catch(() => {});
       page.pins = pins;
+      var fresh = pins.filter(p => !had.has(p.id));
     }
     await putPage(env, page);
     _snipCache.delete(page.id);
+    if (fresh?.length && page.publicPage !== false) await tellFollowers(env, page, { type: 'page_news', from: user.username,
+      message: `${page.name} added ${fresh.length === 1 ? '“' + clipText(fresh[0].title, 80) + '”' : fresh.length + ' new tracks'} to its page` });
     const have = await Promise.all((page.pins || []).map(p => env.PROMOCAT_R2.head(pinKey(page.id, p.id)).catch(() => null)));
     return ok({ publicPage: page.publicPage !== false, snippetsAuto: page.snippetsAuto !== false, handle: handleOf(page),
                 pins: (page.pins || []).map((p, i) => ({ id: p.id, url: 'r2://' + p.key, title: p.title, artist: p.artist, start: p.start, ready: !!have[i] })) });
@@ -4149,9 +4209,11 @@ async function handlePages(path, request, env, url, CORS) {
                 snippets: (await pageSnippets(env, page)).map(x => ({ title: x.title, artist: x.artist, pinned: x.pinned })) });
   }
 
-  // POST /pages/:id/submit { url, title, ... } — send a promo straight to a label
+  // POST /pages/:id/submit { url, title, ... } — send a promo straight to an artist or label page
   if (sub === 'submit' && method === 'POST') {
-    if (page.type !== 'label' || (page.senders?.[me]?.status !== 'accepted' && !rank)) return fail(`Connect with ${page.name} first`, 403);
+    const takes = pagePromos(page);
+    if (!rank && takes === 'off') return fail(`${page.name} isn't taking promos right now`, 403);
+    if (!rank && takes !== 'open' && page.senders?.[me]?.status !== 'accepted') return fail(`Connect with ${page.name} first`, 403);
     if (!cleanUrl(body.url) || !cleanText(body.title, 300).trim()) return fail('url and title required');
     const track  = dropTrack(user, body);
     const status = await submitToPage(env, page, track);
@@ -4317,7 +4379,8 @@ async function submitToPage(env, page, track) {
   if (box.some(s => s.from.toLowerCase() === from
       && (s.track.url === track.url || (norm(track.title) && norm(s.track.title) === norm(track.title) && norm(s.track.artist) === norm(track.artist))))) return null;
   const sender = page.senders?.[from], team = Object.keys(page.team).filter(n => n !== from);
-  const auto = team.length > 0 && (page.autoSend || (sender?.status === 'accepted' && sender.trusted) || pageRank(page, from) >= PAGE_RANK.manager);
+  const solo = page.type === 'artist' && Object.keys(page.team).length === 1;   // the artist alone: nobody else to review it
+  const auto = team.length > 0 && (solo || page.autoSend || (sender?.status === 'accepted' && sender.trusted) || pageRank(page, from) >= PAGE_RANK.manager);
   const item = { id: track.id, track, from: track.senderUsername, at: track.receivedAt, status: auto ? 'approved' : 'pending', ...(auto ? { auto: true, to: team, decidedAt: Date.now() } : {}) };
   box.unshift(item);
   const gone = [];
@@ -4984,7 +5047,11 @@ async function handleForum(path, request, env, url, CORS) {
     if (!text && !body.track) return fail('Write something first');
     const as = await asPage(); if (as?.error) return fail(as.error, 403);
     const track = await attach(); if (track?.error) return fail(track.error, 403);
-    return out(await forum(env, { op: 'start', a: { ...a, as }, board: parts[1], title, body: text, track }).then(r => r.error ? fail(r.error, r.status) : r));
+    const r = await forum(env, { op: 'start', a: { ...a, as }, board: parts[1], title, body: text, track });
+    if (r.error) return fail(r.error, r.status);
+    if (as) { const pg = await loadPage(env, as.id); if (pg) await tellFollowers(env, pg, { type: 'forum_follow', from: me, url: '/#forum=t' + r.thread + '-' + r.post,
+      message: as.name + ' started a thread: “' + clipText(title, 80) + '”' }); }
+    return out(r);
   }
   if (parts[0] === 't' && parts[2] === 'posts') {            // POST /forum/t/<id>/posts { body, as?, track?, quote? }
     if (!text && !body.track) return fail('Write something first');

@@ -4677,6 +4677,7 @@ a.fo-row:hover { background: var(--s-2); }
 .pg-btn { padding: 8px 16px; border: 1px solid #5b6560; border-radius: 99px; background: none; color: var(--s-text); font: 600 13px/1.3 var(--s-font); white-space: nowrap; cursor: pointer; }
 .pg-btn:hover { border-color: var(--s-text); } .pg-btn:disabled { opacity: .45; cursor: default; }
 .pg-btn.main { border-color: var(--s-acc); background: var(--s-acc); color: #0a0c0b; }
+.pg-btn.on { border-color: var(--s-acc); color: var(--s-acc); }
 .pg-btn.danger { border-color: transparent; color: #ff8585; }
 .pg-tabs { display: flex; gap: 4px; padding: 6px 12px 0; border-bottom: 1px solid var(--s-line); overflow-x: auto; scrollbar-width: none; }
 .pg-tabs::-webkit-scrollbar { display: none; }
@@ -6570,7 +6571,8 @@ html.guest body > :not(#landing):not(#login-modal):not(#notif) { visibility: hid
       <div id="connect-search-results"></div>
       <section id="ppl-requests-section" class="ppl-req" style="display:none"><h3>Requests</h3><div id="connect-pending-list"></div></section>
       <section><h3>Connections <small id="ppl-conn-count"></small></h3><div id="connect-accepted-list"><p class="pg-empty">Log in to see your connections.</p></div></section>
-      <section id="ppl-labels-section" style="display:none"><h3>Labels</h3><div id="ppl-labels-list"></div></section>
+      <section id="ppl-labels-section" style="display:none"><h3>Artists &amp; labels you send to</h3><div id="ppl-labels-list"></div></section>
+      <section id="ppl-follow-section" style="display:none"><h3>Following</h3><div id="ppl-follow-list"></div></section>
       <section id="ppl-sent-section" style="display:none"><h3>Requests you sent</h3><div id="connect-sent-list"></div></section>
       <!-- Hidden stubs for compat -->
       <div hidden><span id="contacts-total-count"></span><div id="contacts-full-list"></div><input type="hidden" id="contact-search-input"><div id="contact-search-results"></div></div>
@@ -9098,6 +9100,15 @@ function reportPage() {
   pcReport({ kind: 'page', target: _page.id, name: _page.name, tracks: [], token: currentUser?.token || '' });
 }
 
+// PromoCat only: verify a page straight away (or take it back), without a request from its owner
+async function adminVerifyPage(id, on) {
+  if (!confirm(on ? 'Verify this page? It gets the gold check everywhere.' : 'Remove this page’s verification?')) return;
+  const { ok, data } = await api('POST', '/admin/claims', on ? { pageId: id, action: 'verify', direct: true } : { pageId: id, action: 'unverify' }).catch(() => ({}));
+  if (!ok) { notify('😾', data?.error || 'That didn’t work'); return; }
+  notify('✓', on ? 'Verified' : 'Verification removed');
+  await loadMyPages().catch(() => {});
+  openPage(id);
+}
 async function decideClaim(i, action) {
   const c = _claims[i]; if (!c) return;
   const removeOld = !!document.getElementById('claim-rm-' + i)?.checked;
@@ -12669,6 +12680,7 @@ async function loadMyPages() {
     myPages = data.pages;
     cacheSet(CACHE_PROFILES(), myPages);
     loadLabelConns();
+    loadFollowed();
   } catch(e) {
     const cached = cacheGet(CACHE_PROFILES());
     if (!myPages.length && Array.isArray(cached)) myPages = cached.filter(p => p?.type);
@@ -12895,7 +12907,7 @@ function renderPage() {
   if (!label && !p.myRole && currentUser) tabs.unshift(['shared', 'Shared with you' + (shared?.length ? ` <span class="side-badge">${shared.length}</span>` : '')]);
   if (canPage(p, 'manager')) tabs.push(['public', 'Public page']);
   if (p.myRole) tabs.push(['promos', 'Promos' + (p.pending ? ` <span class="side-badge">${p.pending}</span>` : '')], ['team', 'Team']);
-  if (label && canPage(p, 'manager')) tabs.splice(3, 0, ['senders', 'Senders' + (p.requests ? ` <span class="side-badge">${p.requests}</span>` : '')]);
+  if (canPage(p, 'manager')) tabs.splice(3, 0, ['senders', 'Senders' + (p.requests ? ` <span class="side-badge">${p.requests}</span>` : '')]);
   if (_pageTab === 'verify' && !pageCanVerify(p)) _pageTab = 'about';
   if (_pageTab !== 'verify' && !tabs.some(([k]) => k === _pageTab)) _pageTab = 'about';
   const claimBtn = pageCanVerify(p) && _pageTab !== 'verify'
@@ -12906,13 +12918,15 @@ function renderPage() {
       <button type="button" class="pg-back" onclick="showPagesHome()" aria-label="Back to all pages">‹</button>
       <div class="pg-pic ${p.type}">${p.photo ? `<img src="${esc(p.photo)}" alt="">` : ICON[label ? 'list' : 'star']}</div>
       <div class="pg-title"><small>${label ? 'Label' : 'Artist'}${p.verified ? ' · Verified' : p.myRole ? ' · <span class="pg-unv">Not verified yet</span>' : ' · <span class="pg-unv">Not verified</span>'}</small><h1>${esc(p.name)}${vMark(p)}</h1>
-        <p>${[p.handle ? '@' + p.handle : '', p.tagline, p.location, label && p.founded ? 'Since ' + p.founded : p.genre].filter(Boolean).map(esc).join(' · ')}</p></div>
+        <p>${[p.handle ? '@' + p.handle : '', p.tagline, p.location, label && p.founded ? 'Since ' + p.founded : p.genre, p.followers ? p.followers + (p.followers === 1 ? ' follower' : ' followers') : ''].filter(Boolean).map(esc).join(' · ')}</p></div>
     </div>
     ${p.takenDown ? `<p class="pg-down" role="status">This page was taken down after a report. Only its team and PromoCat can see it. Message PromoCat if this is a mistake.</p>` : ''}
     <div class="pg-acts">
       ${canPage(p, 'manager') ? `<button type="button" class="pg-btn main" onclick="editPage('${jsq(p.id)}')">Edit page</button>` : ''}
-      ${label && !p.myRole && currentUser ? labelConnectBtn(p.id, p.name, p.connection) : ''}
+      ${!p.myRole && currentUser && (p.promos !== 'off' || p.connection) ? labelConnectBtn(p.id, p.name, p.connection, p.promos) : ''}
+      ${!p.myRole && currentUser ? `<button type="button" class="pg-btn${p.following ? ' on' : ''}" aria-pressed="${!!p.following}" onclick="followPage('${jsq(p.id)}',${!p.following})">${p.following ? 'Following' : 'Follow'}</button>` : ''}
       ${claimBtn}
+      ${currentUser?.role === 'admin' ? `<button type="button" class="pg-btn" onclick="adminVerifyPage('${jsq(p.id)}',${!p.verified})">${p.verified ? 'Remove verification' : 'Verify this page'}</button>` : ''}
       ${!p.myRole && p.handle && p.publicPage ? `<button type="button" class="pg-btn" onclick="copyText('${jsq(publicUrl(p.handle))}','Link to ${jsq(p.name)}’s page copied')">Copy page link</button>` : ''}
       <button type="button" class="pg-btn" onclick="downloadEPK()">Press kit (PDF)</button>
       ${!p.myRole ? `<button type="button" class="pg-btn" onclick="reportPage()">Report</button>` : ''}
@@ -13087,7 +13101,7 @@ async function loadPageInbox() {
 function pagePromos(p) {
   if (!_pageInbox) return '<p class="pg-empty">Loading…</p>';
   const can = canPage(p, 'manager');
-  if (!_pageInbox.length) return `<p class="pg-empty">No promos yet. ${p.type === 'label' ? 'People connect with the label, then send it music.' : 'A connection can pick this page when they send you a track.'} Promos wait here for approval, then go to the team members you choose.</p>`;
+  if (!_pageInbox.length) return `<p class="pg-empty">No promos yet. ${pageTakes(p) === 'off' ? 'This page isn’t taking promos. Turn it on under Senders.' : pageTakes(p) === 'open' ? 'Anyone on PromoCat can send this page music.' : 'People connect with this page, then send it music.'} Promos wait here for approval, then go to the team members you choose.</p>`;
   return _pageInbox.map(s => {
     const size = Object.keys(p.team || {}).filter(u => u !== s.from.toLowerCase()).length;
     const state = s.status === 'pending' ? 'Waiting for approval' : s.status === 'declined' ? 'Declined by @' + esc(s.by)
@@ -13135,7 +13149,7 @@ function openPagePromoMenu(e, id) {
   openActionSheet(e, { title: s.track.title, sub: s.track.artist, art: s.track.artUrl }, [
     { icon: 'user', label: 'View @' + s.from, act: () => openUserProfile(s.from) },
     s.status !== 'pending' && { icon: 'chat', label: 'Reply to @' + s.from, act: () => replyToSender(id) },
-    _page.type === 'label' && { icon: trusted ? 'minus' : 'check', label: trusted ? 'Stop trusting @' + s.from : 'Always trust @' + s.from, act: () => senderAct(s.from.toLowerCase(), trusted ? 'untrust' : 'trust') },
+    { icon: trusted ? 'minus' : 'check', label: trusted ? 'Stop trusting @' + s.from : 'Always trust @' + s.from, act: () => senderAct(s.from.toLowerCase(), trusted ? 'untrust' : 'trust') },
   ]);
 }
 
@@ -13168,7 +13182,10 @@ function pageSenders(p) {
   const admin = canPage(p, 'admin');
   const all = Object.entries(p.senders).sort((a, b) => a[0].localeCompare(b[0])), ask = all.filter(([, s]) => s.status === 'pending'), on = all.filter(([, s]) => s.status === 'accepted');
   const who = (u, sub) => `<button type="button" class="pg-who" onclick="openUserProfile('${jsq(u)}')"><span><b>@${esc(u)}</b><small>${sub}</small></span></button>`;
+  const takes = pageTakes(p), opt = (v, t) => `<option value="${v}" ${takes === v ? 'selected' : ''}>${t}</option>`;
   return `
+    <label class="pg-opt"><span><b>Taking promos</b><small>${{ off: 'Nobody can send this page music.', connections: 'People ask to connect first, and you accept them.', open: 'Anyone on PromoCat can send music without asking. It waits for review here.' }[takes]}${admin ? '' : ' Only admins can change this.'}</small></span>
+      <select class="finput" style="width:auto" ${admin ? '' : 'disabled'} onchange="setPagePromos(this.value)" aria-label="Who can send this page promos">${opt('off', 'Off')}${opt('connections', 'Connections only')}${opt('open', 'Open to everyone')}</select></label>
     <label class="pg-opt"><span><b>Skip approval for everyone</b><small>${p.autoSend ? 'On. Every promo goes straight to the whole team.' : 'Off. Promos wait for a manager, except from senders you trust.'}${admin ? '' : ' Only admins can change this.'}</small></span>
       <input type="checkbox" ${p.autoSend ? 'checked' : ''} ${admin ? '' : 'disabled'} onchange="setAutoSend(this)"></label>
     ${ask.length ? '<h3>Requests</h3>' + ask.map(([u, s]) => `<div class="pg-row">${who(u, s.note ? '“' + esc(s.note) + '”' : 'Wants to send you promos')}
@@ -13176,7 +13193,7 @@ function pageSenders(p) {
     <h3>Connected senders</h3>
     ${on.map(([u, s]) => `<div class="pg-row">${who(u, s.trusted ? 'Trusted: skips approval' : 'Needs approval')}
       <button type="button" class="pg-btn" onclick="senderAct('${jsq(u)}','${s.trusted ? 'untrust' : 'trust'}')">${s.trusted ? 'Untrust' : 'Trust'}</button><button type="button" class="pg-btn" onclick="senderAct('${jsq(u)}','remove')">Remove</button></div>`).join('')
-      || `<p class="pg-empty">Nobody yet. People can find ${esc(p.name)} by searching in the People tab, then press Connect.</p>`}
+      || `<p class="pg-empty">Nobody yet. People can find ${esc(p.name)} in Search, then press Connect.</p>`}
     <p class="pg-hint">Promos from <b>trusted</b> senders go straight to the whole team. Everyone else’s wait in the Promos tab.</p>`;
 }
 function countRequests() {
@@ -13194,6 +13211,13 @@ async function senderAct(username, action) {
   renderPage();
   notify('✓', { accept: `@${username} can now send promos to ${_page.name}`, remove: `@${username} removed`, trust: `Promos from @${username} now go straight to the team`, untrust: `Promos from @${username} need approval again` }[action]);
 }
+const pageTakes = p => ['off', 'connections', 'open'].includes(p?.promos) ? p.promos : 'connections';
+async function setPagePromos(v) {
+  const id = _page.id, r = await pageCall('POST', '/settings', { promos: v });
+  if (_page?.id !== id) return;
+  if (r) _page.promos = r.promos;
+  renderPage();
+}
 async function setAutoSend(box) {
   const id = _page.id, r = await pageCall('POST', '/settings', { autoSend: box.checked });
   if (_page?.id !== id) return;
@@ -13201,10 +13225,41 @@ async function setAutoSend(box) {
   renderPage();
 }
 
+// ── Pages I follow ──
+let followedPages = [];
+async function loadFollowed() {
+  const user = currentUser?.username;
+  if (!user) return;
+  try {
+    const { ok, data } = await api('GET', '/pages/following', null);
+    if (!ok || !Array.isArray(data.pages) || currentUser?.username !== user) return;
+    followedPages = data.pages.sort((a, b) => a.name.localeCompare(b.name));
+  } catch(e) { return; }
+  renderFollowed();
+}
+function renderFollowed() {
+  const sec = document.getElementById('ppl-follow-section');
+  if (!sec) return;
+  sec.style.display = followedPages.length ? '' : 'none';
+  document.getElementById('ppl-follow-list').innerHTML = followedPages.map(l => labelRow({ ...l, name: l.name }, (l.handle ? '@' + esc(l.handle) + ' · ' : '') + pageKind(l),
+    `<button type="button" class="pg-btn" onclick="followPage('${jsq(l.id)}',false)">Unfollow</button>`)).join('');
+}
+async function followPage(id, on) {
+  try {
+    const { ok, data } = await api('POST', pageUrl(id, '/follow'), { on });
+    if (!ok) { notify('😾', data?.error || 'That didn\'t work'); return; }
+    const name = _page?.id === id ? _page.name : followedPages.find(p => p.id === id)?.name || 'this page';
+    notify('✓', on ? `Following ${name}. You'll hear about its new tracks and threads.` : `You've unfollowed ${name}`);
+    if (_page?.id === id) { _page.following = data.following; _page.followers = data.followers; renderPage(); }
+    await loadFollowed();
+  } catch(e) { notify('😾', 'Server unreachable'); }
+}
+
 // ── Labels I can send promos to ──
 let labelConns = [];             // [{ id, name, photo, status:'pending'|'accepted' }]
 let selectedLabels = new Set();  // ids ticked in Send a promo
-const labelAvatar = l => `<span class="ppl-av sq">${l.photo ? `<img src="${esc(l.photo)}" alt="">` : ICON.list}</span>`;
+const labelAvatar = l => `<span class="ppl-av${l.type === 'artist' ? '' : ' sq'}">${l.photo ? `<img src="${esc(l.photo)}" alt="">` : ICON[l.type === 'artist' ? 'star' : 'list']}</span>`;
+const pageKind = l => l.type === 'artist' ? 'Artist' : 'Label';
 const myLabels = () => labelConns.filter(l => l.status === 'accepted');
 // Every label gets its own steady colour
 const labelHue = id => [...String(id)].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 360, 7);
@@ -13223,7 +13278,7 @@ function renderLabelConns() {
   const ok = new Set(myLabels().map(l => l.id));
   for (const id of [...selectedLabels]) if (!ok.has(id)) selectedLabels.delete(id);
   document.getElementById('ppl-labels-section').style.display = labelConns.length ? '' : 'none';
-  document.getElementById('ppl-labels-list').innerHTML = labelConns.map(l => labelRow(l, l.status === 'pending' ? 'Waiting for a reply' : 'Label', l.status === 'pending'
+  document.getElementById('ppl-labels-list').innerHTML = labelConns.map(l => labelRow(l, l.status === 'pending' ? 'Waiting for a reply' : pageKind(l), l.status === 'pending'
     ? `<button type="button" class="pg-btn danger" onclick="labelConnect('${jsq(l.id)}','${jsq(l.name)}','cancel')">Cancel</button>`
     : `<button type="button" class="row-btn" onclick="sendPromoToLabel('${jsq(l.id)}')" title="Send a promo" aria-label="Send ${esc(l.name)} a promo">${ICON.send}</button>
        <button type="button" class="row-btn" onclick="openLabelMenu(event,'${jsq(l.id)}')" title="More" aria-label="More options for ${esc(l.name)}">${ICON.more}</button>`)).join('');
@@ -13232,14 +13287,16 @@ function renderLabelConns() {
 const labelRow = (l, sub, acts) => `<div class="ppl-row"><button type="button" class="ppl-who" onclick="openPage('${jsq(l.id)}')">${labelAvatar(l)}<span><b>${esc(l.name)}</b><small>${sub}</small></span></button><span class="ppl-acts">${acts}</span></div>`;
 function openLabelMenu(e, id) {
   const l = labelConns.find(x => x.id === id);
-  if (l) openActionSheet(e, { title: l.name, sub: 'Label', artHtml: labelAvatar(l) }, [
-    { icon: 'info', label: 'Open label page', act: () => openPage(id) },
+  if (l) openActionSheet(e, { title: l.name, sub: pageKind(l), artHtml: labelAvatar(l) }, [
+    { icon: 'info', label: 'Open page', act: () => openPage(id) },
     { icon: 'send', label: 'Send a promo', act: () => sendPromoToLabel(id) },
     { icon: 'trash', label: 'Remove connection', danger: true, act: () => labelConnect(id, l.name, 'cancel', true) },
   ]);
 }
-function labelConnectBtn(id, name, status) {
+function labelConnectBtn(id, name, status, promos) {
   const b = (cls, text, act) => `<button type="button" class="pg-btn${cls}" onclick="${act}">${text}</button>`, args = `'${jsq(id)}','${jsq(name)}'`;
+  if (promos === 'off') return status ? b('', status === 'pending' ? 'Cancel request' : 'Disconnect', `labelConnect(${args},'cancel',${status === 'accepted'})`) : '';
+  if (!status && promos === 'open') return b(' main', 'Send a promo', `openPageSend(${args})`);
   return status === 'accepted' ? b(' main', 'Send a promo', `sendPromoToLabel('${jsq(id)}')`) + b('', 'Disconnect', `labelConnect(${args},'cancel',true)`)
     : status === 'pending' ? b('', 'Cancel request', `labelConnect(${args},'cancel')`) : b(' main', 'Connect', `labelConnect(${args},'request')`);
 }
@@ -13255,9 +13312,18 @@ async function labelConnect(id, name, action, ask) {
     if (q.value.trim()) searchConnectUsers(q.value);
   } catch(e) { notify('😾', 'Server unreachable'); }
 }
+// A page open to everyone: no request to wait for, so connect and go straight to sending
+async function openPageSend(id, name) {
+  try {
+    const { ok, data } = await api('POST', pageUrl(id, '/connect'), { action: 'request' });
+    if (!ok) { notify('😾', data?.error || 'That didn\'t work'); return; }
+  } catch(e) { notify('😾', 'Server unreachable'); return; }
+  await loadLabelConns();
+  sendPromoToLabel(id);
+}
 async function sendPromoToLabel(id) {
   if (!myLabels().some(l => l.id === id)) await loadLabelConns();
-  if (!myLabels().some(l => l.id === id)) { notify('😾', 'Connect with this label first'); return; }
+  if (!myLabels().some(l => l.id === id)) { notify('😾', 'Connect with this page first'); return; }
   selectedLabels.add(id);
   switchTab('connections');
   switchPeopleTab('promo');
@@ -16779,7 +16845,7 @@ function renderContacts() {
   if (!el) return;
   const y = el.scrollTop, linked = new Set((window._connectedCache || []).map(_contactKey));
   el.innerHTML = myLabels().map(l => `
-    <div class="pk-row"><label class="pk-hit tap"><input type="checkbox" ${selectedLabels.has(l.id) ? 'checked' : ''} onchange="toggleLabelSelect('${jsq(l.id)}',this.checked)">${labelAvatar(l)}<span class="pk-text"><b>${esc(l.name)}</b><small>Label</small></span></label></div>`).join('') +
+    <div class="pk-row"><label class="pk-hit tap"><input type="checkbox" ${selectedLabels.has(l.id) ? 'checked' : ''} onchange="toggleLabelSelect('${jsq(l.id)}',this.checked)">${labelAvatar(l)}<span class="pk-text"><b>${esc(l.name)}</b><small>${pageKind(l)}</small></span></label></div>`).join('') +
     contacts.map((c, i) => ({ c, i })).sort((a, b) => (a.c.name || '').localeCompare(b.c.name || '')).map(({ c, i }) => `
     <div class="pk-row"><label class="pk-hit tap"><input type="checkbox" ${selectedContacts.has(i) ? 'checked' : ''} onchange="toggleContactSelect(${i})">${personAvatar(c)}<span class="pk-text"><b>${esc(c.name || c.username || c.email)}</b><small>${c.username ? '@' + esc(c.username) + ' · PromoCat inbox' : esc(c.email || '') + ' · Email'}</small></span></label>${c.username && linked.has(_contactKey(c)) ? '' : `<button type="button" class="row-btn" onclick="removeContact(${i})" title="Delete contact" aria-label="Delete ${esc(c.name || c.email)}">${ICON.trash}</button>`}</div>`).join('')
     || '<p class="pg-empty">Nobody here yet. Connect with people in the People tab, or add an email address below.</p>';
@@ -20653,7 +20719,7 @@ async function refreshDropConnections() {
 function renderDropPicker(picker, t, trackIdx) {
   const listHtml = myLabels().map(l => `
         <div class="drop-picker-user">
-          <div class="drop-picker-uname">${esc(l.name)} <span style="opacity:.65;font-weight:400">label</span></div>
+          <div class="drop-picker-uname">${esc(l.name)} <span style="opacity:.65;font-weight:400">${pageKind(l).toLowerCase()}</span></div>
           <button class="drop-picker-send" onclick="openDropPerm('','${jsq(l.name)}',${trackIdx},'${jsq(l.id)}');event.stopPropagation();">📬 DROP</button>
         </div>`).join('') + (_dropConnections.length
     ? _dropConnections.map(c => `
@@ -21081,7 +21147,7 @@ function renderUserNotifList() {
     const isCodeUsed      = n.type === 'new_user';
     const isChat          = n.type === 'chat';
     const isAnnounce      = n.type === 'announcement';
-    const pageTab         = { page_team: 'team', page_promo: 'promos', page_roster_invite: 'labels', page_roster: 'roster', page_connect: 'senders', page_connected: 'about' }[n.type]
+    const pageTab         = { page_team: 'team', page_promo: 'promos', page_roster_invite: 'labels', page_roster: 'roster', page_connect: 'senders', page_connected: 'about', page_news: 'about' }[n.type]
                             || (isAnnounce && n.pageId ? (n.pageTab === 'verify' ? 'verify' : 'about') : undefined);
     const isShareFb       = n.type === 'share_feedback';
     const isPageReply     = n.type === 'page_promo_approved' || n.type === 'page_promo_declined' || n.type === 'page_promo_reply';
@@ -21143,7 +21209,7 @@ function renderUserNotifList() {
       track_drop: '📬', track_submitted: '📬',
       feedback: '⭐', share_feedback: '⭐', share_link: '🎧', new_user: '🆕',
       access_request: '🤝', access_granted: '✅',
-      chat: '💬', announcement: '📢', forum_reply: '🗨️', forum_mod: '🛡️', flag: '🚩', takedown: '🚩', report_reply: '🚩',
+      chat: '💬', announcement: '📢', forum_reply: '🗨️', forum_follow: '🗨️', forum_mod: '🛡️', page_news: '⭐', flag: '🚩', takedown: '🚩', report_reply: '🚩',
     }[n.type] || esc(n.icon || '🔔');
     const typeTitle = {
       connection_request: 'Connection Request',
