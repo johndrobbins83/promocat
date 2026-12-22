@@ -4421,8 +4421,8 @@ async function addNotification(env, username, notif) {
     await sendPushNotification(env, username, {
       title: announce && notif.title || 'PromoCat',
       body:  notif.message || notif.body || 'You have a new notification',
-      icon:  '/favicon.png',
-      badge: '/favicon.png',
+      icon:  '/icons/icon-192.png',
+      badge: '/icons/badge-96.png',
       tag:   announce ? 'announce-' + (notif.batch || now) : notif.type || 'promocat-notif',   // one announcement doesn't replace another
       ...(notif.url ? { url: notif.url } : {}),
     });

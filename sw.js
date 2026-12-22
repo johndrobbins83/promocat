@@ -22,8 +22,8 @@ self.addEventListener('push', e => {
   const title   = data.title || 'PromoCat';
   const options = {
     body:    data.body    || '',
-    icon:    data.icon    || '/favicon.png',
-    badge:   data.badge   || '/favicon.png',
+    icon:    data.icon    || '/icons/icon-192.png',
+    badge:   data.badge   || '/icons/badge-96.png',
     tag:     data.tag     || 'promocat-notif',
     data:    data.url     ? { url: data.url } : {},
     vibrate: [100, 50, 100],
