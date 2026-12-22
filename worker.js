@@ -819,7 +819,7 @@ async function handleRequest(request, env) {
       if (!user) return json({ error: 'Unauthorised' }, 401, CORS);
       const body = await request.json().catch(() => ({}));
       const items = Array.isArray(body.items) ? body.items.slice(0, 300) : [];
-      const memo = { conn: {}, page: {} }, exp = passExp(), passes = {};
+      const memo = { page: {} }, exp = passExp(), passes = {};
       for (const it of items) {
         const u = String(it?.u || ''), key = audioKeyOf(u);
         if (!key || passes[u]) continue;
@@ -2058,6 +2058,9 @@ audio.addEventListener('timeupdate',()=>{
       const { permission, pageId } = body;
       const url = cleanUrl(body.url), title = cleanText(body.title, 300).trim(), artist = cleanText(body.artist, 300);
       if (!url || !title) return json({ error: 'url and title required' }, 400, CORS);
+      const sentKey = audioKeyOf(url);
+      if (sentKey && sentKey.split('/')[0] !== user.username.toLowerCase() && user.role !== 'admin')
+        return json({ error: 'You can only send your own tracks. Ask whoever sent you this one to send it.' }, 403, CORS);
 
       // Sent to one of the target's pages: goes to that page's shared inbox for approval
       let page = null;
@@ -2072,6 +2075,8 @@ audio.addEventListener('timeupdate',()=>{
 
       if (!Array.isArray(targetData.inbox)) targetData.inbox = [];
       const track = dropTrack(user, body);
+      const tag = await artistPageFor(env, user.username, track.artist);
+      if (tag) { track.artistPage = tag.id; track.artistPageName = tag.name; }
       // ── DUPLICATE CHECK ──
       // A drop is a duplicate if the same sender already has a track in the inbox
       // matching on: URL (exact) OR (title + artist normalized match)
@@ -2104,6 +2109,7 @@ audio.addEventListener('timeupdate',()=>{
       } else {
         targetData.inbox.push(track);
         await saveUser(env, targetData);
+        await grantHear(env, targetUsername, track.url);
         await addNotification(env, targetUsername, {
           type:    'track_drop',
           from:    user.username,
@@ -2813,12 +2819,39 @@ function audioKeyOf(u) {
 async function audioUrl(env, key, exp = passExp()) { return API_ORIGIN + '/audio/' + key + '?e=' + exp + '&t=' + await audioHmac(env, 'a|' + key + '|' + exp); }
 // Who may hear a file: whoever uploaded it, admins, the people they're connected with (only they
 // can be sent it), and the team of a label page it was submitted to.
+// The files someone was sent: written only here, by the server, when a track is delivered to them,
+// so nothing an app sends can add to it. Being connected with someone isn't enough to hear their files.
+async function gotKeys(env, me) {
+  const had = await kvJson(env, 'got:' + me, null);
+  if (Array.isArray(had)) return new Set(had);
+  // The first time: what they've already been sent by people they're connected with (they could hear
+  // all of that until now), from their inbox and from tracks they saved out of it
+  const u = await loadUser(env, me), keys = new Set(), conn = {};
+  for (const t of [...(u?.inbox || []), ...(u?.playlist || [])]) {
+    const k = audioKeyOf(t?.url), o = k ? k.split('/')[0] : '';
+    if (!o || o === me || o === 'clips') continue;
+    if (!(o in conn)) conn[o] = (await kvJson(env, connectionKey(me, o), null))?.status === 'accepted';
+    if (conn[o]) keys.add(k);
+  }
+  await env.PROMOCAT_KV.put('got:' + me, JSON.stringify([...keys]));
+  return keys;
+}
+async function grantHear(env, username, url) {
+  const me = String(username || '').toLowerCase(), key = audioKeyOf(url);
+  if (!me || !key || key.split('/')[0] === me) return;
+  for (let i = 0; i < 3; i++) {   // re-read after writing: two deliveries at once mustn't lose one
+    const g = await gotKeys(env, me);
+    if (g.has(key)) return;
+    g.add(key);
+    await env.PROMOCAT_KV.put('got:' + me, JSON.stringify([...g].slice(-20000)));
+  }
+}
 async function canHear(env, user, key, pageId, memo) {
   const me = user.username.toLowerCase(), owner = key.split('/')[0];
   if (!owner || owner === 'clips') return false;
   if (owner === me || user.role === 'admin') return true;
-  if (!(owner in memo.conn)) memo.conn[owner] = (await kvJson(env, connectionKey(me, owner), null))?.status === 'accepted';
-  if (memo.conn[owner]) return true;
+  if (!memo.got) memo.got = await gotKeys(env, me);
+  if (memo.got.has(key)) return true;
   if (typeof pageId === 'string' && /^[\w-]{1,80}$/.test(pageId)) {
     if (!(pageId in memo.page)) {
       const p = await loadPage(env, pageId);
@@ -2918,7 +2951,7 @@ async function handleShare(path, request, env, url, CORS) {
     if (!t) return fail('Track not found', 404);
     const key = audioKeyOf(t.url);
     // a link plays only files its sender may hear: nobody can put someone else's file in a playlist to get it out
-    if (key && !await canHear(env, { username: v.main.owner, role: roleOf({ username: v.main.owner }) }, key, undefined, { conn: {}, page: {} })) return fail('Track not found', 404);
+    if (key && !await canHear(env, { username: v.main.owner, role: roleOf({ username: v.main.owner }) }, key, undefined, { page: {} })) return fail('Track not found', 404);
     if (m === 'c') return key ? serveR2(env, clipKey(key), request, CORS) : fail('No preview', 404);
     if (key) return serveR2(env, key, request, CORS);
     // a track linked from elsewhere is relayed, so its address stays private too
@@ -3473,6 +3506,18 @@ function pageLimits(role) {
   return { artist: 1, label: 0 };
 }
 
+// "Kez", "Kez feat. Ana" and "Ana & Kez" are all by the Kez page
+const artistParts = a => String(a || '').split(/\s*(?:,|&|\+|\/|;|\bx\b|\bfeat\.?|\bft\.?|\bfeaturing\b|\bwith\b|\bvs\.?)\s*/i).map(nameKey).filter(Boolean);
+const byArtist = (artist, page) => artistParts(artist).includes(nameKey(page.name));
+// Which of the sender's artist pages a track belongs to, from its artist name
+async function artistPageFor(env, username, artist) {
+  const me = username.toLowerCase();
+  for (const id of await ensureUserPages(env, me)) {
+    const p = await loadPage(env, id);
+    if (p?.type === 'artist' && p.team[me] && byArtist(artist, p)) return p;
+  }
+  return null;
+}
 const pageCard = p => ({ id: p.id, type: p.type, name: p.name, tagline: p.tagline || '', photo: p.photo || '', verified: !!p.verified });
 
 async function areConnected(env, a, b) {
@@ -3723,6 +3768,16 @@ async function handlePages(path, request, env, url, CORS) {
     return ok();
   }
 
+  // GET /pages/:id/shared — which tracks in my inbox this artist's team sent me (ids only: the app has them)
+  if (sub === 'shared' && method === 'GET') {
+    const u = await loadUser(env, me), ids = [];
+    for (const t of u?.inbox || []) {
+      const from = String(t.senderUsername || '').toLowerCase();
+      if (t.artistPage === page.id || (!t.artistPage && page.team[from] && byArtist(t.artist, page))) ids.push(t.id);
+    }
+    return ok({ ids });
+  }
+
   // POST /pages/:id/claim { note, proof, cancel } — this is me / us: verify the page (and give it to me if it isn't mine)
   // The request carries a code to put on an account only the real artist or label controls (an Instagram
   // bio, SoundCloud, Bandcamp, their website); PromoCat checks it there before approving.
@@ -3936,6 +3991,7 @@ async function deliverPromo(env, page, item, names, quiet) {
       if (member.inbox.some(t => t.id === item.id)) return 0;
       member.inbox.push({ ...item.track, viaPage: page.id, viaPageName: page.name, viaPageType: page.type, receivedAt: Date.now(), rating: null, feedback: '' });
       await saveUser(env, member);
+      await grantHear(env, name, item.track.url);
       if (name !== quiet) await addNotification(env, name, { type: 'track_drop', from: item.from, trackId: item.id,
         title: page.name, message: `New promo for ${page.name}: "${item.track.title}"` });
       return 1;

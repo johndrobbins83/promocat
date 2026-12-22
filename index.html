@@ -12394,7 +12394,7 @@ async function openPage(id, tab) {
   _openPageId = id;
   _page = myPages.find(p => p.id === id) || null;
   _pageTab = tab || 'about';
-  _pageInbox = null; _share = null;
+  _pageInbox = null; _share = null; _pageTabChosen = !!tab;
   if (_page) renderPage(); else document.getElementById('page-view').innerHTML = '<p class="pg-empty">Loading…</p>';
   showPagesView('page');
   if (document.querySelector('.tab-panel.active')?.id !== 'panel-artist') switchTab('artist');
@@ -12415,9 +12415,36 @@ async function refreshPage(id) {
   _page = { ...res.data.page, pending: myPages.find(p => p.id === id)?.pending || 0 };
   countRequests();
   renderPage();
+  if (_page.type === 'artist' && !_page.myRole && currentUser) loadPageShared(id);
 }
 
+// What this artist's team sent me: only those tracks, from my own inbox
+const _pageShared = {};
+async function loadPageShared(id) {
+  let r; try { r = await api('GET', pageUrl(id, '/shared'), null); } catch(e) { r = { ok: false }; }
+  if (!r.ok) return;
+  const first = !(id in _pageShared);
+  _pageShared[id] = r.data.ids || [];
+  if (_page?.id !== id) return;
+  if (first && _pageShared[id].length && _pageTab === 'about' && !_pageTabChosen) _pageTab = 'shared';
+  renderPage();
+}
+let _pageTabChosen = false;
+function pageShared(p) {
+  const ids = _pageShared[p.id];
+  if (!ids) return '<p class="pg-empty">Loading…</p>';
+  const rows = ids.map(id => [inbox.findIndex(t => t.id === id), id]).filter(([i]) => i >= 0);
+  if (!rows.length) return `<p class="pg-empty">${esc(p.name)} hasn’t sent you any tracks yet. When they do, they’ll be here as well as in your Promos.</p>`;
+  const q = JSON.stringify(rows.map(r => r[1])).replace(/"/g, '&quot;');
+  const playing = i => inboxCurIdx === i && !audio.paused;
+  return `<div class="pg-acts" style="padding:0 0 10px"><button type="button" class="pg-btn main" onclick="_userHasInteracted=true;loadInboxTrack(${rows[0][0]},${q})">Play all</button></div>
+    ${rows.map(([i]) => { const t = inbox[i]; return `<div class="pg-row">
+      <button type="button" class="pg-play" aria-label="${playing(i) ? 'Playing' : 'Play'} ${esc(t.title)}" onclick="_userHasInteracted=true;loadInboxTrack(${i},${q})">${ICON.play || '▶'}</button>
+      <span><b>${esc(t.title)}</b><small>${[t.artist, t.genre, t.receivedAt ? 'Sent ' + new Date(t.receivedAt).toLocaleDateString() : ''].filter(Boolean).map(esc).join(' · ')}</small></span></div>`; }).join('')}
+    <p class="pg-hint">Only you see these: the tracks ${esc(p.name)} sent you. Nobody else can open them from this page.</p>`;
+}
 function setPageTab(tab) {
+  _pageTabChosen = true;
   _pageTab = tab;
   renderPage();
   if (tab === 'promos') loadPageInbox();
@@ -12426,6 +12453,8 @@ function setPageTab(tab) {
 function renderPage() {
   const p = _page, label = p.type === 'label';
   const tabs = [['about', 'About'], [label ? 'roster' : 'labels', label ? 'Roster' : 'Labels']];
+  const shared = _pageShared[p.id];
+  if (!label && !p.myRole && currentUser) tabs.unshift(['shared', 'Shared with you' + (shared?.length ? ` <span class="side-badge">${shared.length}</span>` : '')]);
   if (p.myRole) tabs.push(['promos', 'Promos' + (p.pending ? ` <span class="side-badge">${p.pending}</span>` : '')], ['team', 'Team']);
   if (label && canPage(p, 'manager')) tabs.splice(3, 0, ['senders', 'Senders' + (p.requests ? ` <span class="side-badge">${p.requests}</span>` : '')]);
   if (_pageTab === 'verify' && !pageCanVerify(p)) _pageTab = 'about';
@@ -12449,7 +12478,7 @@ function renderPage() {
         : p.myRole ? `<button type="button" class="pg-btn danger" onclick="removeTeamMember('${jsq(currentUser.username.toLowerCase())}')">Leave</button>` : ''}
     </div>
     <div class="pg-tabs" role="tablist">${tabs.map(([k, t]) => `<button type="button" role="tab" aria-selected="${k === _pageTab}" onclick="setPageTab('${k}')">${t}</button>`).join('')}</div>
-    <div class="pg-body">${{ verify: pageVerify, about: pageAbout, roster: pageLinked, labels: pageLinked, promos: pagePromos, senders: pageSenders, team: pageTeam }[_pageTab](p)}</div>`;
+    <div class="pg-body">${{ verify: pageVerify, shared: pageShared, about: pageAbout, roster: pageLinked, labels: pageLinked, promos: pagePromos, senders: pageSenders, team: pageTeam }[_pageTab](p)}</div>`;
 }
 
 // ── Verification: the owner asks for the tick; the real artist or label claims a page someone else made ──
@@ -13718,7 +13747,7 @@ setInterval(() => { prepareUpcoming().catch(() => {}); }, 3000);
 function nextTrack() {
   // Promo playing: advance within the inbox
   if (inboxCurIdx >= 0 && inbox.length) {
-    loadInboxTrack((inboxCurIdx + 1) % inbox.length);
+    loadInboxTrack(inboxStep(1), _inboxQueue);
     return;
   }
   if (!playlist.length) return;
@@ -13741,7 +13770,7 @@ function prevTrack() {
   // Promo playing: go back within the inbox
   if (inboxCurIdx >= 0 && inbox.length) {
     if (audio.currentTime > 3) { audio.currentTime = 0; return; }
-    loadInboxTrack((inboxCurIdx - 1 + inbox.length) % inbox.length);
+    loadInboxTrack(inboxStep(-1), _inboxQueue);
     return;
   }
   if (!playlist.length) return;
@@ -18510,7 +18539,16 @@ async function renderSentTracks() {
     </div>`).join('');
 }
 
-function loadInboxTrack(i) {
+// Played from a list of some of them (an artist's "Shared with you"): next and previous stay in it
+let _inboxQueue = null;
+function inboxStep(dir) {
+  const ids = _inboxQueue, cur = inbox[inboxCurIdx]?.id, at = ids ? ids.indexOf(cur) : -1;
+  if (at < 0) return (inboxCurIdx + dir + inbox.length) % inbox.length;
+  for (let n = 1; n <= ids.length; n++) { const i = inbox.findIndex(t => t.id === ids[(at + dir * n + ids.length * n) % ids.length]); if (i >= 0) return i; }
+  return inboxCurIdx;
+}
+function loadInboxTrack(i, queue) {
+  _inboxQueue = queue === undefined ? null : queue;
   // Mark as listened and remove the green dot immediately from the DOM
   if (!inbox[i].listened) {
     inbox[i].listened = true;
