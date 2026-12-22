@@ -2943,7 +2943,8 @@ async function handleShare(path, request, env, url, CORS) {
     if (v.state !== 'ok') return fail({ off: 'This link has been turned off', expired: 'This link has expired', password: 'This link needs a password' }[v.state], v.state === 'password' ? 401 : 410, { state: v.state });
     const mine = me === v.main.owner.toLowerCase();
     if (mine) await indexShare(env, v.main); // links from before there was an index
-    const full = mine || (!!me && !!v.link.member && me === v.link.member);
+    // previews for everyone, the sender included (so they hear what listeners hear), but the person a link was made for
+    const full = !!me && !!v.link.member && me === v.link.member;
     return done({ name: v.main.name, tracks: await shareTracks(env, slug, v.main, full), full, forSomeone: !!v.link.member,
       skin: v.main.skin || null, cat: await ownerCat(env, v.main.owner), mine, you: me ? await memberName(env, me) : '', ...(token ? { token } : {}) });
   }

@@ -1326,7 +1326,7 @@ function openPlaylist(data) {
     // Everyone but the person the link was made for hears 30-second previews
     const pv = document.getElementById('pv-note'), back = encodeURIComponent(location.pathname + location.hash);
     pv.hidden = !!data.full;
-    if (!data.full) pv.innerHTML = data.forSomeone
+    if (!data.full) pv.innerHTML = data.mine ? 'Your link: you’re hearing what listeners hear, 30-second previews.' : data.forSomeone
       ? (data.you ? 'These are 30-second previews. This link was made for someone else.' : `These are 30-second previews. If this link was made for you, <a href="/?next=${back}">sign in to PromoCat</a> to hear the full tracks.`)
       : 'These are 30-second previews.';
     document.getElementById('loading-screen').style.display = 'none';
