@@ -867,6 +867,14 @@ body.disco-mode .disco-ball-wrap { display: flex; }
   border: 1px solid color-mix(in srgb, var(--lcd-green) 30%, transparent);
 }
 .viz-pop-btn { margin-left: 6px; } @media (max-width: 899px) { .viz-pop-btn { display: none; } }
+/* The views: one dropdown, so the row stays small however many views there are */
+.viz-pick { position: relative; display: inline-flex; align-items: center; }
+.viz-pick select { appearance: none; -webkit-appearance: none; font: 600 9px/1 Inter, sans-serif; letter-spacing: .6px; padding: 4px 20px 4px 7px; border-radius: 3px; cursor: pointer;
+  background: rgba(0,0,0,.55); color: var(--lcd-green); border: 1px solid color-mix(in srgb, var(--lcd-green) 45%, transparent); }
+.viz-pick select:focus-visible { outline: 2px solid var(--lcd-green); outline-offset: 1px; }
+.viz-pick select option { background: #0b0f0c; color: var(--lcd-green); }
+.viz-pick::after { content: ''; position: absolute; right: 7px; top: 50%; width: 5px; height: 5px; margin-top: -4px; border: solid var(--lcd-green); border-width: 0 1.5px 1.5px 0; transform: rotate(45deg); pointer-events: none; }
+@media (max-width: 899px) { .viz-pick select { font-size: 11px; padding: 6px 24px 6px 9px; } .viz-pick::after { right: 9px; } }
 .vp-spot { order: 3; flex: 1.15 1 0; min-height: 0; display: flex; align-items: center; justify-content: center; gap: 10px; font: 500 12px/1.3 Inter, sans-serif; color: var(--lcd-green); opacity: .7; }
 body.viz-popped .viz-pop-btn { display: none; }
 #viz-pop { position: fixed; z-index: 99980; left: 12vw; top: 10vh; width: 76vw; height: 72vh; min-width: 320px; min-height: 220px; max-width: 100vw; max-height: 100vh;
@@ -9774,14 +9782,21 @@ const VIZ_MODES = [
   { id: 'scope',    label: 'SCOPE' },
   { id: 'xy',       label: 'STEREO' },
   { id: 'dance',    label: 'DANCER' },
+  { id: 'cover',    label: 'COVER' },
   { id: 'meter',    label: 'LUFS' },
   { id: 'wave',     label: 'WAVE' },
 ];
 let vizMode = (() => { try { const m = localStorage.getItem('pc_viz_mode'); return VIZ_MODES.some(x => x.id === m) ? m : 'spectrum'; } catch (e) { return 'spectrum'; } })();
 // Desktop has room for both: waveform + levels above, and one of these below
-const _vizDesk = matchMedia('(min-width: 900px)'), VIZ_LIVE = ['spectrum', 'scope', 'xy', 'dance'];
+const _vizDesk = matchMedia('(min-width: 900px)'), VIZ_LIVE = ['spectrum', 'scope', 'xy', 'dance', 'cover'];
 const vizShown = () => _vizDesk.matches && !VIZ_LIVE.includes(vizMode) ? 'spectrum' : vizMode;
-function markVizMode() { for (const d of [document, _vizPop?.doc].filter(Boolean)) d.querySelectorAll('.viz-mode-btn[data-mode]').forEach(b => b.classList.toggle('on', b.dataset.mode === vizShown())); }
+function markVizMode() {
+  for (const d of [document, _vizPop?.doc].filter(Boolean)) d.querySelectorAll('.viz-mode-btn[data-mode]').forEach(b => b.classList.toggle('on', b.dataset.mode === vizShown()));
+  const sel = document.getElementById('viz-mode-sel');   // the dropdown: on a desktop only the views that fit under the waveform
+  if (sel) { const list = VIZ_MODES.filter(m => !_vizDesk.matches || VIZ_LIVE.includes(m.id)), key = list.map(m => m.id).join();
+    if (sel.dataset.list !== key) { sel.dataset.list = key; sel.innerHTML = list.map(m => '<option value="' + m.id + '">' + m.label + '</option>').join(''); }
+    sel.value = vizShown(); }
+}
 _vizDesk.addEventListener('change', () => { markVizMode(); vizDraw(performance.now()); });
 const VIZ_MAX_SEC = 30 * 60;   // longer than this (DJ mixes) → waveform only, to cap memory
 
@@ -9881,7 +9896,37 @@ async function pcmFromBufferAsync(buf, url) {
       R[i] = r >= 1 ? 32767 : r <= -1 ? -32767 : r * 32767;
     }
   }
-  return { url, sr, L, R, n, mono: L0 === R0 };
+  const out = { url, sr, L, R, n, mono: L0 === R0, pk: null };
+  peakMap(L0, R0, f, n).then(pk => { out.pk = pk; }).catch(() => {});   // after the waveform shows: until then the meter reads the copy
+  return out;
+}
+// The meter's peaks, from the full-quality samples: the copy above is capped at 0 dB and averaged, so it
+// can't show a track going over. For each block of PK_BLOCK drawing samples, the highest sample on each
+// side, and where samples run hot the true peak between them too (4× oversampled, as the track analysis does).
+const PK_BLOCK = 64;
+async function peakMap(L0, R0, f, n) {
+  const nb = Math.ceil(n / PK_BLOCK), out = { L: new Float32Array(nb), R: new Float32Array(nb), block: PK_BLOCK };
+  const taps = 48, h = [], mid = (taps - 1) / 2, phases = [];
+  for (let i = 0; i < taps; i++) { const m = i - mid, x = Math.PI * m / 4; h.push((Math.abs(m) < 1e-9 ? 1 : Math.sin(x) / x) * 0.5 * (1 - Math.cos(2 * Math.PI * (i + 0.5) / taps))); }
+  for (let p = 0; p < 4; p++) { const a = []; let t = 0; for (let i = p; i < taps; i += 4) { a.push(h[i]); t += h[i]; } phases.push(a.map(v => v / t)); }
+  const T = phases[0].length, hot = 0.7, len = L0.length, span = PK_BLOCK * f;
+  let t0 = performance.now();
+  for (const [src, dst] of R0 === L0 ? [[L0, out.L]] : [[L0, out.L], [R0, out.R]]) {
+    for (let b = 0; b < nb; b++) {
+      if (performance.now() - t0 > 12) { await new Promise(r => setTimeout(r, 0)); t0 = performance.now(); }
+      const a = b * span, e = Math.min(len, a + span);
+      let m = 0;
+      for (let j = a; j < e; j++) { const v = src[j] < 0 ? -src[j] : src[j]; if (v > m) m = v; }
+      if (m >= hot) for (let j = Math.max(a, T); j < e; j++) {   // between two big samples the wave can rise higher than either
+        const c = j - (T >> 1), x0 = src[c] < 0 ? -src[c] : src[c], x1 = src[c + 1] < 0 ? -src[c + 1] : src[c + 1];
+        if (x0 < hot && x1 < hot) continue;
+        for (let p = 1; p < 4; p++) { const q = phases[p]; let acc = 0; for (let k = 0; k < T; k++) acc += q[k] * src[j - k]; if (acc < 0) acc = -acc; if (acc > m) m = acc; }
+      }
+      dst[b] = m;
+    }
+  }
+  if (R0 === L0) out.R = out.L;
+  return out;
 }
 // Recent tracks' samples, so going to the next (or back to the last) track shows its
 // waveform and live view at once. Kept within a memory budget; the playing one always stays.
@@ -10067,7 +10112,7 @@ function vizDraw(now) {
   const msg = cap ? '' : loading ? 'Loading live view…' : _vizPcm?.none ? 'Live view unavailable for this track' : pcm && !inRange ? 'Live view covers the first part only' : '';
   const src = live ? pcm : cap || VIZ_QUIET, center = cap && !live ? cap.n - 1 : Math.floor(t * src.sr);   // always the chosen view, quiet until its samples load
   const levels = split || mode === 'wave';
-  if (levels || !(live || cap || loading || mode === 'dance')) {   // the dancer needs only the beat grid
+  if (levels || !(live || cap || loading || mode === 'dance' || mode === 'cover')) {   // the dancer needs only the beat grid, the cover nothing
     const EH = eqCanvas.height, top = levels ? Math.round(EH * wavePart(EH / dpr)) : EH;
     paintWaveform(top);
     if (levels) vizLevels(eqCtx, eqCanvas.width, top, EH, dpr, live ? vizMeasure(dt, pcm, center, now) : null, col);
@@ -10078,8 +10123,9 @@ function vizDraw(now) {
   else if (mode === 'scope') vizScope(g, W, H, dpr, src, center, col);
   else if (mode === 'xy') vizXY(g, W, H, dpr, src, center, col);
   else if (mode === 'dance') vizDancer(g, W, H, dpr, dt, src, center, col, t);
+  else if (mode === 'cover') vizCover(g, W, H, dpr, dt, src, center, col);
   else if (mode === 'meter') vizLoudness(g, W, H, dpr, dt, src, center, col, now);
-  if (msg && mode !== 'meter') vizLabel(g, msg, W, H, dpr, col.text);
+  if (msg && mode !== 'meter' && mode !== 'cover') vizLabel(g, msg, W, H, dpr, col.text);
   if (split) return;   // the waveform above shows the position
 
   // thin progress strip along the bottom so the position is always visible
@@ -11163,14 +11209,37 @@ function vizMeasure(dt, pcm, center, now) {
   const w = Math.floor(pcm.sr * 0.03);
   let pl = 0, pr = 0;
   for (let i = center - w; i < center; i++) { pl = Math.max(pl, Math.abs(vizSample(pcm.L, i))); pr = Math.max(pr, Math.abs(vizSample(pcm.R, i))); }
+  if (pcm.pk) {   // the full-quality peaks, which can go over 0 dB
+    const P = pcm.pk, b0 = Math.max(0, Math.floor((center - w) / P.block)), b1 = Math.min(P.L.length, Math.ceil(center / P.block));
+    pl = pr = 0; for (let b = b0; b < b1; b++) { if (P.L[b] > pl) pl = P.L[b]; if (P.R[b] > pr) pr = P.R[b]; }
+  }
+  M.tp = !!pcm.pk;
   const dbl = 20 * Math.log10(pl + 1e-9), dbr = 20 * Math.log10(pr + 1e-9);
-  M.pkL = dbl > M.pkL ? dbl : M.pkL - dt * 20; M.pkR = dbr > M.pkR ? dbr : M.pkR - dt * 20;
+  // overs: the highest and how many times, for this track (a new track starts clean)
+  if (M.overFor !== pcm.url) { M.overFor = pcm.url; M.over = -70; M.overs = 0; M.wasOver = false; }
+  const top = Math.max(dbl, dbr), isOver = top > 0.0001;
+  if (isOver) { if (!M.wasOver) M.overs++; if (top > M.over) M.over = top; }
+  M.wasOver = isOver;
+  M.pkL = Math.max(dbl, M.pkL - dt * 20); M.pkR = Math.max(dbr, M.pkR - dt * 20);   // rise at once, fall 20 dB a second
   if (dbl > M.holdL || dbr > M.holdR || now - M.holdAt > 1500) { M.holdL = Math.max(dbl, now - M.holdAt > 1500 ? -70 : M.holdL); M.holdR = Math.max(dbr, now - M.holdAt > 1500 ? -70 : M.holdR); M.holdAt = now; }
 
   return M;
 }
 const _db = v => v <= -69 ? '—' : v.toFixed(1);
-const _vizPos = v => (Math.max(-36, Math.min(0, v)) + 36) / 36; // -36…0 dB across a bar
+const _vizPos = v => (Math.max(-36, Math.min(3, v)) + 36) / 39; // -36…+3 dB across a bar, so a track going over shows
+const VIZ_OVER = '#ff4040';   // past 0 dB: red whatever the theme
+// the 0…+3 dB zone: a red tint behind the bar, and a line at 0
+function vizOverZone(g, x0, x1, y, h, dpr) {
+  const z = x0 + _vizPos(0) * (x1 - x0);
+  g.save(); g.fillStyle = 'rgba(255,64,64,.16)'; g.fillRect(z, y, x1 - z, h); g.fillStyle = 'rgba(255,90,90,.75)'; g.fillRect(z - dpr / 2, y, Math.max(1, dpr), h); g.restore();
+}
+// a level bar: the theme's colours up to 0 dB, red past it
+function vizLevelBar(g, x0, x1, y, h, v, fill) {
+  const z = x0 + _vizPos(0) * (x1 - x0), e = x0 + _vizPos(v) * (x1 - x0);
+  g.fillStyle = fill; g.fillRect(x0, y, Math.min(e, z) - x0, h);
+  if (e > z) { g.fillStyle = VIZ_OVER; g.fillRect(z, y, e - z, h); }
+}
+const _tick = v => v > 0 ? '+' + v : String(v);
 
 // Under the waveform: live loudness, then left and right levels with peak markers
 function vizLevels(g, W, top, H, dpr, M, col) {
@@ -11182,17 +11251,21 @@ function vizLevels(g, W, top, H, dpr, M, col) {
   g.font = `700 ${num}px Inter, sans-serif`; const big = M ? _db(M.m) : '—'; g.fillText(big, px(12), top + num + px(4));
   const w = g.measureText(big).width;
   g.font = `${px(11)}px Inter, sans-serif`; g.globalAlpha = 0.7; g.fillText('LUFS', px(17) + w, top + num + px(4));
-  g.textAlign = 'right'; g.fillText('PEAK ' + (M ? _db(Math.max(M.holdL, M.holdR)) : '—') + ' dB', x1, top + num + px(4)); g.textAlign = 'left';
+  g.textAlign = 'right';
+  if (M && M.overs) { g.globalAlpha = 1; g.fillStyle = VIZ_OVER; g.font = `700 ${px(11)}px Inter, sans-serif`; g.textAlign = 'center'; g.fillText('OVER +' + M.over.toFixed(1) + (M.overs > 1 ? ' · ' + M.overs + '×' : ''), (px(26) + w + x1 - px(90)) / 2, top + num + px(4)); g.textAlign = 'right'; g.font = `${px(11)}px Inter, sans-serif`; g.fillStyle = col.text; g.globalAlpha = 0.7; }
+  const hp = M ? Math.max(M.holdL, M.holdR) : -70;
+  if (hp > 0) { g.fillStyle = VIZ_OVER; g.globalAlpha = 1; }
+  g.fillText('PEAK ' + (M ? (hp > 0 ? '+' : '') + _db(hp) : '—') + (M?.tp ? ' dBTP' : ' dB'), x1, top + num + px(4)); g.textAlign = 'left'; g.fillStyle = col.text; g.globalAlpha = 0.7;
   [['L', y1, M?.pkL, M?.holdL], ['R', y2, M?.pkR, M?.holdR]].forEach(([name, y, v, hold]) => {
     g.globalAlpha = 0.75; g.fillStyle = col.text; g.fillText(name, px(12), y + bar / 2 + px(4));
-    g.globalAlpha = 1; g.fillStyle = col.dim; g.fillRect(x0, y, x1 - x0, bar);
+    g.globalAlpha = 1; g.fillStyle = col.dim; g.fillRect(x0, y, x1 - x0, bar); vizOverZone(g, x0, x1, y, bar, dpr);
     if (!M) return;
-    const grad = g.createLinearGradient(x0, 0, x1, 0); grad.addColorStop(0, col.a); grad.addColorStop(0.75, col.b); grad.addColorStop(1, col.c);
-    g.fillStyle = grad; g.fillRect(x0, y, _vizPos(v) * (x1 - x0), bar);
-    g.fillStyle = col.c; g.fillRect(Math.min(x1 - px(2), x0 + _vizPos(hold) * (x1 - x0)), y, px(2), bar);
+    const z = x0 + _vizPos(0) * (x1 - x0), grad = g.createLinearGradient(x0, 0, z, 0); grad.addColorStop(0, col.a); grad.addColorStop(0.75, col.b); grad.addColorStop(1, col.c);
+    vizLevelBar(g, x0, x1, y, bar, v, grad);
+    g.fillStyle = hold > 0 ? VIZ_OVER : col.c; g.fillRect(Math.min(x1 - px(2), x0 + _vizPos(hold) * (x1 - x0)), y, px(2), bar);
   });
   g.globalAlpha = 0.5; g.fillStyle = col.text; g.font = `${px(9)}px Inter, sans-serif`; g.textAlign = 'center';
-  if (M) for (const v of [-30, -24, -18, -12, -6]) g.fillText(v, x0 + _vizPos(v) * (x1 - x0), y2 + bar + px(12));
+  if (M) for (const v of [-30, -24, -18, -12, -6, 0, 3]) g.fillText(_tick(v), x0 + _vizPos(v) * (x1 - x0), y2 + bar + px(12));
   g.restore();
 }
 
@@ -11203,24 +11276,72 @@ function vizLoudness(g, W, H, dpr, dt, pcm, center, col, now) {
   const X = v => x0 + _vizPos(v) * (x1 - x0);
   g.save();
   [['NOW', M.m, M.m, 'LUFS', M.m > -9 ? col.c : col.a], ['LAST 3 SEC', M.s, M.s, 'LUFS', col.b],
-   ['LEFT PEAK', M.pkL, M.holdL, 'dB', M.pkL > -1 ? col.c : col.a], ['RIGHT PEAK', M.pkR, M.holdR, 'dB', M.pkR > -1 ? col.c : col.a]].forEach(([label, v, read, unit, color], i) => {
+   ['LEFT PEAK', M.pkL, M.holdL, M.tp ? 'dBTP' : 'dB', M.pkL > -1 ? col.c : col.a], ['RIGHT PEAK', M.pkR, M.holdR, M.tp ? 'dBTP' : 'dB', M.pkR > -1 ? col.c : col.a]].forEach(([label, v, read, unit, color], i) => {
     const y = px(6) + i * row, by = y + fs + px(5);
     g.fillStyle = col.text; g.globalAlpha = 0.75; g.font = `${px(11)}px Inter, sans-serif`; g.textAlign = 'left'; g.fillText(label, x0, y + fs);
-    g.globalAlpha = 1; g.font = `700 ${fs}px Inter, sans-serif`; g.textAlign = 'right'; g.fillText(_db(read) + ' ' + unit, x1, y + fs);
-    g.fillStyle = col.dim; g.fillRect(x0, by, x1 - x0, bar);
-    g.fillStyle = color; g.fillRect(x0, by, X(v) - x0, bar);
-    if (i > 1) { g.fillStyle = col.c; g.fillRect(Math.min(X(read), x1 - px(2)), by, px(2), bar); }
+    g.globalAlpha = 1; g.font = `700 ${fs}px Inter, sans-serif`; g.textAlign = 'right'; if (i > 1 && read > 0) g.fillStyle = VIZ_OVER; g.fillText((read > 0 ? '+' : '') + _db(read) + ' ' + unit, x1, y + fs);
+    g.fillStyle = col.dim; g.fillRect(x0, by, x1 - x0, bar); if (i > 1) vizOverZone(g, x0, x1, by, bar, dpr);
+    vizLevelBar(g, x0, x1, by, bar, v, color);
+    if (i > 1) { g.fillStyle = read > 0 ? VIZ_OVER : col.c; g.fillRect(Math.min(X(read), x1 - px(2)), by, px(2), bar); }
     else if (i === 1 && tr.lufs != null) { g.fillStyle = col.text; g.fillRect(X(tr.lufs) - dpr, by - px(2), px(2), bar + px(4)); } // the whole track's loudness
   });
   g.fillStyle = col.text; g.textAlign = 'center'; g.font = `${px(9)}px Inter, sans-serif`; g.globalAlpha = 0.5;
-  const ty = H - foot + px(8); for (const v of [-30, -23, -14, -9, -6, -3]) g.fillText(v, X(v), ty);
+  const ty = H - foot + px(8); for (const v of [-30, -23, -14, -9, -6, -3, 0, 3]) g.fillText(_tick(v), X(v), ty);
+  if (M.overs) { g.globalAlpha = 1; g.fillStyle = VIZ_OVER; g.font = `700 ${px(11)}px Inter, sans-serif`; g.textAlign = 'center'; g.fillText('OVER +' + M.over.toFixed(1) + (M.tp ? ' dBTP' : ' dB') + (M.overs > 1 ? ' · ' + M.overs + '×' : ''), (x0 + x1) / 2 - px(10), px(6) + 2 * row + fs); g.textAlign = 'center'; g.fillStyle = col.text; g.font = `${px(9)}px Inter, sans-serif`; g.globalAlpha = 0.5; }
   if (tr.lufs != null) {
     g.globalAlpha = 0.7; g.font = `${px(11)}px Inter, sans-serif`;
-    g.fillText(`WHOLE TRACK ${tr.lufs.toFixed(1)} LUFS · PEAK ${tr.truePeak != null ? tr.truePeak.toFixed(1) : '—'} · RANGE ${tr.lra != null ? tr.lra.toFixed(1) : '—'}`, W / 2, H - px(12));
+    g.fillText(`WHOLE TRACK ${tr.lufs.toFixed(1)} LUFS · PEAK ${tr.truePeak != null ? (tr.truePeak > 0 ? '+' : '') + tr.truePeak.toFixed(1) + ' dBTP' : '—'} · RANGE ${tr.lra != null ? tr.lra.toFixed(1) : '—'}`, W / 2, H - px(12));
   }
   g.restore();
 }
 function ease1(cur, target, dt, tau) { return cur + (target - cur) * (1 - Math.exp(-dt / tau)); }
+
+// COVER — the track's cover, big, over a soft blurred copy of itself, breathing with the music.
+// A track with no cover shows the PromoCat cat and the title instead.
+const _cover = { url: '', img: null, ok: false, pulse: 0, lvl: 0, blur: null, blurFor: '' };
+function vizCover(g, W, H, dpr, dt, pcm, center, col) {
+  const C = _cover, tr = nowTrack() || {}, url = tr.artUrl && !String(tr.artUrl).startsWith('data:image/svg') ? tr.artUrl : '';
+  if (url !== C.url) { C.url = url; C.ok = false; C.blur = null;
+    if (url) { const im = new Image(); im.decoding = 'async'; im.onload = () => { if (C.url === url) { C.img = im; C.ok = true; } }; im.onerror = () => { if (C.url === url) C.ok = false; }; im.src = url; } }
+  // how loud it is right now, and a quick hit on each sharp rise (the kick)
+  let lvl = 0;
+  if (pcm.n) { const w = Math.floor(pcm.sr * 0.04); let e = 0; for (let i = center - w; i < center; i++) { const v = vizSample(pcm.L, i); e += v * v; }
+    lvl = Math.max(0, Math.min(1, (10 * Math.log10(e / w + 1e-12) + 30) / 24)); }
+  if (lvl - C.lvl > 0.12) C.pulse = 1;
+  C.lvl += (lvl - C.lvl) * (1 - Math.exp(-dt / 0.12)); C.pulse *= Math.exp(-dt / 0.18);
+  const side = Math.min(W, H) * 0.78, k = 1 + 0.025 * C.pulse + 0.015 * C.lvl, s = side * k, x = (W - s) / 2, y = (H - s) / 2, r = s * 0.035;
+  if (C.ok && C.img) {
+    // the background: the cover again, blurred and dark, filling the view (made once per size)
+    if (!C.blur || C.blurFor !== C.url + W + 'x' + H) {
+      C.blur = document.createElement('canvas'); C.blur.width = W; C.blur.height = H; C.blurFor = C.url + W + 'x' + H;
+      const b = C.blur.getContext('2d'), m = Math.max(W, H) * 1.15;
+      b.filter = 'blur(' + Math.round(Math.min(W, H) / 16) + 'px) saturate(1.3)'; b.drawImage(C.img, (W - m) / 2, (H - m) / 2, m, m); b.filter = 'none';
+      b.fillStyle = 'rgba(0,0,0,.55)'; b.fillRect(0, 0, W, H);
+    }
+    g.drawImage(C.blur, 0, 0);
+    g.save();
+    g.shadowColor = col.a; g.shadowBlur = (12 + 40 * C.lvl + 30 * C.pulse) * dpr; g.globalAlpha = 0.9;
+    g.beginPath(); g.roundRect(x, y, s, s, r); g.fillStyle = '#000'; g.fill();
+    g.shadowBlur = 0; g.globalAlpha = 1; g.clip();
+    const iw = C.img.naturalWidth, ih = C.img.naturalHeight, q = Math.min(iw, ih);   // crop to a square from the middle
+    g.drawImage(C.img, (iw - q) / 2, (ih - q) / 2, q, q, x, y, s, s);
+    g.restore();
+    return;
+  }
+  // no cover: the cat and the title
+  g.save();
+  g.strokeStyle = col.a; g.globalAlpha = 0.35 + 0.4 * C.lvl; g.lineWidth = 2 * dpr;
+  g.beginPath(); g.roundRect(x, y, s, s, r); g.stroke();
+  g.globalAlpha = 1;
+  if (!vizCover.cat) { vizCover.cat = new Image(); vizCover.cat.src = '/icons/mark-white.svg'; }
+  const ci = vizCover.cat, cs = s * 0.42;
+  if (ci.complete && ci.naturalWidth) g.drawImage(ci, (W - cs) / 2, y + s * 0.16, cs, cs);
+  g.fillStyle = col.text; g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.font = '600 ' + Math.round(s * 0.065) + 'px Inter, sans-serif';
+  g.fillText(String(tr.title || 'No cover yet').slice(0, 40), W / 2, y + s * 0.72, s * 0.9);
+  if (tr.artist) { g.globalAlpha = 0.7; g.font = '500 ' + Math.round(s * 0.048) + 'px Inter, sans-serif'; g.fillText(String(tr.artist).slice(0, 48), W / 2, y + s * 0.82, s * 0.9); }
+  g.restore();
+}
 
 // ── mode switcher ──
 function setVizMode(m) {
@@ -11236,9 +11357,10 @@ function buildVizModeButtons() {
   if (!host || host.querySelector('.viz-modes')) return;
   const bar = document.createElement('div');
   bar.className = 'viz-modes';
-  bar.innerHTML = VIZ_MODES.map(m => `<button type="button" class="viz-mode-btn${m.id === vizShown() ? ' on' : ''}" data-mode="${m.id}" onclick="event.stopPropagation();setVizMode('${m.id}')">${m.label}</button>`).join('')
+  bar.innerHTML = '<label class="viz-pick"><select id="viz-mode-sel" aria-label="Visualizer view" onclick="event.stopPropagation()" onchange="setVizMode(this.value)"></select></label>'
     + `<button type="button" class="viz-mode-btn viz-pop-btn" title="Pop out the visualizer into its own window" aria-label="Pop out the visualizer" onclick="event.stopPropagation();vizPopToggle()">⧉ POP OUT</button>`;
   host.insertBefore(bar, host.firstChild);
+  markVizMode();
   resizeEQ();
 }
 // ── Pop-out (desktop) ──
