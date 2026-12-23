@@ -9784,11 +9784,12 @@ const VIZ_MODES = [
   { id: 'dance',    label: 'DANCER' },
   { id: 'cover',    label: 'COVER' },
   { id: 'meter',    label: 'LUFS' },
+  { id: 'review',   label: 'MIX CHECK' },
   { id: 'wave',     label: 'WAVE' },
 ];
 let vizMode = (() => { try { const m = localStorage.getItem('pc_viz_mode'); return VIZ_MODES.some(x => x.id === m) ? m : 'spectrum'; } catch (e) { return 'spectrum'; } })();
 // Desktop has room for both: waveform + levels above, and one of these below
-const _vizDesk = matchMedia('(min-width: 900px)'), VIZ_LIVE = ['spectrum', 'scope', 'xy', 'dance', 'cover'];
+const _vizDesk = matchMedia('(min-width: 900px)'), VIZ_LIVE = ['spectrum', 'scope', 'xy', 'dance', 'cover', 'review'];
 const vizShown = () => _vizDesk.matches && !VIZ_LIVE.includes(vizMode) ? 'spectrum' : vizMode;
 function markVizMode() {
   for (const d of [document, _vizPop?.doc].filter(Boolean)) d.querySelectorAll('.viz-mode-btn[data-mode]').forEach(b => b.classList.toggle('on', b.dataset.mode === vizShown()));
@@ -10125,7 +10126,8 @@ function vizDraw(now) {
   else if (mode === 'dance') vizDancer(g, W, H, dpr, dt, src, center, col, t);
   else if (mode === 'cover') vizCover(g, W, H, dpr, dt, src, center, col);
   else if (mode === 'meter') vizLoudness(g, W, H, dpr, dt, src, center, col, now);
-  if (msg && mode !== 'meter' && mode !== 'cover') vizLabel(g, msg, W, H, dpr, col.text);
+  else if (mode === 'review') vizReview(g, W, H, dpr, dt, src, center, col, now);
+  if (msg && mode !== 'meter' && mode !== 'cover' && mode !== 'review') vizLabel(g, msg, W, H, dpr, col.text);
   if (split) return;   // the waveform above shows the position
 
   // thin progress strip along the bottom so the position is always visible
@@ -11179,6 +11181,8 @@ function danceLight(b, J, sc, pcm, center, gain, color, alpha, dpr, lvl, passes,
 const wavePart = h => Math.min(0.6, 1 - 72 / Math.max(h, 110)); // waveform above, level meter below (it needs 72px)
 function vizMeasure(dt, pcm, center, now) {
   const M = _vizMeter;
+  if (M.at === now && M.atFor === pcm) return M;   // once a frame, however many views read it
+  M.at = now; M.atFor = pcm;
   // K-weighted mean square over a window ending now (BS.1770; 400 ms = momentary, 3 s = short-term)
   if (!_vizK || _vizK.sr !== pcm.sr) _vizK = { sr: pcm.sr, c: window.PromoCatAnalysis ? PromoCatAnalysis.kWeightingCoeffs(pcm.sr) : null };
   if (!_vizK.c && !window.PromoCatAnalysis) _loadAnalysisScript().then(() => { _vizK = null; }).catch(() => {});
@@ -11295,6 +11299,94 @@ function vizLoudness(g, W, H, dpr, dt, pcm, center, col, now) {
   g.restore();
 }
 function ease1(cur, target, dt, tau) { return cur + (target - cur) * (1 - Math.exp(-dt / tau)); }
+
+// MIX CHECK — a production review: how loud and how squashed the master is, what streaming services
+// will do to it, and whether it holds up in mono. Live readings from the samples; whole-track ones from the analysis.
+const STREAM_TARGETS = [   // approximate: the services don't publish every detail, and change them
+  { name: 'Spotify', lufs: -14, up: true }, { name: 'Apple Music', lufs: -16, up: true },
+  { name: 'YouTube', lufs: -14, up: false }, { name: 'Tidal', lufs: -14, up: false }];
+// what a service does to a track: louder ones are turned down; quieter ones turned up, if the service does,
+// only as far as the peaks allow (to -1 dBTP)
+function streamGain(t, lufs, tp) {
+  const want = t.lufs - lufs;
+  if (want <= 0) return want;
+  if (!t.up) return 0;
+  return Math.max(0, Math.min(want, tp != null ? -1 - tp : want));
+}
+const _review = { corr: 1, mono: 0 };
+function vizReview(g, W, H, dpr, dt, pcm, center, col, now) {
+  const M = vizMeasure(dt, pcm, center, now), tr = nowTrack() || {}, px = n => n * dpr, R = _review;
+  // stereo: correlation (+1 the same both sides, 0 unrelated, -1 cancelling) and the level lost summed to mono, over the last 300 ms
+  if (pcm.n) {
+    const w = Math.floor(pcm.sr * 0.3); let lr = 0, ll = 0, rr = 0, mm = 0;
+    for (let i = Math.max(0, center - w); i < center; i++) { const l = vizSample(pcm.L, i), r = vizSample(pcm.R, i); lr += l * r; ll += l * l; rr += r * r; mm += (l + r) * (l + r) / 4; }
+    const c = ll > 1e-9 && rr > 1e-9 ? lr / Math.sqrt(ll * rr) : 1, m = ll + rr > 1e-9 ? 10 * Math.log10(Math.max(mm, 1e-12) / ((ll + rr) / 2)) : 0;
+    R.corr = ease1(R.corr, c, dt, 0.25); R.mono = ease1(R.mono, Math.max(-24, m), dt, 0.25);
+  }
+  const lufs = Number.isFinite(tr.lufs) ? tr.lufs : null, tp = Number.isFinite(tr.truePeak) ? tr.truePeak : null;
+  const plr = lufs != null && tp != null ? tp - lufs : null, sgn = v => (v > 0 ? '+' : '') + v.toFixed(1);
+  // the readings, as sections of rows: [label, value, colour, note under the value]
+  const loud = ['LOUDNESS',
+    ['Whole track', lufs != null ? lufs.toFixed(1) + ' LUFS' : 'analysing…'],
+    ['True peak', tp != null ? sgn(tp) + ' dBTP' : '—', tp != null && tp > 0 ? VIZ_OVER : tp != null && tp > -1 ? col.c : null, tp != null && tp > -1 ? 'aim for -1 or lower' : ''],
+    ['Range (LRA)', Number.isFinite(tr.lra) ? tr.lra.toFixed(1) + ' LU' : '—'],
+    ['Peak to loudness', plr != null ? plr.toFixed(1) + ' dB' : '—', plr != null && plr < 7 ? col.c : null, plr == null ? '' : plr < 7 ? 'very squashed' : plr < 9 ? 'loud and limited' : plr < 13 ? 'punchy' : 'dynamic'],
+    ['Short-term now', M.s > -60 ? M.s.toFixed(1) + ' LUFS' : '—']];
+  const stream = ['STREAMING (APPROX.)'];
+  for (const t of STREAM_TARGETS) {
+    if (lufs == null) { stream.push([t.name + ' (' + t.lufs + ')', '—']); continue; }
+    const gn = streamGain(t, lufs, tp), want = t.lufs - lufs;
+    stream.push([t.name + ' (' + t.lufs + ')', Math.abs(gn) < 0.05 ? 'as is' : (gn < 0 ? 'down ' : 'up ') + Math.abs(gn).toFixed(1) + ' dB', gn < -6 ? col.c : null,
+      want > 0.05 && !t.up ? 'doesn’t turn tracks up' : want > gn + 0.05 ? 'peaks stop it going up' : '']);
+  }
+  const cc = R.corr < 0 ? VIZ_OVER : R.corr < 0.3 ? col.c : col.a;
+  const stereo = ['STEREO & MONO', ['Correlation', (R.corr >= 0 ? '+' : '') + R.corr.toFixed(2), cc], 'BAR',
+    ['In mono', pcm.mono ? 'mono track' : sgn(R.mono) + ' dB', !pcm.mono && R.mono < -3 ? VIZ_OVER : !pcm.mono && R.mono < -1.5 ? col.c : null,
+      pcm.mono ? '' : R.mono < -3 ? 'parts cancel: check phase' : R.mono < -1.5 ? 'wide: check it in mono' : 'holds up in mono'],
+    ['Width', pcm.mono ? '—' : R.corr > 0.9 ? 'narrow' : R.corr > 0.5 ? 'normal' : R.corr > 0 ? 'wide' : 'out of phase', R.corr <= 0 && !pcm.mono ? VIZ_OVER : null]];
+  const secs = [loud, stream, stereo];
+  // heights in lines: a heading 1.6, a row 1.4, its note 0.9, the bar 1.5, a gap between sections 0.6
+  const hOf = sec => sec.reduce((h, r, i) => h + (i === 0 ? 1.6 : r === 'BAR' ? 1.7 : 1.4 + (r[3] ? 0.9 : 0)), 0);
+  g.save(); g.textBaseline = 'alphabetic';
+  // how wide a row is, per pixel of font: the longest label and value side by side
+  g.font = '100px Inter, sans-serif'; let wl = 0; for (const sec of secs) for (const r of sec) if (Array.isArray(r)) wl = Math.max(wl, g.measureText(r[0]).width);
+  g.font = '700 100px Inter, sans-serif'; let wv = 0; for (const sec of secs) for (const r of sec) if (Array.isArray(r)) wv = Math.max(wv, g.measureText(r[1]).width);
+  g.font = '75px Inter, sans-serif'; let wn = 0; for (const sec of secs) for (const r of sec) if (Array.isArray(r) && r[3]) wn = Math.max(wn, g.measureText(r[3]).width);
+  const per = Math.max((wl + wv) / 100 + 1.2, wn / 100 + 0.5), pad = px(10);
+  // try one, two and three columns (sections stay whole) and keep the one with the biggest type
+  const groups = [[[0, 1, 2]], [[0], [1, 2]], [[0, 1], [2]], [[0], [1], [2]]];
+  let best = null;
+  for (const gr of groups) {
+    const cw = (W - pad * (gr.length + 1)) / gr.length, hs = gr.map(c => c.reduce((h, i, k) => h + hOf(secs[i]) + (k ? 0.6 : 0), 0));
+    const f = Math.min((H - pad * 2 - px(8)) / Math.max(...hs) * 0.96, (cw - px(16)) / per);
+    if (!best || f > best.f) best = { gr, cw, f };
+  }
+  const f = Math.max(px(8), Math.min(px(15), best.f)), lh = f * 1.4;
+  best.gr.forEach((c, ci) => {
+    const x0 = pad + ci * (best.cw + pad), x = x0 + px(8), w = best.cw - px(16);
+    g.fillStyle = col.dim; g.globalAlpha = 0.3; g.fillRect(x0, pad, best.cw, H - pad * 2); g.globalAlpha = 1;
+    let y = pad;
+    c.forEach((si, k) => {
+      if (k) y += f * 0.6;
+      for (const [i, r] of secs[si].entries()) {
+        if (i === 0) { y += f * 1.6; g.textAlign = 'left'; g.fillStyle = col.text; g.globalAlpha = 0.6; g.font = `600 ${f * 0.8}px Inter, sans-serif`; g.fillText(r, x, y - f * 0.35); g.globalAlpha = 1; continue; }
+        if (r === 'BAR') {   // correlation, -1 to +1
+          const bh = f * 0.55, by = y + f * 0.45, mid = x + w / 2, nx = mid + Math.max(-1, Math.min(1, R.corr)) * w / 2;
+          g.fillStyle = col.dim; g.fillRect(x, by, w, bh); g.fillStyle = 'rgba(255,64,64,.2)'; g.fillRect(x, by, w / 2, bh);
+          g.fillStyle = col.text; g.globalAlpha = 0.5; g.fillRect(mid - dpr / 2, by - px(2), Math.max(1, dpr), bh + px(4));
+          g.font = `${f * 0.65}px Inter, sans-serif`; g.textAlign = 'left'; g.fillText('-1', x, by + bh + f * 0.75); g.textAlign = 'right'; g.fillText('+1', x + w, by + bh + f * 0.75); g.globalAlpha = 1;
+          g.fillStyle = cc; g.fillRect(Math.min(mid, nx), by + bh * 0.2, Math.abs(nx - mid), bh * 0.6); g.fillRect(nx - px(1.5), by - px(2), px(3), bh + px(4));
+          y += f * 1.7; continue;
+        }
+        y += lh;
+        g.textAlign = 'left'; g.fillStyle = col.text; g.globalAlpha = 0.75; g.font = `${f}px Inter, sans-serif`; g.fillText(r[0], x, y);
+        g.textAlign = 'right'; g.globalAlpha = 1; g.fillStyle = r[2] || col.text; g.font = `700 ${f}px Inter, sans-serif`; g.fillText(r[1], x + w, y);
+        if (r[3]) { y += f * 0.9; g.globalAlpha = 0.55; g.fillStyle = col.text; g.font = `${f * 0.75}px Inter, sans-serif`; g.fillText(r[3], x + w, y); g.globalAlpha = 1; }
+      }
+    });
+  });
+  g.restore();
+}
 
 // COVER — the track's cover, big, over a soft blurred copy of itself, breathing with the music.
 // A track with no cover shows the PromoCat cat and the title instead.
