@@ -3771,6 +3771,11 @@ async function handlePublicPage(path, request, env, url, CORS) {
 // Who can send a page promos: nobody (off), people it accepted (connections), or anyone, through review (open)
 const PAGE_PROMOS = ['off', 'connections', 'open'];
 const pagePromos = p => PAGE_PROMOS.includes(p?.promos) ? p.promos : 'connections';
+// a page whose owner is gone (or never was): the only kind someone outside it can claim
+async function pageOwnerless(env, page) {
+  const owner = Object.keys(page.team || {}).find(n => page.team[n] === 'owner');
+  return !owner || !await loadUser(env, owner);
+}
 const pageCard = p => ({ id: p.id, type: p.type, name: p.name, handle: handleOf(p), tagline: p.tagline || '', photo: p.photo || '', verified: !!p.verified, promos: pagePromos(p) });
 
 async function areConnected(env, a, b) {
@@ -4041,8 +4046,8 @@ async function handlePages(path, request, env, url, CORS) {
     const takenDown = !!(await blockedSet(env)).p[page.id];
     if (takenDown && !rank && user.role !== 'admin') return fail('This page was taken down after a report.', 451);
     if (takenDown) kit.takenDown = true;
-    const claim = await kvJson(env, 'claim:' + page.id + ':' + me, null), fans = await kvJson(env, 'pagefollow:' + page.id, []);
-    return ok({ page: { ...kit, handle: handleOf(page), publicPage: page.publicPage !== false, snippetsAuto: page.snippetsAuto !== false, verified: !!page.verified, myClaim: claim ? { status: claim.status, code: claim.code } : null, myRole: team[me] || null, linked, connection: senders[me]?.status || null, promos: pagePromos(page), following: fans.includes(me), followers: fans.length,
+    const claim = await kvJson(env, 'claim:' + page.id + ':' + me, null), fans = await kvJson(env, 'pagefollow:' + page.id, []), ownerless = !rank && await pageOwnerless(env, page);
+    return ok({ page: { ...kit, handle: handleOf(page), publicPage: page.publicPage !== false, snippetsAuto: page.snippetsAuto !== false, verified: !!page.verified, myClaim: claim ? { status: claim.status, code: claim.code } : null, myRole: team[me] || null, linked, connection: senders[me]?.status || null, promos: pagePromos(page), following: fans.includes(me), followers: fans.length, ownerless,
                         ...(rank ? { team, autoSend: !!autoSend } : {}), ...(rank >= PAGE_RANK.manager ? { senders } : {}) } });
   }
 
@@ -4095,6 +4100,8 @@ async function handlePages(path, request, env, url, CORS) {
     const key = 'claim:' + page.id + ':' + me, had = await kvJson(env, key, null);
     if (body.cancel) { await env.PROMOCAT_KV.delete(key); return ok({ claim: null }); }
     if (page.verified && page.team[me] === 'owner') return fail('This page is already verified');
+    // people make their own pages; only a page left with no owner can be claimed by someone outside it
+    if (!page.team[me] && !body.cancel && !await pageOwnerless(env, page)) return fail('This page already belongs to someone. If it’s pretending to be you, report it.', 409);
     const code = had?.code || 'promocat-' + randomId().slice(0, 6);
     const proof = String(body.proof || '').trim().slice(0, 500), note = String(body.note || '').trim().slice(0, 1000);
     if (!body.draft && !/^https?:\/\/\S+/i.test(proof)) return fail('Add the link where you put the code');
@@ -4450,7 +4457,7 @@ async function massAudience(env, audience, me) {
 // Anyone can report a track, a shared link or a public page. PromoCat (an admin) reviews each one.
 // A takedown blocks the thing, reversibly: it stops playing and showing for everyone, and its owner is told why.
 // KV: flag:<time>:<id> = the report;  blocked = { k: { trackKey: flagId }, l: { linkSlug: flagId }, p: { pageId: flagId } }
-const FLAG_REASONS = { stolen: 'stolen or shared without permission', illegal: 'illegal', abuse: 'abusive or harassing', spam: 'spam', other: 'other' };
+const FLAG_REASONS = { stolen: 'stolen or shared without permission', illegal: 'illegal', abuse: 'abusive or harassing', spam: 'spam', fake: 'pretending to be someone else', other: 'other' };
 let _blocked = null;
 async function flagTarget(env, user, b) {
   const kind = String(b.kind || ''), target = String(b.target || '').slice(0, 200);

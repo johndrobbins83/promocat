@@ -9041,7 +9041,7 @@ async function renderPageClaims() {
 }
 // ── Reports (illegal or stolen material): PromoCat reviews them here ──
 let _flags = [];
-const FLAG_WHY = { stolen: 'Stolen / no permission', illegal: 'Illegal', abuse: 'Abusive', spam: 'Spam', other: 'Other' };
+const FLAG_WHY = { stolen: 'Stolen / no permission', illegal: 'Illegal', abuse: 'Abusive', spam: 'Spam', fake: 'Pretending to be someone', other: 'Other' };
 async function renderFlags() {
   const els = ['admin-flags', 'admin-flags-m'].map(id => document.getElementById(id)).filter(Boolean);
   let r; try { r = await api('GET', '/admin/flags', null); } catch(e) { r = { ok: false }; }
@@ -12705,7 +12705,7 @@ function useHandle(h) { document.getElementById('s-handle').value = h; checkHand
 function showNameTaken(name, suggestion) {
   const box = document.getElementById('s-name-taken');
   document.getElementById('s-name-taken-msg').innerHTML = `<b>“${esc(name)}” is already taken on PromoCat.</b> Each artist and label name belongs to one page.`;
-  document.getElementById('s-name-taken-hint').textContent = `Then save again. Leave it blank and the page will be called “${suggestion}”. If “${name}” is really you, save this one, then open the other page and use “This is me: claim”.`;
+  document.getElementById('s-name-taken-hint').textContent = `Then save again. Leave it blank and the page will be called “${suggestion}”. If the other “${name}” is pretending to be you, open it and report it.`;
   box.hidden = false;
   box.scrollIntoView({ block: 'center', behavior: 'smooth' });
   document.getElementById('s-name-suffix').focus({ preventScroll: true });
@@ -12980,7 +12980,7 @@ function renderPage() {
 }
 
 // ── Verification: the owner asks for the tick; the real artist or label claims a page someone else made ──
-const pageCanVerify = p => !!currentUser && (p.verified ? !p.myRole : !p.myRole || p.myRole === 'owner'); // the owner asks for the tick; outsiders claim; anyone else on the team asks the owner
+const pageCanVerify = p => !!currentUser && (p.myRole === 'owner' ? !p.verified : !p.myRole && !!p.ownerless); // the owner asks for the tick; a page with no owner can be claimed
 function pageVerify(p) {
   const c = p.myClaim, own = p.myRole === 'owner', what = p.type === 'label' ? 'label' : 'artist';
   if (!c?.code) {
