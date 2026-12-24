@@ -9309,8 +9309,10 @@ async function computeWaveformFromFile(file) {
 
 // Decode audio and build waveform peak data
 async function buildWaveform(url) {
-  // Check if current track already has pre-computed peaks
-  const track = curIdx >= 0 ? playlist[curIdx] : null;
+  // The track being loaded, from whichever list it plays from (My Tracks, the promo inbox, a page preview),
+  // and where to keep its waveform once it's made
+  const track = nowTrack();
+  const keep = () => { if (inboxCurIdx >= 0 && inbox[inboxCurIdx] === track) saveInbox(); else if (curIdx >= 0 && playlist[curIdx] === track) savePlaylist(); };
   if (track?.waveform?.length) {
     _waveformData = new Float32Array(track.waveform);
     _waveformUrl  = url;
@@ -9325,7 +9327,7 @@ async function buildWaveform(url) {
     for (let i = 0; i < cols; i++) { let sum = 0; for (let j = i * step, e = j + step; j < e; j++) { const v = hit.L[j] || 0; sum += v * v; } peaks[i] = Math.sqrt(sum / step); if (peaks[i] > maxPeak) maxPeak = peaks[i]; }
     if (maxPeak > 0) for (let i = 0; i < cols; i++) peaks[i] /= maxPeak;
     _waveformLoading = false; _waveformData = peaks; _waveformUrl = url;
-    if (track && !track.waveform) { track.waveform = Array.from(peaks); savePlaylist(); }
+    if (track && !track.waveform) { track.waveform = Array.from(peaks); keep(); }
     drawWaveform();
     return;
   }
@@ -9358,7 +9360,7 @@ async function buildWaveform(url) {
     // Cache back on the track
     if (track && !track.waveform) {
       track.waveform = Array.from(peaks);
-      savePlaylist();
+      keep();
     }
   } catch(e) {
     if (_waveformLoading === url) { _waveformData = null; _waveformUrl = null; } // allow retry
@@ -9446,7 +9448,7 @@ async function decodeAudioArrayBuffer(arrayBuf) {
 
 // Fetch a track's audio for analysis. Returns null when it can't be fetched whole
 // (external links only come through the proxy's first 4 MB — not enough for LUFS).
-async function fetchTrackAudioForAnalysis(url, { allowPartial = false, signal } = {}) {
+async function fetchTrackAudioForAnalysis(url, { allowPartial = false, signal, onBytes = null } = {}) {
   const resolved = await resolveTrackUrl(url);
   if (!resolved) return null;
   const isInternal = resolved.startsWith(API_BASE);
@@ -9459,7 +9461,18 @@ async function fetchTrackAudioForAnalysis(url, { allowPartial = false, signal } 
   if (token) opts.headers = { 'Authorization': 'Bearer ' + token };
   const resp = await fetch(fetchUrl, opts);
   if (!resp.ok) throw new Error('Could not fetch audio: ' + resp.status);
-  return resp.arrayBuffer();
+  if (!onBytes || !resp.body?.getReader) return resp.arrayBuffer();
+  // piece by piece, so the live view can start on the part that's here
+  const rd = resp.body.getReader();
+  let buf = new Uint8Array(Math.max(65536, +resp.headers.get('content-length') || 1048576)), len = 0;
+  for (;;) {
+    const { done, value } = await rd.read();
+    if (done) break;
+    if (len + value.length > buf.length) { const nb = new Uint8Array(Math.max(buf.length * 2, len + value.length)); nb.set(buf.subarray(0, len)); buf = nb; }
+    buf.set(value, len); len += value.length;
+    try { onBytes(buf, len); } catch (e) {}
+  }
+  return len === buf.length ? buf.buffer : buf.buffer.slice(0, len);
 }
 
 function formatBpm(b) {
@@ -9840,7 +9853,7 @@ function getTrackAudioBuffer(url, { allowPartial = false } = {}) {
         if (!audio.paused && audio.currentSrc === src && !audio.ended && audio.currentTime + musicAhead() < audio.duration - 0.5 && musicAhead() < 4) ctrl.abort();
       }, 250);
       try {
-        const ab = await fetchTrackAudioForAnalysis(url, { allowPartial, signal: ctrl.signal });
+        const ab = await fetchTrackAudioForAnalysis(url, { allowPartial, signal: ctrl.signal, onBytes: url === _vizPcmFor ? vizStreamFeed(url) : null });
         clearInterval(guard);
         if (!ab) return null;
         await whenVisible();                          // decoding is the heavy part: never while minimized
@@ -9897,8 +9910,9 @@ async function pcmFromBufferAsync(buf, url) {
       R[i] = r >= 1 ? 32767 : r <= -1 ? -32767 : r * 32767;
     }
   }
-  const out = { url, sr, L, R, n, mono: L0 === R0, pk: null };
-  peakMap(L0, R0, f, n).then(pk => { out.pk = pk; }).catch(() => {});   // after the waveform shows: until then the meter reads the copy
+  const sp = _vizStream?.url === url && _vizStream.pcm?.sr === sr ? _vizStream.pcm.pk : null;   // the growing copy's peaks meanwhile
+  const out = { url, sr, L, R, n, mono: L0 === R0, pk: sp };
+  if (url) peakMap(L0, R0, f, n).then(pk => { out.pk = pk; if (_vizStream?.url === url) _vizStream = null; }).catch(() => {});   // after the waveform shows
   return out;
 }
 // The meter's peaks, from the full-quality samples: the copy above is capped at 0 dB and averaged, so it
@@ -9906,7 +9920,7 @@ async function pcmFromBufferAsync(buf, url) {
 // side, and where samples run hot the true peak between them too (4× oversampled, as the track analysis does).
 const PK_BLOCK = 64;
 async function peakMap(L0, R0, f, n) {
-  const nb = Math.ceil(n / PK_BLOCK), out = { L: new Float32Array(nb), R: new Float32Array(nb), block: PK_BLOCK };
+  const nb = Math.ceil(n / PK_BLOCK), out = { L: new Float32Array(nb), R: new Float32Array(nb), block: PK_BLOCK, tp: true, upto: n };
   const taps = 48, h = [], mid = (taps - 1) / 2, phases = [];
   for (let i = 0; i < taps; i++) { const m = i - mid, x = Math.PI * m / 4; h.push((Math.abs(m) < 1e-9 ? 1 : Math.sin(x) / x) * 0.5 * (1 - Math.cos(2 * Math.PI * (i + 0.5) / taps))); }
   for (let p = 0; p < 4; p++) { const a = []; let t = 0; for (let i = p; i < taps; i += 4) { a.push(h[i]); t += h[i]; } phases.push(a.map(v => v / t)); }
@@ -9914,7 +9928,7 @@ async function peakMap(L0, R0, f, n) {
   let t0 = performance.now();
   for (const [src, dst] of R0 === L0 ? [[L0, out.L]] : [[L0, out.L], [R0, out.R]]) {
     for (let b = 0; b < nb; b++) {
-      if (performance.now() - t0 > 12) { await new Promise(r => setTimeout(r, 0)); t0 = performance.now(); }
+      if (performance.now() - t0 > 6) { await new Promise(r => setTimeout(r, 0)); t0 = performance.now(); }
       const a = b * span, e = Math.min(len, a + span);
       let m = 0;
       for (let j = a; j < e; j++) { const v = src[j] < 0 ? -src[j] : src[j]; if (v > m) m = v; }
@@ -9929,6 +9943,69 @@ async function peakMap(L0, R0, f, n) {
   if (R0 === L0) out.R = out.L;
   return out;
 }
+// ── The live view while the track is still downloading ──
+// The full copy above needs the whole file. Until it's here, the part that has arrived is decoded
+// now and again and added to a copy that grows, so the meters and views start within a moment of
+// the download starting, in every browser. It's the same 44.1 kHz decode as the full one, so the
+// two line up. Peaks here are the highest samples (not capped at 0 dB); true peaks come with the full copy.
+let _vizStream = null;   // { url, pcm, done, busy, fails }
+function vizStreamFeed(url) {
+  if (!_vizStream || _vizStream.url !== url) _vizStream = { url, pcm: null, done: 0, busy: false, fails: 0 };
+  const S = _vizStream; S.done = 0;   // a download starts at the top of the file
+  return (buf, len) => {
+    if (_vizStream !== S || S.busy || S.fails > 2) return;
+    if (len - S.done < Math.max(196608, Math.min(S.done * 0.5, 4194304))) return;   // more each time, so decoding stays a small part of the work
+    S.busy = true; const upto = len, copy = buf.slice(0, len);
+    vizStreamDecode(S, copy).then(ok => { if (ok) S.done = upto; else S.fails++; }, () => { S.fails++; }).finally(() => { S.busy = false; });
+  };
+}
+// A WAV cut short still says how long it was meant to be, and decoders refuse it: say how much is here
+function wavFixSizes(u8) {
+  const v = new DataView(u8.buffer, u8.byteOffset, u8.length), tag = o => String.fromCharCode(u8[o], u8[o + 1], u8[o + 2], u8[o + 3]);
+  if (u8.length < 44 || tag(0) !== 'RIFF' || tag(8) !== 'WAVE') return;
+  v.setUint32(4, u8.length - 8, true);
+  let o = 12, align = 4;
+  while (o + 8 <= u8.length) {
+    const id = tag(o), size = v.getUint32(o + 4, true);
+    if (id === 'fmt ' && o + 22 <= u8.length) align = v.getUint16(o + 20, true) || 4;
+    if (id === 'data') { v.setUint32(o + 4, Math.floor(Math.min(size, u8.length - o - 8) / align) * align, true); return; }
+    o += 8 + size + (size & 1);
+  }
+}
+async function vizStreamDecode(S, u8) {
+  wavFixSizes(u8);
+  let buf; try { buf = await decodeAudioArrayBuffer(u8.buffer); } catch (e) { return false; }
+  if (_vizStream !== S || (_vizPcm && _vizPcm.url === S.url)) return true;
+  const srcSr = buf.sampleRate, f = srcSr >= 64000 ? 4 : srcSr >= 32000 ? 2 : 1, sr = srcSr / f;
+  const got = Math.max(0, Math.floor(buf.length / f) - Math.floor(sr * 0.05));   // a file cut off can end mid-sound
+  let P = S.pcm;
+  if (!P || P.sr !== sr || got > P.cap) {   // room for the whole track
+    const dur = Number.isFinite(audio.duration) && audio.duration > 0 ? audio.duration : buf.length / srcSr * 2;
+    const cap = Math.max(got + sr, Math.ceil(dur * sr) + sr), nb = Math.ceil(cap / PK_BLOCK), keep = P && P.sr === sr ? P.n : 0;
+    const NP = { url: S.url, sr, n: keep, cap, L: new Int16Array(cap), R: new Int16Array(cap), mono: buf.numberOfChannels < 2, growing: true,
+                 pk: { L: new Float32Array(nb), R: null, block: PK_BLOCK, tp: false, upto: keep } };
+    NP.pk.R = NP.mono ? NP.pk.L : new Float32Array(nb);
+    if (keep) { NP.L.set(P.L.subarray(0, keep)); NP.R.set(P.R.subarray(0, keep)); NP.pk.L.set(P.pk.L); if (!NP.mono) NP.pk.R.set(P.pk.R); }
+    S.pcm = P = NP;
+  }
+  if (got <= P.n) return true;
+  const L0 = buf.getChannelData(0), R0 = buf.numberOfChannels > 1 ? buf.getChannelData(1) : L0, B = PK_BLOCK;
+  const from = Math.floor(P.n / B) * B;   // the last block again, now it's whole
+  let t0 = performance.now();
+  for (let i = from; i < got; i++) {
+    if ((i & 4095) === 0 && performance.now() - t0 > 6) { await new Promise(r => setTimeout(r, 0)); if (_vizStream !== S || S.pcm !== P) return true; t0 = performance.now(); }
+    const b = (i / B) | 0;
+    if (i % B === 0) { P.pk.L[b] = 0; P.pk.R[b] = 0; }
+    let l = 0, r = 0, ml = P.pk.L[b], mr = P.pk.R[b];
+    for (let k = 0, j = i * f; k < f; k++, j++) { const a = L0[j], c = R0[j]; l += a; r += c; const aa = a < 0 ? -a : a, cc = c < 0 ? -c : c; if (aa > ml) ml = aa; if (cc > mr) mr = cc; }
+    P.pk.L[b] = ml; P.pk.R[b] = mr;
+    l /= f; r /= f;
+    P.L[i] = l >= 1 ? 32767 : l <= -1 ? -32767 : l * 32767; P.R[i] = r >= 1 ? 32767 : r <= -1 ? -32767 : r * 32767;
+  }
+  P.n = got; P.pk.upto = got;
+  return true;
+}
+
 // Recent tracks' samples, so going to the next (or back to the last) track shows its
 // waveform and live view at once. Kept within a memory budget; the playing one always stays.
 const _pcmCache = new Map();
@@ -10106,17 +10183,18 @@ function vizDraw(now) {
     catRig.setLevel(Math.max(0, Math.min(1, (db + 30) / 24)));
   } else catRig.setLevel(null);
 
-  const live = pcm && inRange, cap = !live && mode !== 'meter' ? capPcm() : null;
+  const S = _vizStream, sp = !(pcm && inRange) && S?.pcm && S.url === _vizCurUrl() && t * S.pcm.sr < S.pcm.n ? S.pcm : null;
+  const live = pcm && inRange, cap = !live && !sp ? capPcm() : null;
   // nothing on its way for this track (its download was cut off): start again, at most once a second
   if (!live && _vizPcmFor && !(_vizPcm && _vizPcm.url === _vizPcmFor) && !(_vizPcmLoading === _vizPcmFor && _trackAudio.url === _vizPcmFor) && now - (_vizRetryAt || 0) > 1000) { _vizRetryAt = now; vizEnsurePcm(_vizPcmFor); }
-  const loading = !live && !cap && _vizPcmLoading && _vizPcmLoading === _vizCurUrl(), col = vizColors();
-  const msg = cap ? '' : loading ? 'Loading live view…' : _vizPcm?.none ? 'Live view unavailable for this track' : pcm && !inRange ? 'Live view covers the first part only' : '';
-  const src = live ? pcm : cap || VIZ_QUIET, center = cap && !live ? cap.n - 1 : Math.floor(t * src.sr);   // always the chosen view, quiet until its samples load
+  const loading = !live && !sp && !cap && _vizPcmLoading && _vizPcmLoading === _vizCurUrl(), col = vizColors();
+  const msg = cap || sp ? '' : loading ? 'Loading live view…' : _vizPcm?.none ? 'Live view unavailable for this track' : pcm && !inRange ? 'Live view covers the first part only' : '';
+  const src = live ? pcm : sp || cap || VIZ_QUIET, center = cap && !live && !sp ? cap.n - 1 : Math.floor(t * src.sr);   // always the chosen view, quiet until its samples load
   const levels = split || mode === 'wave';
-  if (levels || !(live || cap || loading || mode === 'dance' || mode === 'cover')) {   // the dancer needs only the beat grid, the cover nothing
+  if (levels || !(live || sp || cap || loading || mode === 'dance' || mode === 'cover')) {   // the dancer needs only the beat grid, the cover nothing
     const EH = eqCanvas.height, top = levels ? Math.round(EH * wavePart(EH / dpr)) : EH;
     paintWaveform(top);
-    if (levels) vizLevels(eqCtx, eqCanvas.width, top, EH, dpr, live ? vizMeasure(dt, pcm, center, now) : null, col);
+    if (levels) vizLevels(eqCtx, eqCanvas.width, top, EH, dpr, live || sp || cap ? vizMeasure(dt, src, center, now) : null, col);
     if (!split) { if (msg && curIdx >= 0) vizLabel(g, msg, W, H, dpr, col.text); return; }
   }
   g.clearRect(0, 0, W, H);
@@ -10930,7 +11008,7 @@ function vizDancer(g, W, H, dpr, dt, pcm, center, col, t) {
   const raw = +(tr.beatBpm || tr.bpm) || 0, bpm = raw >= 40 && raw <= 300 ? raw : 120;
   const off = tr.beatOffset ?? 0, dOff = tr.downbeatOffset ?? off, s = bpm >= 140 ? 2 : 1;
   const cbF = (t - dOff) * bpm / 60, cb = cbF / s;
-  const A = danceAnalysis(pcm.n && !pcm.live ? pcm : null);
+  const A = danceAnalysis(pcm.n && !pcm.live && !pcm.growing ? pcm : null);   // the whole track only
   const song = [tr.id, tr.title, tr.artist, tr.genre, bpm, A ? 1 : 0].join('|');
   if (song !== D.song || Math.abs(t - D.at) > 1) D.hitAt = -9;
   if (song !== D.song) { D.song = song; D.picks.clear(); D.divs.clear(); D.sty = danceStyles(tr.genre, raw); D.slowdown = s; D.lockAt = -9;
@@ -11206,21 +11284,33 @@ function vizMeasure(dt, pcm, center, now) {
     return sum / n * (pcm.mono ? 2 : 1);   // mono plays on both speakers
   };
   const lufs = ms => ms > 0 ? -0.691 + 10 * Math.log10(ms) : -70;
-  const m = lufs(kms(0.4)), s = (now - (M.sAt || 0) > 250) ? lufs(kms(3)) : M.s;
-  if (now - (M.sAt || 0) > 250) M.sAt = now;
+  const isCap = pcm === _cap.pcm, ms4 = kms(0.4), m = lufs(ms4);
+  let s = M.s;
+  if (isCap) {   // the capture holds under a second: short-term from the last 3 s of momentary readings
+    const h = M.hist || (M.hist = []); h.push(now, ms4);
+    while (h.length > 2 && now - h[0] > 3000) h.splice(0, 2);
+    let a = 0; for (let i = 1; i < h.length; i += 2) a += h[i]; s = lufs(a / (h.length / 2));
+  } else {
+    M.hist = null;
+    if (now - (M.sAt || 0) > 250) { s = lufs(kms(3)); M.sAt = now; }
+  }
   M.m = ease1(M.m, m, dt, 0.08); M.s = s;
   // sample peaks (L/R) with hold
-  const w = Math.floor(pcm.sr * 0.03);
+  const w = Math.min(pcm.n || 1, Math.floor(pcm.sr * Math.max(0.03, Math.min(0.25, dt * 1.1))));   // every sample since the last frame, however slow
   let pl = 0, pr = 0;
-  for (let i = center - w; i < center; i++) { pl = Math.max(pl, Math.abs(vizSample(pcm.L, i))); pr = Math.max(pr, Math.abs(vizSample(pcm.R, i))); }
-  if (pcm.pk) {   // the full-quality peaks, which can go over 0 dB
+  if (isCap && _cap.fL) {   // the capture's own samples, not capped at 0 dB
+    const a = _cap.fL, b = _cap.fR, e = a.length;
+    for (let i = Math.max(0, e - w); i < e; i++) { const x = a[i] < 0 ? -a[i] : a[i], y = b[i] < 0 ? -b[i] : b[i]; if (x > pl) pl = x; if (y > pr) pr = y; }
+    if (pcm.mono) pr = pl;
+  } else for (let i = center - w; i < center; i++) { pl = Math.max(pl, Math.abs(vizSample(pcm.L, i))); pr = Math.max(pr, Math.abs(vizSample(pcm.R, i))); }
+  if (pcm.pk && center <= pcm.pk.upto) {   // the full-quality peaks, which can go over 0 dB
     const P = pcm.pk, b0 = Math.max(0, Math.floor((center - w) / P.block)), b1 = Math.min(P.L.length, Math.ceil(center / P.block));
     pl = pr = 0; for (let b = b0; b < b1; b++) { if (P.L[b] > pl) pl = P.L[b]; if (P.R[b] > pr) pr = P.R[b]; }
   }
-  M.tp = !!pcm.pk;
+  M.tp = !!(pcm.pk && pcm.pk.tp && center <= pcm.pk.upto);
   const dbl = 20 * Math.log10(pl + 1e-9), dbr = 20 * Math.log10(pr + 1e-9);
   // overs: the highest and how many times, for this track (a new track starts clean)
-  if (M.overFor !== pcm.url) { M.overFor = pcm.url; M.over = -70; M.overs = 0; M.wasOver = false; }
+  if (M.overFor !== _vizPcmFor) { M.overFor = _vizPcmFor; M.over = -70; M.overs = 0; M.wasOver = false; }
   const top = Math.max(dbl, dbr), isOver = top > 0.0001;
   if (isOver) { if (!M.wasOver) M.overs++; if (top > M.over) M.over = top; }
   M.wasOver = isOver;
@@ -13593,7 +13683,9 @@ async function playPagePromo(id) {
   const url = await resolveTrackUrl(t.url);
   // A preview: leaves the queue alone, so it is not "the current track"
   curIdx = -1; inboxCurIdx = -1;
+  _pagePreview = t;
   audioFrom(url);
+  buildWaveform(url);
   vizOnTrack(url);
   document.getElementById('lcd-title-text').textContent = String(t.title || '').toUpperCase();
   document.getElementById('lcd-artist').textContent = (t.artist || '').toUpperCase();
@@ -19493,6 +19585,7 @@ function loadInboxTrack(i, queue) {
     if (inboxCurIdx !== i) return;   // another track was picked meanwhile
     if (_trackAudio.url !== resolvedUrl) dropTrackAudio();
     audioFrom(resolvedUrl);
+    buildWaveform(resolvedUrl);   // this promo's own waveform
     vizOnTrack(resolvedUrl);
     maybeBackgroundAnalyze(t, saveInbox);
     audio.load();
