@@ -4781,6 +4781,17 @@ a.fo-row:hover { background: var(--s-2); }
 .mx-nums :is(th, td) { padding: 4px 6px; text-align: right; border-bottom: 1px solid #2a2f2d; } .mx-nums :is(th, td):first-child { text-align: left; } .mx-nums small { color: var(--s-dim); }
 .mx-cmp { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; font-size: 14px; color: var(--s-dim); }
 .mx-cmp select { min-height: 40px; max-width: 100%; padding: 6px 10px; border: 1px solid #4a524e; border-radius: 8px; background: #0e1111; color: var(--s-text); font: 15px var(--s-font); }
+.mx-ref { margin-top: 18px; padding: 12px 14px; border-radius: 12px; background: var(--s-2); } .mx-ref h3 { margin-bottom: 6px; font-size: 16px; } .mx-ref .mx-cmp { margin-bottom: 4px; }
+.mx-ab { display: grid; gap: 10px; margin-top: 10px; } .mx-ab-row { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.mx-play { flex: none; display: grid; place-items: center; width: 48px; height: 48px; border: 0; border-radius: 50%; background: var(--s-acc); color: #0b0d0c; cursor: pointer; } .mx-play svg { width: 22px; height: 22px; fill: currentColor; } .mx-play:disabled { opacity: .5; cursor: default; }
+.mx-seg { display: flex; flex: 1; min-width: 0; padding: 3px; border-radius: 12px; background: #0e1111; }
+.mx-seg button { flex: 1; min-width: 0; min-height: 42px; padding: 4px 8px; border: 0; border-radius: 9px; background: none; color: var(--s-dim); font: 500 14px/1.2 var(--s-font); cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mx-seg button b { font-size: 16px; margin-right: 4px; } .mx-seg button[aria-pressed=true] { background: #2f3633; color: var(--s-text); } .mx-seg button[aria-pressed=true] b { color: var(--s-acc); }
+.mx-pos { flex: 1; min-width: 0; height: 28px; accent-color: var(--s-acc); } .mx-clock { flex: none; font-size: 13px; color: var(--s-dim); font-variant-numeric: tabular-nums; }
+.mx-ab-opts { display: flex; flex-wrap: wrap; gap: 6px 18px; } .mx-ab-opts label { display: flex; align-items: center; gap: 8px; min-height: 32px; font-size: 14px; cursor: pointer; }
+.mx-ab-opts input { width: 18px; height: 18px; margin: 0; accent-color: var(--s-acc); }
+.mx-gain, .mx-keys { font-size: 13px; color: var(--s-dim); } .mx-err { font-size: 13px; color: #ff6b6b; } .mx-err:empty { display: none; }
+@media (hover: none) { .mx-ab .mx-keys { display: none; } }
 .mx-wait { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 60px 20px; text-align: center; font-size: 16px; } .mx-wait small { color: var(--s-dim); font-size: 13px; }
 .mx-wait.small { flex-direction: row; padding: 10px 0; font-size: 14px; }
 .mx-spin { width: 26px; height: 26px; border: 3px solid #3a413e; border-top-color: var(--s-acc); border-radius: 50%; animation: mxspin 1s linear infinite; } .mx-wait.small .mx-spin { width: 16px; height: 16px; border-width: 2px; }
@@ -14539,7 +14550,7 @@ const _mx = { t: null, ref: null, refT: null, busy: '', err: '', w: null, seq: 0
 const canMixReport = () => !!currentUser && ['pro', 'admin', 'label'].includes(currentUser.role);
 function mixSaveFor(t) { if (inbox.includes(t)) saveInbox(); else if (playlist.includes(t)) savePlaylist(); }
 function mixLossless(t) { return /\.(wav|wave|aiff?|flac)(\?|$)/i.test(String(t.url || '')) || /\.(wav|aiff?|flac)(\?|$)/i.test(String(t.fileName || '')); }
-function closeMixReport() { document.getElementById('mix-rep').classList.remove('open'); _mx.seq++; _mx.busy = ''; }
+function closeMixReport() { document.getElementById('mix-rep').classList.remove('open'); _mx.seq++; _mx.busy = ''; abStop(); }
 // the whole decoded track: the copy already on its way for the player if it's this one, else its own download
 async function mixAudio(t) {
   const url = await resolveTrackUrl(t.url);
@@ -14565,8 +14576,8 @@ function mixRun(t, onStage) {
 }
 async function openMixReport(t, again) {
   if (!t) return;
+  if (_mx.t !== t || (_mx.refT && _mx.refT === t)) { _mx.refT = null; _mx.ref = null; abStop(); }
   _mx.t = t; _mx.err = ''; _mx.busy = '';
-  if (_mx.refT && _mx.refT === t) { _mx.refT = null; _mx.ref = null; }
   document.getElementById('mix-rep').classList.add('open');
   if (!canMixReport()) { renderMixReport(); return; }
   if (!t.url) { _mx.err = 'This track has no audio file yet.'; renderMixReport(); return; }
@@ -14583,19 +14594,21 @@ async function openMixReport(t, again) {
 }
 async function mixPickRef(v) {
   const t = _mx.t;
+  abStop();
   if (!v) { _mx.refT = null; _mx.ref = null; renderMixReport(); return; }
-  const r = playlist[+v];
+  const r = (v[0] === 'i' ? inbox : playlist)[+v.slice(1)];
   if (!r) return;
-  _mx.refT = r; _mx.ref = r.mixReport?.v === MIX_V ? r.mixReport : null;
+  _mx.refT = r; abOpen(); _mx.ref = r.mixReport?.v === MIX_V ? r.mixReport : null;
   if (!_mx.ref) {
     _mx.busy = 'Reading “' + (r.title || 'the reference') + '”…'; renderMixReport();
-    try { const rep = await mixRun(r, s => { _mx.busy = s.replace('the whole track', '“' + (r.title || 'the reference') + '”'); renderMixReport(); }); r.mixReport = rep; mixSaveFor(r); if (_mx.refT === r) _mx.ref = rep; }
-    catch (e) { if (_mx.refT === r) { _mx.refT = null; notify('😾', 'Couldn’t read that track to compare'); } }
+    try { const rep = await mixRun(r, s => { _mx.busy = s.replace('the whole track', '“' + (r.title || 'the reference') + '”'); renderMixReport(); }); r.mixReport = rep; mixSaveFor(r); if (_mx.refT === r) { _mx.ref = rep; abPaint(); } }
+    catch (e) { if (_mx.refT === r) { _mx.refT = null; abStop(); notify('😾', 'Couldn’t read that track to compare'); } }
     _mx.busy = '';
   }
   if (_mx.t === t) renderMixReport();
 }
 function mixSeek(s) {
+  if (_ab.playing && _ab.A && isFinite(s)) { abSide('A'); _ab.A.currentTime = Math.max(0, s); if (_ab.step) abSync(_ab.A, _ab.B); abTime(); return; }
   if (nowTrack() !== _mx.t || !isFinite(s)) return;
   audio.currentTime = Math.max(0, s); if (audio.paused) audio.play().catch(() => {});
 }
@@ -14677,19 +14690,139 @@ function renderMixReport() {
     const num = (k, v, u) => `<div><dt>${k}</dt><dd>${v == null ? '—' : v}${v == null ? '' : u}</dd></div>`;
     const sg = v => v == null ? null : (v > 0 ? '+' : '') + v.toFixed(1);
     const row = i => `<li class="mx-item ${i.sev}"><span class="mx-ico" aria-hidden="true">${MX_SEV[i.sev][0]}</span><div><b><span class="vh">${MX_SEV[i.sev][1]}: </span>${esc(i.title)}</b>${i.detail ? `<p>${esc(i.detail)}</p>` : ''}${i.at?.length ? `<p class="mx-at">${i.at.map(s => `<button type="button" class="mx-t" ${live ? `onclick="mixSeek(${s})"` : 'disabled title="Play this track to jump there"'}>${_mxClock(s)}</button>`).join('')}</p>` : ''}</div></li>`;
-    const refOpts = playlist.map((p, i) => p !== t && p.url ? `<option value="${i}"${_mx.refT === p ? ' selected' : ''}>${esc(p.title || 'Untitled')}${p.artist ? ' · ' + esc(p.artist) : ''}</option>` : '').join('');
+    const opts = (list, k) => list.map((p, i) => p !== t && p.url ? `<option value="${k}${i}"${_mx.refT === p ? ' selected' : ''}>${esc(p.title || 'Untitled')}${p.artist ? ' · ' + esc(p.artist) : ''}</option>` : '').join('');
+    const og = (label, h) => h ? `<optgroup label="${label}">${h}</optgroup>` : '';
+    const refOpts = og('My Tracks', opts(playlist, 'p')) + og('Promos', opts(inbox, 'i'));
+    const abBox = _mx.refT ? `<div class="mx-ab"><div class="mx-ab-row"><button type="button" class="mx-play" onclick="abPlay()" aria-label="Play">${ICON.play}</button>` +
+      `<div class="mx-seg" role="group" aria-label="Listen to"><button type="button" data-s="A" onclick="abSide('A')" aria-pressed="true"><b>A</b> this track</button><button type="button" data-s="B" onclick="abSide('B')" aria-pressed="false"><b>B</b> reference</button></div></div>` +
+      `<div class="mx-ab-row"><input type="range" class="mx-pos" min="0" max="1000" value="0" aria-label="Position" oninput="abSeek(this.value / 1000)" onpointerdown="_ab.drag = true" onpointerup="_ab.drag = false" onpointercancel="_ab.drag = false"><span class="mx-clock">0:00 / –:––</span></div>` +
+      `<div class="mx-ab-opts"><label><input type="checkbox" ${_ab.match ? 'checked' : ''} onchange="_ab.match = this.checked; abApply(); abPaint()"> Match loudness</label><label><input type="checkbox" ${_ab.step ? 'checked' : ''} onchange="abStepSet(this.checked)"> Keep in step</label></div>` +
+      `<p class="mx-gain"></p><p class="mx-err" role="alert"></p><p class="mx-keys">Keys: A and B switch, X flips, space plays.</p></div>`
+      : `<p class="mx-keys">Pick a finished track you like. You can switch between the two at the same loudness, and compare their tonal balance.</p>`;
     body = `<div class="mx-sums">${chip('issue')}${chip('check')}${chip('ok')}</div>
       <dl class="mx-nums-row">${num('Loudness', r.lufs?.toFixed(1), ' LUFS')}${num('True peak', sg(r.tp), ' dBTP')}${num('Peak to loudness', r.plr?.toFixed(1), ' dB')}${num('Range', r.lra?.toFixed(1), ' LU')}${num('Mono', r.mono ? 'mono' : sg(r.monoLoss), r.mono ? '' : ' dB')}</dl>
+      <section class="mx-ref"><h3>Reference</h3><label class="mx-cmp">Compare with <select onchange="mixPickRef(this.value)"><option value="">none (typical ${esc(r.familyName)} mixes)</option>${refOpts}</select></label>${abBox}</section>
       ${_mx.busy ? `<div class="mx-wait small" role="status"><span class="mx-spin"></span>${esc(_mx.busy)}</div>` : ''}
       ${MX_AREA.map(([a, name]) => { const its = items.filter(i => i.area === a); if (!its.length && a !== 'tone') return '';
-        return `<section class="mx-sec"><h3>${name}</h3>${a === 'loud' ? mixLoudChart(r, live) : ''}${a === 'tone' ? `<label class="mx-cmp">Compare with <select onchange="mixPickRef(this.value)"><option value="">typical ${esc(r.familyName)} mixes</option>${refOpts}</select></label>` + mixToneChart(r, ref) : ''}<ul class="mx-list">${its.map(row).join('')}</ul></section>`; }).join('')}
+        return `<section class="mx-sec"><h3>${name}</h3>${a === 'loud' ? mixLoudChart(r, live) : ''}${a === 'tone' ? mixToneChart(r, ref) : ''}<ul class="mx-list">${its.map(row).join('')}</ul></section>`; }).join('')}
       <p class="mx-small">Measured on this device from the whole file. Typical tonal balance comes from a study of 772 chart hits (Pestana et al., AES 2013) and is a guide, not a rule: genre and taste decide. <button type="button" class="mx-link" onclick="openMixReport(_mx.t, true)">Read the track again</button></p>`;
   }
   const keep = box.querySelector('.sm-body')?.scrollTop || 0;
   box.innerHTML = head + `<div class="sm-body">${body}</div>`;
   box.querySelector('.sm-body').scrollTop = keep;
   mixWireCharts(box);
+  if (_mx.refT && _ab.tB !== _mx.refT && canMixReport()) abOpen();
+  abPaint();
 }
+// A/B: this track against the reference, switched instantly. Two players of its own (the main player
+// pauses); with "keep in step" both run side by side and switching swaps their gain. Loudness matching
+// turns the louder one down to the quieter one's LUFS, through Web Audio (iPhones ignore volume).
+const _ab = { A: null, B: null, tA: null, tB: null, ctx: null, gA: null, gB: null, wa: false, side: 'A', playing: false, step: true, match: true, drag: false, err: '' };
+const abAct = () => _ab.side === 'A' ? _ab.A : _ab.B, abOther = () => _ab.side === 'A' ? _ab.B : _ab.A;
+const abParallel = () => _ab.step && !!_ab.ctx;
+function abStop() {
+  for (const el of [_ab.A, _ab.B]) if (el) { el.pause(); el.removeAttribute('src'); el.load(); }
+  if (_ab.ctx) _ab.ctx.close().catch(() => {});
+  Object.assign(_ab, { A: null, B: null, tA: null, tB: null, ctx: null, gA: null, gB: null, playing: false, side: 'A', err: '' });
+}
+async function abOpen() {
+  abStop();
+  const t = _mx.t, r = _mx.refT;
+  if (!t || !r) return;
+  _ab.tA = t; _ab.tB = r;   // claimed now, so the report doesn't open them twice
+  const [ua, ub] = await Promise.all([resolveTrackUrl(t.url), resolveTrackUrl(r.url)]);
+  if (_mx.t !== t || _mx.refT !== r || _ab.tB !== r || _ab.A) return;   // picked again or closed meanwhile
+  if (!ua || !ub) { _ab.err = 'Couldn’t load the tracks to play.'; abPaint(); return; }
+  _ab.wa = ua.startsWith(API_BASE) && ub.startsWith(API_BASE);
+  const mk = url => { const a = new Audio(); a.preload = 'auto'; if (_ab.wa) a.crossOrigin = 'anonymous'; a.src = url;
+    a.addEventListener('timeupdate', abTime); a.addEventListener('loadedmetadata', abTime);
+    a.addEventListener('ended', () => { if (a === abAct()) { _ab.A.pause(); _ab.B.pause(); _ab.playing = false; abPaint(); } });
+    a.addEventListener('error', () => { if (a.getAttribute('src')) { _ab.err = 'Couldn’t play ' + (a === _ab.A ? 'this track' : 'the reference') + '.'; _ab.playing = false; abPaint(); } });
+    return a; };
+  Object.assign(_ab, { tA: t, tB: r, A: mk(ua), B: mk(ub) });
+  abPaint();
+}
+function abGraph() {
+  if (_ab.ctx || !_ab.wa) return;
+  try {
+    const AC = window.AudioContext || window.webkitAudioContext, ctx = new AC();
+    const mk = el => { const s = ctx.createMediaElementSource(el), g = ctx.createGain(); g.gain.value = 0; s.connect(g); g.connect(ctx.destination); return g; };
+    _ab.gA = mk(_ab.A); _ab.gB = mk(_ab.B); _ab.ctx = ctx;
+  } catch (e) { _ab.wa = false; }
+}
+function abGains() {
+  const la = _ab.tA?.mixReport?.lufs, lb = _ab.tB?.mixReport?.lufs, on = _ab.match && la != null && lb != null, m = on ? Math.min(la, lb) : 0;
+  return { on, a: on ? Math.pow(10, (m - la) / 20) : 1, b: on ? Math.pow(10, (m - lb) / 20) : 1, da: on ? m - la : 0, db: on ? m - lb : 0 };
+}
+function abApply(tc = 0.006) {
+  if (!_ab.A) return;
+  const g = abGains(), va = _ab.side === 'A' ? g.a * volume : 0, vb = _ab.side === 'B' ? g.b * volume : 0;
+  if (_ab.ctx) { const now = _ab.ctx.currentTime; _ab.gA.gain.setTargetAtTime(va, now, tc); _ab.gB.gain.setTargetAtTime(vb, now, tc); }
+  else { _ab.A.volume = Math.min(1, va); _ab.B.volume = Math.min(1, vb); }
+}
+const abSync = (from, to) => { if (to.readyState && isFinite(from.currentTime) && Math.abs(to.currentTime - from.currentTime) > 0.06) to.currentTime = Math.min(from.currentTime, Math.max(0, (to.duration || 1e9) - 0.05)); };
+async function abPlay() {
+  if (!_ab.A) return;
+  if (_ab.playing) { _ab.A.pause(); _ab.B.pause(); _ab.playing = false; abPaint(); return; }
+  if (!audio.paused) audio.pause();
+  abGraph();
+  if (_ab.ctx && _ab.ctx.state === 'suspended') await _ab.ctx.resume().catch(() => {});
+  _ab.err = ''; abApply(0);
+  const act = abAct(), oth = abOther();
+  if (act.ended) act.currentTime = 0;
+  try {
+    if (abParallel()) { abSync(act, oth); await Promise.all([act.play(), oth.play()]); }
+    else { oth.pause(); await act.play(); }
+    _ab.playing = true;
+  } catch (e) { _ab.err = 'Couldn’t start playback. Tap play again.'; }
+  abPaint();
+}
+function abSide(s) {
+  if (!_ab.A || s === _ab.side) return;
+  const from = abAct(); _ab.side = s; const to = abAct();
+  if (_ab.step) abSync(from, to);
+  if (_ab.playing && !abParallel()) { from.pause(); to.play().catch(() => {}); }
+  abApply(); abPaint();
+}
+function abStepSet(on) {
+  _ab.step = on;
+  if (_ab.playing) { const oth = abOther(); if (abParallel()) { abSync(abAct(), oth); oth.play().catch(() => {}); } else oth.pause(); }
+  abApply(); abPaint();
+}
+function abSeek(f) {
+  const a = abAct(); if (!a || !isFinite(a.duration)) return;
+  a.currentTime = f * a.duration;
+  if (_ab.step) abSync(a, abOther());
+  abTime();
+}
+function abTime() {
+  const box = document.querySelector('#mix-rep .mx-ab'), a = abAct();
+  if (!box || !a) return;
+  const d = isFinite(a.duration) ? a.duration : 0;
+  box.querySelector('.mx-clock').textContent = `${_mxClock(a.currentTime || 0)} / ${d ? _mxClock(d) : '–:––'}`;
+  const r = box.querySelector('.mx-pos'); if (!_ab.drag && d) r.value = Math.round((a.currentTime / d) * 1000);
+}
+function abPaint() {
+  const box = document.querySelector('#mix-rep .mx-ab');
+  if (!box) return;
+  const p = box.querySelector('.mx-play'); p.innerHTML = _ab.playing ? ICON.pause : ICON.play; p.setAttribute('aria-label', _ab.playing ? 'Pause' : 'Play'); p.disabled = !_ab.A;
+  box.querySelectorAll('.mx-seg button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.s === _ab.side)));
+  const g = abGains(), la = _ab.tA?.mixReport?.lufs, lb = _ab.tB?.mixReport?.lufs, note = box.querySelector('.mx-gain');
+  note.textContent = !_ab.match ? 'Each plays at its own level.' : la == null || lb == null ? 'Measuring loudness…'
+    : Math.abs(la - lb) < 0.2 ? 'Already the same loudness.' : `${g.da < 0 ? 'This track' : 'The reference'} turned down ${Math.abs(g.da || g.db).toFixed(1)} dB to match.`;
+  box.querySelector('.mx-err').textContent = _ab.err;
+  abTime();
+}
+document.addEventListener('keydown', e => {
+  if (!document.getElementById('mix-rep')?.classList.contains('open') || !_ab.A || e.ctrlKey || e.metaKey || e.altKey) return;
+  const el = e.target instanceof Element ? e.target : document.body;
+  if (el.closest('select, input:not([type=range]):not([type=checkbox]), textarea, [contenteditable]')) return;
+  const k = e.key.toLowerCase();
+  if (k === 'a' || k === 'b') { e.preventDefault(); abSide(k.toUpperCase()); }
+  else if (k === ' ' && !el.closest('button, input[type=checkbox]')) { e.preventDefault(); abPlay(); }
+  else if (k === 'x') { e.preventDefault(); abSide(_ab.side === 'A' ? 'B' : 'A'); }
+});
+audio.addEventListener('play', () => { if (_ab.playing) { _ab.A.pause(); _ab.B.pause(); _ab.playing = false; abPaint(); } });
 // hover: what's under the pointer; on the loudness chart, click to jump there
 function mixWireCharts(box) {
   const r = _mx.t?.mixReport; if (!r) return;
