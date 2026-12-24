@@ -4749,6 +4749,45 @@ a.fo-row:hover { background: var(--s-2); }
 .td .as-head b { white-space: normal; font-size: 17px; line-height: 1.25; } .td .as-art { width: 64px; height: 64px; }
 .td-facts { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 16px; margin: 0; padding: 12px 14px 16px; }
 .td-facts div { min-width: 0; } .td-facts .wide { grid-column: 1 / -1; } .td-facts dt { font-size: 13px; line-height: 1.4; color: var(--s-dim); } .td-facts dd { margin: 1px 0 0; font-size: 15px; font-weight: 600; line-height: 1.35; overflow-wrap: anywhere; }
+/* Mix report */
+#mix-rep { display: none; position: fixed; inset: 0; z-index: 99990; color-scheme: dark; background: rgba(0,0,0,.65); font-family: var(--s-font); color: var(--s-text); }
+#mix-rep.open { display: grid; place-items: center; } #mix-rep *, #mix-rep { box-sizing: border-box; }
+#mix-rep :is(h2, h3, p, ul, figure, dl, dd) { margin: 0; color: inherit; font-family: inherit; text-shadow: none; }
+#mix-rep .sm-top h2 { white-space: normal; } #mix-rep .sm-top h2 small { display: block; font-size: 14px; font-weight: 400; color: var(--s-dim); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mx-box { width: min(760px, calc(100vw - 32px)); height: min(860px, calc(100dvh - 32px)); }
+@media (max-width: 600px) { .mx-box { width: 100vw; height: 100dvh; border-radius: 0; } }
+.mx-sums { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+.mx-sum { padding: 6px 12px; border-radius: 999px; background: var(--s-2); font-size: 14px; } .mx-sum b { font-size: 16px; }
+.mx-sum.issue b { color: #ff6b6b; } .mx-sum.check b { color: #f5b942; } .mx-sum.ok b { color: var(--s-acc); }
+.mx-nums-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 10px; margin: 0 0 8px; padding: 12px 14px; border-radius: 12px; background: var(--s-2); }
+.mx-nums-row dt { font-size: 12px; color: var(--s-dim); } .mx-nums-row dd { font-size: 17px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.mx-sec { margin-top: 22px; } .mx-sec h3 { margin-bottom: 8px; font-size: 16px; }
+.mx-list { list-style: none; padding: 0; display: grid; gap: 6px; }
+.mx-item { display: flex; gap: 10px; padding: 10px 12px; border-radius: 10px; background: #1d2122; } .mx-item b { font-size: 15px; } .mx-item p { margin-top: 3px; font-size: 14px; line-height: 1.45; color: var(--s-dim); }
+.mx-ico { flex: none; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; font: 700 12px/1 var(--s-font); color: #0b0d0c; background: #8a948f; }
+.mx-item.issue .mx-ico { background: #ff6b6b; } .mx-item.check .mx-ico { background: #f5b942; } .mx-item.ok .mx-ico { background: var(--s-acc); }
+.mx-at { display: flex; flex-wrap: wrap; gap: 6px; } .mx-t { min-height: 30px; padding: 3px 10px; border: 1px solid #4a524e; border-radius: 999px; background: none; color: var(--s-text); font: 600 13px/1 var(--s-font); font-variant-numeric: tabular-nums; cursor: pointer; }
+.mx-t:not(:disabled):hover { border-color: var(--s-acc); color: var(--s-acc); } .mx-t:disabled { opacity: .55; cursor: default; }
+.mx-fig { margin: 0 0 10px; } .mx-fig figcaption { font-size: 13px; color: var(--s-dim); margin-bottom: 4px; }
+.mx-plot { position: relative; } .mx-plot svg { display: block; width: 100%; height: auto; overflow: visible; } .mx-plot[data-kind=loud] svg { cursor: crosshair; }
+.mx-grid { stroke: #2f3533; stroke-width: 1; } .mx-grid.z { stroke: #4a524e; } .mx-ax { fill: #8a948f; font: 11px var(--s-font); }
+.mx-line { fill: none; stroke: var(--s-acc); stroke-width: 2; stroke-linejoin: round; } .mx-avg { stroke: #8a948f; stroke-width: 1; stroke-dasharray: 4 4; }
+.mx-mark { fill: #ff6b6b; } .mx-cross { stroke: #c9d1cd; stroke-width: 1; }
+.mx-range { fill: #3a413e; } .mx-dot { fill: var(--s-acc); stroke: #16191a; stroke-width: 2; } .mx-dot.out { fill: #f5b942; }
+.mx-tip { position: absolute; top: -6px; transform: translateY(-100%); max-width: 100%; padding: 6px 9px; border-radius: 8px; background: #2a302e; color: var(--s-text); font-size: 13px; line-height: 1.35; pointer-events: none; box-shadow: 0 6px 20px rgba(0,0,0,.4); }
+.mx-key { display: inline-block; white-space: nowrap; margin: 4px 14px 0 0; } .mx-key i { display: inline-block; vertical-align: -1px; margin-right: 4px; }
+.k-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--s-acc); } .k-rng { width: 10px; height: 12px; border-radius: 3px; background: #3a413e; }
+.mx-nums summary { cursor: pointer; font-size: 13px; color: var(--s-dim); margin-top: 6px; } .mx-nums table { width: 100%; margin-top: 6px; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; }
+.mx-nums :is(th, td) { padding: 4px 6px; text-align: right; border-bottom: 1px solid #2a2f2d; } .mx-nums :is(th, td):first-child { text-align: left; } .mx-nums small { color: var(--s-dim); }
+.mx-cmp { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; font-size: 14px; color: var(--s-dim); }
+.mx-cmp select { min-height: 40px; max-width: 100%; padding: 6px 10px; border: 1px solid #4a524e; border-radius: 8px; background: #0e1111; color: var(--s-text); font: 15px var(--s-font); }
+.mx-wait { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 60px 20px; text-align: center; font-size: 16px; } .mx-wait small { color: var(--s-dim); font-size: 13px; }
+.mx-wait.small { flex-direction: row; padding: 10px 0; font-size: 14px; }
+.mx-spin { width: 26px; height: 26px; border: 3px solid #3a413e; border-top-color: var(--s-acc); border-radius: 50%; animation: mxspin 1s linear infinite; } .mx-wait.small .mx-spin { width: 16px; height: 16px; border-width: 2px; }
+@keyframes mxspin { to { transform: rotate(360deg); } } @media (prefers-reduced-motion: reduce) { .mx-spin { animation-duration: 3s; } }
+.mx-small { margin-top: 18px !important; font-size: 13px; line-height: 1.45; color: var(--s-dim); } .mx-link { padding: 0; border: 0; background: none; color: var(--s-acc); font: inherit; text-decoration: underline; cursor: pointer; }
+.mx-lock h3 { font-size: 18px; margin-bottom: 8px; } .mx-lock p { color: var(--s-dim); line-height: 1.5; } .mx-lock ul { margin: 10px 0 14px; padding-left: 20px; line-height: 1.7; }
+#mix-rep .vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .td-facts + .as-item, .td-note + .as-item { box-shadow: 0 -1px #373d3a; border-radius: 0 0 8px 8px; }
 #act-sheet .td-note { margin: 0; padding: 0 14px 14px; font-size: 14px; color: #ffc27a; }
 .td-fbs { margin-top: 6px; padding: 14px; border-top: 1px solid #373d3a; font-size: 14px; line-height: 1.5; } #act-sheet .td-fbs h3 { margin: 0 0 10px; font: 700 15px/1.3 var(--s-font); color: inherit; text-shadow: none; } .td-fbs small { font-size: 13px; font-weight: 400; color: var(--s-dim); }
@@ -7702,6 +7741,7 @@ html.guest body > :not(#landing):not(#login-modal):not(#notif) { visibility: hid
 
 <!-- Notification -->
 <div id="share-mgr" onclick="if(event.target===this)closeShares()"><div class="sm-box" role="dialog" aria-modal="true" aria-labelledby="sm-title"></div></div>
+<div id="mix-rep" onclick="if(event.target===this)closeMixReport()"><div class="sm-box mx-box" role="dialog" aria-modal="true" aria-labelledby="mx-title"></div></div>
 <div id="act-sheet"><div class="as-box" role="dialog" aria-label="Options"></div></div>
 <div class="notif" id="notif">
   <span class="notif-icon" id="notif-icon">♪</span><span id="notif-text"></span>
@@ -7733,6 +7773,7 @@ const ICON = (() => {
     trash: 'M9 3h6l1 2h4v2H4V5h4zM6 8h12l-1 13H7z',
     more: 'M6 10a2 2 0 1 0 0 4 2 2 0 0 0 0-4m6 0a2 2 0 1 0 0 4 2 2 0 0 0 0-4m6 0a2 2 0 1 0 0 4 2 2 0 0 0 0-4', minus: 'M4 11h16v2H4z', check: 'm9.500 16.200-4-4L4 13.700l5.500 5.500L20.500 8.200 19 6.700z',
     send: 'M2 21 23 12 2 3v7l14 2-14 2z', chat: 'M4 3h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H7l-5 5V5a2 2 0 0 1 2-2', user: 'M12 12a4.500 4.500 0 1 0 0-9 4.500 4.500 0 0 0 0 9m0 2c-5 0-9 2.500-9 6v1h18v-1c0-3.500-4-6-9-6',
+    pulse: 'M2 11h4.4l2.1-5.6 4 12.2 2.7-8.1 1.6 1.5H22v2h-5.9l-.8-.8-3.300 9.900-4-12.100-1.200 3H2z',
     info: 'M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20m-1 5h2v2h-2zm0 4h2v6h-2z', download: 'M11 3h2v9l3.500-3.500L18 10l-6 6-6-6 1.500-1.500L11 12zM4 18h16v2H4z',
     link: 'M10.600 13.400a1 1 0 0 1-1.400 1.400 5 5 0 0 1 0-7.100l3.500-3.500a5 5 0 0 1 7.100 7.100l-1.500 1.500c0-.800-.100-1.600-.400-2.400l.500-.500a3 3 0 1 0-4.300-4.300l-3.500 3.500a3 3 0 0 0 0 4.300m2.800-4.200a1 1 0 0 1 1.400 0 5 5 0 0 1 0 7.100l-3.500 3.500a5 5 0 0 1-7.100-7.100l1.500-1.500c0 .800.100 1.600.400 2.400l-.500.500a3 3 0 1 0 4.300 4.300l3.500-3.500a3 3 0 0 0 0-4.300 1 1 0 0 1 0-1.400',
     camera: 'M9 4 7.200 6H4a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-3.200L15 4zm3 4.500a4.500 4.500 0 1 1 0 9 4.500 4.500 0 0 1 0-9m0 2a2.500 2.500 0 1 0 0 5 2.500 2.500 0 0 0 0-5',
@@ -14480,12 +14521,201 @@ function openTrackDetails(e, t) {
     }).join('')}</section>` : '',
   }, [
     buy && { icon: 'link', label: 'Buy or stream', act: () => window.open(buy, '_blank', 'noopener') },
+    t.url && { icon: 'pulse', label: 'Mix report' + (canMixReport() ? '' : ' (Pro)'), act: () => openMixReport(t) },
     canDl && t.wavLink && { icon: 'download', label: 'Download WAV', act: dl(t.wavLink, 'WAV', '.wav') },
     canDl && t.mp3Link && { icon: 'download', label: 'Download MP3', act: dl(t.mp3Link, 'MP3', '.mp3') },
     canDl && !t.wavLink && !t.mp3Link && (t.downloadable || promo) && t.url && { icon: 'download', label: 'Download', act: dl(resolveDownloadUrl(t.url), 'track', '') },
     t.email && { icon: 'send', label: 'Email ' + t.email, act: mail(t.email) },
     t.mgmtEmail && { icon: 'send', label: 'Email management: ' + t.mgmtEmail, act: mail(t.mgmtEmail) },
   ]);
+}
+
+// ═══════════════════════════════════════════════
+// MIX REPORT (Pro): reads the whole track on this device, in a worker (/mix-report.js),
+// and lists what may need a look, with times to jump to. Kept on the track once made.
+// ═══════════════════════════════════════════════
+const MIX_V = 2;
+const _mx = { t: null, ref: null, refT: null, busy: '', err: '', w: null, seq: 0 };
+const canMixReport = () => !!currentUser && ['pro', 'admin', 'label'].includes(currentUser.role);
+function mixSaveFor(t) { if (inbox.includes(t)) saveInbox(); else if (playlist.includes(t)) savePlaylist(); }
+function mixLossless(t) { return /\.(wav|wave|aiff?|flac)(\?|$)/i.test(String(t.url || '')) || /\.(wav|aiff?|flac)(\?|$)/i.test(String(t.fileName || '')); }
+function closeMixReport() { document.getElementById('mix-rep').classList.remove('open'); _mx.seq++; _mx.busy = ''; }
+// the whole decoded track: the copy already on its way for the player if it's this one, else its own download
+async function mixAudio(t) {
+  const url = await resolveTrackUrl(t.url);
+  if (!url) return null;
+  if (_trackAudio.url === url && _trackAudio.promise) { const b = await _trackAudio.promise.catch(() => null); if (b) return b; }
+  const ab = await fetchTrackAudioForAnalysis(url, { allowPartial: false });
+  return ab ? decodeAudioArrayBuffer(ab) : null;
+}
+function mixRun(t, onStage) {
+  return new Promise(async (ok, bad) => {
+    try {
+      onStage('Downloading the track…');
+      const buf = await mixAudio(t);
+      if (!buf) { bad(new Error('nofile')); return; }
+      onStage('Listening to the whole track…');
+      const w = _mx.w || (_mx.w = new Worker('/mix-report.js')), id = ++_mx.seq;
+      const L = new Float32Array(buf.getChannelData(0)), R = buf.numberOfChannels > 1 ? new Float32Array(buf.getChannelData(1)) : null;
+      const done = e => { if (e.data?.id !== id) return; w.removeEventListener('message', done); e.data.ok ? ok(e.data.report) : bad(new Error(e.data.error)); };
+      w.addEventListener('message', done);
+      w.postMessage({ id, L, R, sampleRate: buf.sampleRate, genre: t.genre || '', lossless: mixLossless(t) }, R ? [L.buffer, R.buffer] : [L.buffer]);
+    } catch (e) { bad(e); }
+  });
+}
+async function openMixReport(t, again) {
+  if (!t) return;
+  _mx.t = t; _mx.err = ''; _mx.busy = '';
+  if (_mx.refT && _mx.refT === t) { _mx.refT = null; _mx.ref = null; }
+  document.getElementById('mix-rep').classList.add('open');
+  if (!canMixReport()) { renderMixReport(); return; }
+  if (!t.url) { _mx.err = 'This track has no audio file yet.'; renderMixReport(); return; }
+  if (t.mixReport?.v === MIX_V && !again) { renderMixReport(); return; }
+  const seq = _mx.seq + 1;
+  _mx.busy = 'Getting ready…'; renderMixReport();
+  try {
+    const r = await mixRun(t, s => { if (_mx.t === t) { _mx.busy = s; renderMixReport(); } });
+    t.mixReport = r; mixSaveFor(t);
+  } catch (e) {
+    if (_mx.t === t) _mx.err = e.message === 'nofile' ? 'This track can’t be read in full here. Mix reports work on files uploaded to PromoCat; for a link to another site, download it and add the file.' : 'Couldn’t read this track. Check your connection and try again.';
+  }
+  if (_mx.t === t && seq <= _mx.seq + 1) { _mx.busy = ''; renderMixReport(); }
+}
+async function mixPickRef(v) {
+  const t = _mx.t;
+  if (!v) { _mx.refT = null; _mx.ref = null; renderMixReport(); return; }
+  const r = playlist[+v];
+  if (!r) return;
+  _mx.refT = r; _mx.ref = r.mixReport?.v === MIX_V ? r.mixReport : null;
+  if (!_mx.ref) {
+    _mx.busy = 'Reading “' + (r.title || 'the reference') + '”…'; renderMixReport();
+    try { const rep = await mixRun(r, s => { _mx.busy = s.replace('the whole track', '“' + (r.title || 'the reference') + '”'); renderMixReport(); }); r.mixReport = rep; mixSaveFor(r); if (_mx.refT === r) _mx.ref = rep; }
+    catch (e) { if (_mx.refT === r) { _mx.refT = null; notify('😾', 'Couldn’t read that track to compare'); } }
+    _mx.busy = '';
+  }
+  if (_mx.t === t) renderMixReport();
+}
+function mixSeek(s) {
+  if (nowTrack() !== _mx.t || !isFinite(s)) return;
+  audio.currentTime = Math.max(0, s); if (audio.paused) audio.play().catch(() => {});
+}
+const _mxClock = s => { s = Math.max(0, Math.round(s)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
+const MX_SEV = { issue: ['✕', 'Fix'], check: ['!', 'Check'], info: ['i', 'Note'], ok: ['✓', 'Good'] };
+const MX_AREA = [['loud', 'Loudness'], ['peak', 'Peaks'], ['tone', 'Tonal balance'], ['stereo', 'Stereo and mono'], ['arr', 'Sections'], ['tech', 'Technical']];
+
+// Tonal balance against the reference track, ±3 dB (what the user picked, so more exact than the typical curve)
+function mixToneVsRef(r, ref) {
+  const out = [];
+  r.bands.forEach((v, i) => {
+    if (v == null || ref.bands[i] == null) return;
+    const d = v - ref.bands[i];
+    if (Math.abs(d) <= 3) return;
+    out.push({ sev: 'check', area: 'tone', title: `${d > 0 ? 'More' : 'Less'} ${MX_BAND[i].toLowerCase()} than “${_mx.refT.title || 'the reference'}” (${d > 0 ? '+' : ''}${d.toFixed(0)} dB)`, detail: MX_BAND_WHAT[i] + '.', at: [] });
+  });
+  if (!out.length) out.push({ sev: 'ok', area: 'tone', title: 'Tonal balance close to “' + (_mx.refT.title || 'the reference') + '”', detail: 'Every band within 3 dB.', at: [] });
+  return out;
+}
+const MX_BAND = ['Sub', 'Low bass', 'Bass', 'Low mids', 'Mids', 'Centre mids', 'Upper mids', 'Presence', 'Brilliance', 'Air'];
+const MX_BAND_HZ = ['22–45 Hz', '45–90 Hz', '90–180 Hz', '180–350 Hz', '350–700 Hz', '700 Hz–1.4 kHz', '1.4–2.8 kHz', '2.8–5.7 kHz', '5.7–11 kHz', '11–23 kHz'];
+const MX_BAND_WHAT = ['Sub bass, the weight of the kick', 'Bass and the kick', 'The body of the bass and kick', 'Warmth, or mud', 'The body of vocals and instruments',
+  'The core of vocals and leads', 'Vocal clarity and bite', 'Attack, clarity, harshness', 'Hats, cymbals, sibilance', 'Air and sparkle'];
+
+// Loudness over time: one line, overs marked above it, click to jump there
+function mixLoudChart(r, live) {
+  const c = r.curve, W = 640, H = 150, pl = 34, pr = 8, pt = 16, pb = 22, lo = -36, hi = 0, n = c.v.length;
+  if (n < 2) return '';
+  const X = t => pl + (t / Math.max(1, r.duration)) * (W - pl - pr), Y = v => pt + (1 - (Math.max(lo, Math.min(hi, v)) - lo) / (hi - lo)) * (H - pt - pb);
+  const pts = c.v.map((v, i) => `${X(c.t0 + i * c.dt).toFixed(1)},${Y(v).toFixed(1)}`).join(' ');
+  const grid = [-6, -12, -18, -24, -30].map(v => `<line x1="${pl}" x2="${W - pr}" y1="${Y(v)}" y2="${Y(v)}" class="mx-grid"/><text x="${pl - 6}" y="${Y(v) + 4}" class="mx-ax" text-anchor="end">${v}</text>`).join('');
+  const stepT = r.duration > 400 ? 120 : r.duration > 150 ? 60 : 30, xt = [];
+  for (let t = 0; t <= r.duration; t += stepT) xt.push(`<text x="${X(t)}" y="${H - 6}" class="mx-ax" text-anchor="middle">${_mxClock(t)}</text>`);
+  const seen = new Set(), marks = (r.marks || []).filter(m => { const k = Math.round(X(m.t) / 4); if (seen.has(k)) return false; seen.add(k); return true; })
+    .map(m => `<path d="M${X(m.t) - 4},${pt - 12} h8 l-4,7 z" class="mx-mark"><title>${m.k === 'clip' ? 'Clipping' : m.k === 'over' ? 'Over 0 dB' : 'True peak over 0'} at ${_mxClock(m.t)}</title></path>`).join('');
+  const lufs = r.lufs != null ? `<line x1="${pl}" x2="${W - pr}" y1="${Y(r.lufs)}" y2="${Y(r.lufs)}" class="mx-avg"/>` : '';
+  return `<figure class="mx-fig"><figcaption>Short-term loudness (LUFS) through the track${r.lufs != null ? ', dashed: whole-track average' : ''}${marks ? '; ▼ peaks over 0 dB' : ''}</figcaption>
+    <div class="mx-plot" data-kind="loud"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Loudness through the track, from ${Math.min(...c.v).toFixed(0)} to ${Math.max(...c.v).toFixed(0)} LUFS">
+    ${grid}${xt.join('')}${lufs}<polyline points="${pts}" class="mx-line"/>${marks}<line class="mx-cross" x1="0" x2="0" y1="${pt}" y2="${H - pb}" visibility="hidden"/></svg>
+    <div class="mx-tip" hidden></div></div>${live ? '' : '<p class="mx-small">Play this track to jump to a moment by clicking the chart or a time.</p>'}</figure>`;
+}
+// Tonal balance: the usual range per band (or the reference ±3 dB), and where this track sits
+function mixToneChart(r, ref) {
+  const W = 640, H = 190, pl = 34, pr = 8, pt = 10, pb = 34, lo = -30, hi = 15, nb = r.bands.length, cw = (W - pl - pr) / nb;
+  const Y = v => pt + (1 - (Math.max(lo, Math.min(hi, v)) - lo) / (hi - lo)) * (H - pt - pb);
+  const grid = [12, 6, 0, -6, -12, -18, -24, -30].map(v => `<line x1="${pl}" x2="${W - pr}" y1="${Y(v)}" y2="${Y(v)}" class="mx-grid${v === 0 ? ' z' : ''}"/><text x="${pl - 6}" y="${Y(v) + 4}" class="mx-ax" text-anchor="end">${v > 0 ? '+' + v : v}</text>`).join('');
+  let cols = '';
+  r.bands.forEach((v, i) => {
+    const cx = pl + cw * (i + 0.5), mid = ref ? ref.bands[i] : r.target[i], tol = ref ? 3 : r.tol[i];
+    const out = v != null && mid != null && Math.abs(v - mid) > tol;
+    cols += `<g class="mx-col" data-i="${i}">${`<rect x="${cx - cw * 0.3}" y="${Y(mid + tol)}" width="${cw * 0.6}" height="${Math.max(2, Y(mid - tol) - Y(mid + tol))}" rx="4" class="mx-range"/>`}
+      ${v != null ? `<circle cx="${cx}" cy="${Y(v)}" r="6" class="mx-dot${out ? ' out' : ''}"/>` : ''}
+      <text x="${cx}" y="${H - 18}" class="mx-ax" text-anchor="middle">${MX_BAND[i].replace('Centre mids', '1 kHz').replace('Upper mids', 'Upper')}</text>
+      <rect x="${cx - cw / 2}" y="0" width="${cw}" height="${H}" fill="transparent"/></g>`;
+  });
+  const what = ref ? `“${esc(_mx.refT.title || 'the reference')}” ±3 dB` : `the usual range for ${esc(r.familyName)} mixes`;
+  return `<figure class="mx-fig"><figcaption>Energy per octave, dB against the mix’s own average from 125 Hz to 8 kHz.<br><span class="mx-key first"><i class="k-dot"></i>this track</span> <span class="mx-key"><i class="k-rng"></i>${what}</span></figcaption>
+    <div class="mx-plot" data-kind="tone"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Tonal balance by octave against ${what}">${grid}${cols}</svg><div class="mx-tip" hidden></div></div>
+    <details class="mx-nums"><summary>Show the numbers</summary><table><thead><tr><th>Band</th><th>This track</th><th>${ref ? 'Reference' : 'Typical'}</th></tr></thead><tbody>
+    ${r.bands.map((v, i) => `<tr><td>${MX_BAND[i]} <small>${MX_BAND_HZ[i]}</small></td><td>${v == null ? '—' : (v > 0 ? '+' : '') + v.toFixed(1)}</td><td>${ref ? (ref.bands[i] > 0 ? '+' : '') + ref.bands[i].toFixed(1) : (r.target[i] > 0 ? '+' : '') + r.target[i] + ' ±' + r.tol[i]}</td></tr>`).join('')}</tbody></table></details></figure>`;
+}
+function renderMixReport() {
+  const box = document.querySelector('#mix-rep .mx-box'), t = _mx.t;
+  if (!box || !t) return;
+  const head = `<div class="sm-top"><h2 id="mx-title">Mix report<small>${esc(t.title || 'Untitled')}${t.artist ? ' · ' + esc(t.artist) : ''}</small></h2><button type="button" aria-label="Close" onclick="closeMixReport()">✕</button></div>`;
+  let body;
+  if (!canMixReport()) {
+    body = `<div class="mx-lock"><h3>A second pair of ears for your mixes</h3><p>Mix reports listen to the whole track and point out what may need a look before you send it:</p>
+      <ul><li>Too quiet or too loud for the genre, squashed dynamics</li><li>Clipping and overs, with the times</li><li>Too much or too little low end, mud, harshness or air</li><li>Bass that isn't mono, parts that cancel in mono, a lopsided mix</li><li>Sections that don't build, silence and clicks at the ends, an MP3 passed off as a WAV</li></ul>
+      <p>Mix reports come with PromoCat Pro.</p></div>`;
+  } else if (_mx.err) body = `<p class="pg-empty">${esc(_mx.err)}</p>`;
+  else if (_mx.busy && !t.mixReport) body = `<div class="mx-wait" role="status"><span class="mx-spin"></span>${esc(_mx.busy)}<small>It all happens on this device. A few seconds for most tracks.</small></div>`;
+  else {
+    const r = t.mixReport, live = nowTrack() === t, ref = _mx.ref;
+    let items = r.items.slice();
+    if (ref) items = items.filter(i => i.area !== 'tone').concat(mixToneVsRef(r, ref));
+    const count = s => items.filter(i => i.sev === s).length;
+    const chip = s => { const n = count(s); return `<span class="mx-sum ${s}"><b>${n}</b> ${s === 'issue' ? (n === 1 ? 'thing to fix' : 'things to fix') : s === 'check' ? (n === 1 ? 'thing to check' : 'things to check') : 'fine'}</span>`; };
+    const num = (k, v, u) => `<div><dt>${k}</dt><dd>${v == null ? '—' : v}${v == null ? '' : u}</dd></div>`;
+    const sg = v => v == null ? null : (v > 0 ? '+' : '') + v.toFixed(1);
+    const row = i => `<li class="mx-item ${i.sev}"><span class="mx-ico" aria-hidden="true">${MX_SEV[i.sev][0]}</span><div><b><span class="vh">${MX_SEV[i.sev][1]}: </span>${esc(i.title)}</b>${i.detail ? `<p>${esc(i.detail)}</p>` : ''}${i.at?.length ? `<p class="mx-at">${i.at.map(s => `<button type="button" class="mx-t" ${live ? `onclick="mixSeek(${s})"` : 'disabled title="Play this track to jump there"'}>${_mxClock(s)}</button>`).join('')}</p>` : ''}</div></li>`;
+    const refOpts = playlist.map((p, i) => p !== t && p.url ? `<option value="${i}"${_mx.refT === p ? ' selected' : ''}>${esc(p.title || 'Untitled')}${p.artist ? ' · ' + esc(p.artist) : ''}</option>` : '').join('');
+    body = `<div class="mx-sums">${chip('issue')}${chip('check')}${chip('ok')}</div>
+      <dl class="mx-nums-row">${num('Loudness', r.lufs?.toFixed(1), ' LUFS')}${num('True peak', sg(r.tp), ' dBTP')}${num('Peak to loudness', r.plr?.toFixed(1), ' dB')}${num('Range', r.lra?.toFixed(1), ' LU')}${num('Mono', r.mono ? 'mono' : sg(r.monoLoss), r.mono ? '' : ' dB')}</dl>
+      ${_mx.busy ? `<div class="mx-wait small" role="status"><span class="mx-spin"></span>${esc(_mx.busy)}</div>` : ''}
+      ${MX_AREA.map(([a, name]) => { const its = items.filter(i => i.area === a); if (!its.length && a !== 'tone') return '';
+        return `<section class="mx-sec"><h3>${name}</h3>${a === 'loud' ? mixLoudChart(r, live) : ''}${a === 'tone' ? `<label class="mx-cmp">Compare with <select onchange="mixPickRef(this.value)"><option value="">typical ${esc(r.familyName)} mixes</option>${refOpts}</select></label>` + mixToneChart(r, ref) : ''}<ul class="mx-list">${its.map(row).join('')}</ul></section>`; }).join('')}
+      <p class="mx-small">Measured on this device from the whole file. Typical tonal balance comes from a study of 772 chart hits (Pestana et al., AES 2013) and is a guide, not a rule: genre and taste decide. <button type="button" class="mx-link" onclick="openMixReport(_mx.t, true)">Read the track again</button></p>`;
+  }
+  const keep = box.querySelector('.sm-body')?.scrollTop || 0;
+  box.innerHTML = head + `<div class="sm-body">${body}</div>`;
+  box.querySelector('.sm-body').scrollTop = keep;
+  mixWireCharts(box);
+}
+// hover: what's under the pointer; on the loudness chart, click to jump there
+function mixWireCharts(box) {
+  const r = _mx.t?.mixReport; if (!r) return;
+  box.querySelectorAll('.mx-plot').forEach(p => {
+    const svg = p.querySelector('svg'), tip = p.querySelector('.mx-tip'), kind = p.dataset.kind;
+    const at = e => { const b = svg.getBoundingClientRect(); return { x: (e.clientX - b.left) / b.width * 640, px: e.clientX - b.left, b }; };
+    const hide = () => { tip.hidden = true; const c = svg.querySelector('.mx-cross'); if (c) c.setAttribute('visibility', 'hidden'); };
+    svg.addEventListener('pointerleave', hide);
+    svg.addEventListener('pointermove', e => {
+      const { x, px, b } = at(e);
+      if (kind === 'loud') {
+        const pl = 34, pr = 8, t = (x - pl) / (640 - pl - pr) * r.duration;
+        if (t < 0 || t > r.duration) { hide(); return; }
+        const i = Math.max(0, Math.min(r.curve.v.length - 1, Math.round((t - r.curve.t0) / r.curve.dt)));
+        const c = svg.querySelector('.mx-cross'); c.setAttribute('x1', x); c.setAttribute('x2', x); c.setAttribute('visibility', 'visible');
+        tip.textContent = `${_mxClock(t)} · ${r.curve.v[i].toFixed(1)} LUFS`;
+      } else {
+        const g = e.target.closest('.mx-col'); if (!g) { hide(); return; }
+        const i = +g.dataset.i, v = r.bands[i], ref = _mx.ref, mid = ref ? ref.bands[i] : r.target[i];
+        tip.textContent = `${MX_BAND[i]} (${MX_BAND_HZ[i]}): ${v > 0 ? '+' : ''}${v.toFixed(1)} dB${` · ${ref ? 'reference' : 'typical'} ${mid > 0 ? '+' : ''}${(+mid).toFixed(1)}${ref ? '' : ' ±' + r.tol[i]}`} — ${MX_BAND_WHAT[i]}`;
+      }
+      tip.hidden = false;
+      tip.style.left = Math.max(0, Math.min(b.width - tip.offsetWidth, px - tip.offsetWidth / 2)) + 'px';
+    });
+    if (kind === 'loud') svg.addEventListener('click', e => { const { x } = at(e); mixSeek((x - 34) / (640 - 42) * r.duration); });
+  });
 }
 
 function esc(s) { return String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;'); }
@@ -18432,6 +18662,7 @@ function openTrackMenu(e, i) {
     mine && { icon: 'link', label: 'Copy share link', act: () => shareTrackLink(ev, i) },
     mine && t.shareSlug && { icon: 'people', label: 'Plays, people and look of the link', act: () => openShare(t.shareSlug) },
     { icon: 'info', label: 'Track details', act: () => openTrackDetails(ev, t) },
+    t.url && { icon: 'pulse', label: 'Mix report' + (canMixReport() ? '' : ' (Pro)'), act: () => openMixReport(t) },
     mine && { icon: 'edit', label: 'Edit track', act: () => editTrack(ev, i) },
     mine && { icon: 'trash', label: 'Delete track', danger: true, act: () => deleteTrackInEditMode(i) },
   ]);
@@ -18459,6 +18690,7 @@ function openInboxMenu(e, i) {
     wav && { icon: 'download', label: t.wavLink ? 'Download WAV' : 'Download', act: () => triggerDownload(wav, file) },
     mp3 && mp3 !== wav && { icon: 'download', label: 'Download MP3', act: () => triggerDownload(mp3, file + '.mp3') },
     { icon: 'info', label: 'Track details', act: () => openTrackDetails(ev, t) },
+    t.url && { icon: 'pulse', label: 'Mix report' + (canMixReport() ? '' : ' (Pro)'), act: () => openMixReport(t) },
     from && { icon: 'user', label: 'View @' + from, act: () => openUserProfile(from) },
     from && { icon: 'chat', label: 'Message @' + from, act: () => openChat(from, t.senderDisplay || from) },
     t.viaPage && { icon: 'people', label: 'Open ' + (t.viaPageName || 'page'), act: () => openPage(t.viaPage) },
