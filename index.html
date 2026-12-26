@@ -4814,7 +4814,7 @@ a.fo-row:hover { background: var(--s-2); }
 .td-fbs { margin-top: 6px; padding: 14px; border-top: 1px solid #373d3a; font-size: 14px; line-height: 1.5; } #act-sheet .td-fbs h3 { margin: 0 0 10px; font: 700 15px/1.3 var(--s-font); color: inherit; text-shadow: none; } .td-fbs small { font-size: 13px; font-weight: 400; color: var(--s-dim); }
 .td-fbs > div { padding: 7px 0; overflow-wrap: anywhere; } #act-sheet .td-fbs p { margin: 2px 0 0; color: inherit; }
 @media (min-width: 900px) { .as-box.td { width: 340px; } }
-.lcd-tags { display: none; } #now-panel .np-more { margin-left: auto; }
+.lcd-tags { display: none; } #now-panel .np-more, #now-panel .np-vid { margin-left: auto; } #now-panel .np-vid:not([hidden]) + .np-more { margin-left: 0; } .np-head button[hidden] { display: none; }
 @media (max-width: 899px) { #now-panel .np-head button { width: 44px; height: 44px; } }
 @media all {
   #now-panel .lcd-tags:not(:empty) { display: block !important; position: relative; z-index: 1; margin-top: 4px; color: #22cc44; font: var(--skin-lcd-style, normal) var(--skin-lcd-weight, 400) 13px/1.4 var(--skin-lcd-font, 'Inter', sans-serif); overflow-wrap: anywhere; }
@@ -5384,9 +5384,9 @@ html.guest body > :not(#landing):not(#login-modal):not(#notif) { visibility: hid
         <p class="ld-small">Every video carries The PromoCat logo. Free videos run up to 30 seconds, and Plus and Pro allow 45. Videos can be made from your own tracks.</p>
       </div>
       <div class="ld-pair">
-        <figure class="ld-shot ld-phone"><img src="/img/video-free.webp?v=2" width="780" height="1688" loading="lazy"
+        <figure class="ld-shot ld-phone"><img src="/img/video-free.webp?v=3" width="780" height="1688" loading="lazy"
           alt="Making a video on a phone: a tall preview of the dancer view with The PromoCat logo at the top and the track's name small at the bottom, with choices for view, shape, length and which part of the track"></figure>
-        <figure class="ld-shot ld-phone"><img src="/img/video-pro.webp?v=2" width="780" height="1688" loading="lazy"
+        <figure class="ld-shot ld-phone"><img src="/img/video-pro.webp?v=3" width="780" height="1688" loading="lazy"
           alt="Making a square video of the cover view: 45 seconds chosen, and the whole track's waveform with the chosen part highlighted and the preview's place marked"></figure>
       </div>
     </div></section>
@@ -7882,7 +7882,7 @@ const ICON = (() => {
     ${item('settings', 'gear', 'Settings', "switchTab('settings')")}
     ${item('admin', 'shield', 'Admin', "switchTab('admin')", 'data-admin hidden')}`), main);
 
-  const now = el('aside', 'now-panel', `<div class="np-head"><span>Now playing</span><button type="button" class="np-more" onclick="nowTrack()?openTrackDetails(menuEvent(event),nowTrack()):notify('😺','Play a track first')" aria-label="Track details">${ICON.info}</button><button type="button" onclick="closeNowPanel()" aria-label="Close now playing">${matchMedia('(min-width: 900px)').matches ? ICON.close : ICON.down}</button></div>`);
+  const now = el('aside', 'now-panel', `<div class="np-head"><span>Now playing</span><button type="button" class="np-vid" id="np-video" hidden onclick="canVideoTrack(nowTrack())&&openVideoMaker(nowTrack())" aria-label="Make a video" title="Make a video">${ICON.video}</button><button type="button" class="np-more" onclick="nowTrack()?openTrackDetails(menuEvent(event),nowTrack()):notify('😺','Play a track first')" aria-label="Track details">${ICON.info}</button><button type="button" onclick="closeNowPanel()" aria-label="Close now playing">${matchMedia('(min-width: 900px)').matches ? ICON.close : ICON.down}</button></div>`);
   now.appendChild(document.querySelector('#panel-player .player-body'));
   main.after(now);
 
@@ -14653,7 +14653,7 @@ function openTrackDetails(e, t) {
   }, [
     buy && { icon: 'link', label: 'Buy or stream', act: () => window.open(buy, '_blank', 'noopener') },
     t.url && { icon: 'pulse', label: 'Mix report' + (canMixReport() ? '' : ' (Pro)'), act: () => openMixReport(t) },
-    canVideoTrack(t) && { icon: 'video', label: 'Make a video', act: () => openVideoMaker(t) },
+    canVideoTrack(t) && t !== nowTrack() && { icon: 'video', label: 'Make a video', act: () => openVideoMaker(t) },
     canDl && t.wavLink && { icon: 'download', label: 'Download WAV', act: dl(t.wavLink, 'WAV', '.wav') },
     canDl && t.mp3Link && { icon: 'download', label: 'Download MP3', act: dl(t.mp3Link, 'MP3', '.mp3') },
     canDl && !t.wavLink && !t.mp3Link && (t.downloadable || promo) && t.url && { icon: 'download', label: 'Download', act: dl(resolveDownloadUrl(t.url), 'track', '') },
@@ -25291,6 +25291,8 @@ function updateShell() {
     $('pb-art').innerHTML = t?.artUrl ? _coverImg(t.artUrl) : ICON.note;
     $('pb-info').textContent = t ? [t.bpm && formatBpm(t.bpm) + ' BPM', t.camelot || t.key].filter(Boolean).join(' · ') : '';
   }
+  const vid = canVideoTrack(t);
+  if (_changed('vid', [vid])) $('np-video').hidden = !vid;
   if (_changed('st', [playing, doShuffle, doRepeat, deckVisible()])) {
     $('pb-play').innerHTML = playing ? ICON.pause : ICON.play;
     $('pb-play').setAttribute('aria-label', playing ? 'Pause' : 'Play');

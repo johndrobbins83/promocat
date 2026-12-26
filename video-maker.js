@@ -90,7 +90,9 @@
       const chip = (k, v, label, on, dis) => `<button type="button" data-${k}="${v}" aria-pressed="${on}"${dis ? ' disabled' : ''}>${label}</button>`;
       const busy = V.stage === 'make', done = V.stage === 'done', maxStart = Math.max(0, V.dur - V.len);
       const opts = done ? `<div class="vm-opts"><h3>Your video is ready</h3><p class="vm-note">${V.len} seconds, ${SHAPES[V.shape].name.toLowerCase()}, ${V.blob.type.includes('mp4') ? 'MP4' : 'WebM'}, ${(V.blob.size / 1048576).toFixed(1)} MB.${V.blob.type.includes('mp4') ? '' : ' This browser can only save WebM: some apps want MP4, so if one refuses it, make the video in Chrome or Safari.'}</p>
-          <div class="vm-acts">${navigator.canShare?.({ files: [vmFile()] }) ? '<button type="button" class="vm-go" data-a="share">Share</button>' : ''}<button type="button" class="vm-go${navigator.canShare?.({ files: [vmFile()] }) ? ' alt' : ''}" data-a="save">Download</button><button type="button" class="vm-go alt" data-a="again">Make another</button></div></div>`
+          <div class="vm-acts">${navigator.canShare?.({ files: [vmFile()] }) ? '<button type="button" class="vm-go" data-a="share">Share</button>' : ''}<button type="button" class="vm-go${navigator.canShare?.({ files: [vmFile()] }) ? ' alt' : ''}" data-a="save">Download</button><button type="button" class="vm-go alt" data-a="again">Make another</button></div>
+          <div><h3>Post it on</h3><div class="vm-chips vm-post" role="group" aria-label="Post it on">${Object.entries(POST).map(([id, [n]]) => `<button type="button" data-post="${id}">${n}</button>`).join('')}</div>
+          <p class="vm-note" style="margin-top:8px" aria-live="polite">${V.posted ? `Saved to your downloads. On the ${esc(POST[V.posted][0])} page that opened, upload it from there.` : shareFirst() ? 'Opens the share menu: pick the app to post it with.' : 'Saves the video and opens the site, ready for you to upload it.'}</p></div></div>`
         : `<div class="vm-opts">
           <div><h3>View</h3><div class="vm-chips" role="group" aria-label="View">${VIEWS.map(([id, n]) => chip('view', id, n, V.view === id, busy)).join('')}</div></div>
           <div><h3>Shape</h3><div class="vm-chips" role="group" aria-label="Shape">${Object.entries(SHAPES).map(([id, s]) => chip('shape', id, s.name, V.shape === id, busy)).join('')}</div></div>
@@ -115,6 +117,7 @@
   }
   function wire(box) {
     box.querySelectorAll('[data-a]').forEach(b => b.onclick = () => act(b.dataset.a));
+    box.querySelectorAll('[data-post]').forEach(b => b.onclick = () => post(b.dataset.post));
     box.querySelectorAll('[data-view]').forEach(b => b.onclick = () => { V.view = b.dataset.view; V.layerKey = ''; stopPreview(); render(); });
     box.querySelectorAll('[data-shape]').forEach(b => b.onclick = () => { V.shape = b.dataset.shape; V.layerKey = ''; stopPreview(); render(); });
     box.querySelectorAll('[data-len]').forEach(b => b.onclick = () => { V.len = +b.dataset.len; V.best = loudest(V.len); V.start = V.best; stopPreview(); render(); });
@@ -191,9 +194,20 @@
     else if (a === 'best') { V.start = V.best; render(); }
     else if (a === 'make') make();
     else if (a === 'cancel') V.cancel = true;
-    else if (a === 'again') { if (V.blobUrl) URL.revokeObjectURL(V.blobUrl); V.blob = null; V.blobUrl = ''; V.stage = 'setup'; render(); }
+    else if (a === 'again') { if (V.blobUrl) URL.revokeObjectURL(V.blobUrl); V.blob = null; V.blobUrl = ''; V.posted = ''; V.stage = 'setup'; render(); }
     else if (a === 'save') { const f = vmFile(), u = URL.createObjectURL(f), l = document.createElement('a'); l.href = u; l.download = f.name; document.body.append(l); l.click(); l.remove(); setTimeout(() => URL.revokeObjectURL(u), 4000); }
     else if (a === 'share') { try { await navigator.share({ files: [vmFile()], title: V.t.title || 'PromoCat' }); } catch (e) { if (e.name !== 'AbortError') notify('😾', 'Couldn’t share the video. Try Download instead.'); } }
+  }
+  // where to post: on a phone the share menu hands the file to the app itself; elsewhere the video is
+  // saved and the site's upload page opened (sites can't be handed a file from another site)
+  const POST = { instagram: ['Instagram', 'https://www.instagram.com/'], tiktok: ['TikTok', 'https://www.tiktok.com/tiktokstudio/upload'],
+    youtube: ['YouTube Shorts', 'https://www.youtube.com/upload'], facebook: ['Facebook', 'https://www.facebook.com/'], x: ['X', 'https://x.com/compose/post'] };
+  const shareFirst = () => matchMedia('(pointer: coarse)').matches && !!navigator.canShare?.({ files: [vmFile()] });
+  async function post(id) {
+    const P = POST[id]; if (!P || !V.blob) return;
+    if (shareFirst()) { try { await navigator.share({ files: [vmFile()], title: V.t.title || 'PromoCat' }); } catch (e) { if (e.name !== 'AbortError') notify('😾', 'Couldn’t share the video. Try Download instead.'); } return; }
+    window.open(P[1], '_blank', 'noopener');
+    act('save'); V.posted = id; render();
   }
   function vmFile() {
     const base = [V.t.artist, V.t.title].filter(Boolean).join(' - ').replace(/[\\/:*?"<>|]+/g, '').trim() || 'PromoCat';
@@ -203,12 +217,12 @@
   // ── the track: decoded once; the visual copy and the loudest stretch ──
   async function open(t) {
     shell(); stopPreview(); V.cancel = true;
-    Object.assign(V, { t, buf: null, pcm: null, err: '', stage: 'load', blob: null, layerKey: '', cover: null, seq: V.seq + 1 });
+    Object.assign(V, { t, buf: null, pcm: null, err: '', stage: 'load', blob: null, posted: '', layerKey: '', cover: null, seq: V.seq + 1 });
     document.getElementById('vid-mk').classList.add('open');
     render();
     const seq = V.seq;
     try {
-      const [buf] = await Promise.all([mixAudio(t), loadArt(t), loadMark(), document.fonts?.load('400 72px Righteous').catch(() => {}), document.fonts?.load('600 40px Inter').catch(() => {})]);
+      const [buf] = await Promise.all([mixAudio(t), loadArt(t), document.fonts?.load('400 72px Righteous').catch(() => {}), document.fonts?.load('600 40px Inter').catch(() => {})]);
       if (seq !== V.seq) return;
       if (!buf) throw new Error('nofile');
       V.buf = buf; V.dur = buf.duration;
@@ -251,7 +265,6 @@
     if (im && clean(im)) V.cover = im;
   }
   function clean(im) { try { const c = document.createElement('canvas'); c.width = c.height = 2; const g = c.getContext('2d'); g.drawImage(im, 0, 0, 2, 2); g.getImageData(0, 0, 1, 1); return true; } catch (e) { return false; } }
-  async function loadMark() { if (!V.mark) V.mark = await img('/img/cat.webp'); }
 
   // ── drawing a frame ──
   // the parts that don't move (background, name, track, title): drawn once per view and shape
@@ -276,14 +289,12 @@
     // soft shade top and bottom, so the words read over any view
     const top = g.createLinearGradient(0, 0, 0, 300 * k); top.addColorStop(0, 'rgba(0,0,0,.5)'); top.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = top; g.fillRect(0, 0, S.W, 300 * k);
     const by = tall ? 1260 : 760, bot = g.createLinearGradient(0, by, 0, S.H); bot.addColorStop(0, 'rgba(0,0,0,0)'); bot.addColorStop(1, 'rgba(0,0,0,.6)'); g.fillStyle = bot; g.fillRect(0, by, S.W, S.H - by);
-    // The PromoCat, as on the player: free videos only
+    // The PromoCat wordmark, as on the player, small in the corner (no cat)
     if (logo()) {
-      const fs = Math.round(78 * k), ty = Math.round((tall ? 190 : 150) * k);
+      const fs = Math.round(40 * k), ty = Math.round((tall ? 130 : 100) * k);
       g.textBaseline = 'alphabetic'; g.font = `400 ${fs}px Righteous, Inter, sans-serif`;
-      const tw = g.measureText('PromoCat').width;
-      g.save(); g.shadowColor = col.a; g.shadowBlur = 18 * k; g.fillStyle = col.a; g.fillText('PromoCat', x0, ty);
-      g.font = `400 ${Math.round(30 * k)}px Righteous, Inter, sans-serif`; g.globalAlpha = 0.9; g.fillText('The', x0 - 6 * k, ty - fs * 0.86); g.restore();
-      if (V.mark) { const cs = Math.round(180 * k), ch = cs * V.mark.height / V.mark.width; g.drawImage(V.mark, x0 + tw + 14 * k, ty - ch * 0.78, cs, ch); }
+      g.save(); g.shadowColor = col.a; g.shadowBlur = 10 * k; g.fillStyle = col.a; g.fillText('PromoCat', x0, ty);
+      g.font = `400 ${Math.round(16 * k)}px Righteous, Inter, sans-serif`; g.globalAlpha = 0.9; g.fillText('The', x0 - 3 * k, ty - fs * 0.86); g.restore();
     }
     // title and artist: small and quiet, low on the left, like a reel's caption
     g.save(); g.shadowColor = 'rgba(0,0,0,.6)'; g.shadowBlur = 8; g.textBaseline = 'alphabetic';
@@ -406,7 +417,7 @@
       else { V.realtime = true; render(); V.blob = await record(S, len, sound); }
       if (seq !== V.seq) return;
       if (!V.blob) { V.stage = 'setup'; render(); return; }   // cancelled
-      V.blobUrl = URL.createObjectURL(V.blob); V.stage = 'done';
+      V.blobUrl = URL.createObjectURL(V.blob); V.posted = ''; V.stage = 'done';
     } catch (e) {
       if (seq !== V.seq) return;
       console.warn('video', e);
