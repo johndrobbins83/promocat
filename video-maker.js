@@ -28,7 +28,7 @@
 #vid-mk :is(h2, h3, p) { margin: 0; color: inherit; font-family: inherit; text-shadow: none; }
 #vid-mk .sm-top h2 small { display: block; font-size: 14px; font-weight: 400; color: var(--s-dim); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .vm-box { width: min(880px, calc(100vw - 32px)); height: auto; max-height: calc(100dvh - 32px); }
-@media (max-width: 600px) { .vm-box { width: 100vw; height: 100dvh; border-radius: 0; } }
+@media (max-width: 600px) { .vm-box { width: 100vw; height: 100dvh; max-height: 100dvh; border-radius: 0; } }
 .vm-grid { display: grid; grid-template-columns: minmax(0, 300px) minmax(0, 1fr); gap: 24px; align-items: start; }
 @media (max-width: 700px) { .vm-grid { grid-template-columns: minmax(0, 1fr); gap: 16px; } }
 .vm-stage { position: relative; display: grid; place-items: center; }
@@ -182,7 +182,7 @@
     if (im && clean(im)) V.cover = im;
   }
   function clean(im) { try { const c = document.createElement('canvas'); c.width = c.height = 2; const g = c.getContext('2d'); g.drawImage(im, 0, 0, 2, 2); g.getImageData(0, 0, 1, 1); return true; } catch (e) { return false; } }
-  async function loadMark() { if (!V.mark) V.mark = await img('/icons/mark-white.svg'); }
+  async function loadMark() { if (!V.mark) V.mark = await img('/img/cat.webp'); }
 
   // ── drawing a frame ──
   // the parts that don't move (background, name, track, title): drawn once per view and shape
@@ -199,35 +199,33 @@
       sg.drawImage(im, (s.width - im.width * k) / 2, (s.height - im.height * k) / 2, im.width * k, im.height * k);
       g.imageSmoothingQuality = 'high'; g.globalAlpha = 0.85; g.drawImage(s, 0, 0, S.W, S.H); g.globalAlpha = 1;
     }
-    const gr = g.createLinearGradient(0, 0, 0, S.H); gr.addColorStop(0, 'rgba(3,5,6,.55)'); gr.addColorStop(1, 'rgba(3,5,6,.88)'); g.fillStyle = gr; g.fillRect(0, 0, S.W, S.H);
-    const P = panel();
-    if (V.view !== 'cover') { g.fillStyle = 'rgba(0,0,0,.62)'; rr(g, P.x, P.y, P.w, P.h, tall ? 36 : 0); g.fill(); }
-    // in the square shape the name and title sit over the picture: on a see-through layer drawn on top
-    if (!tall) g = o.getContext('2d');
-    // the PromoCat name
-    const my = tall ? 112 : 64, ms = tall ? 58 : 44, brand = branded();
-    if (brand) {
-      if (V.mark) g.drawImage(V.mark, (tall ? 60 : 48), my - ms / 2, ms, ms);
-      g.fillStyle = '#fff'; g.font = `400 ${tall ? 46 : 34}px Righteous, Inter, sans-serif`; g.textBaseline = 'middle'; g.fillText('PromoCat', (tall ? 60 : 48) + ms + 16, my + 2);
+    const gr = g.createLinearGradient(0, 0, 0, S.H); gr.addColorStop(0, 'rgba(3,5,6,.55)'); gr.addColorStop(1, 'rgba(3,5,6,.8)'); g.fillStyle = gr; g.fillRect(0, 0, S.W, S.H);
+    if (V.view !== 'cover') { g.fillStyle = 'rgba(0,0,0,.5)'; g.fillRect(0, 0, S.W, S.H); }
+    // the words sit over the picture: on a see-through layer drawn on top
+    g = o.getContext('2d');
+    const k = tall ? 1 : 0.8, x0 = tall ? 60 : 48;
+    // soft shade top and bottom, so the words read over any view
+    const top = g.createLinearGradient(0, 0, 0, 300 * k); top.addColorStop(0, 'rgba(0,0,0,.5)'); top.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = top; g.fillRect(0, 0, S.W, 300 * k);
+    const by = tall ? 1260 : 760, bot = g.createLinearGradient(0, by, 0, S.H); bot.addColorStop(0, 'rgba(0,0,0,0)'); bot.addColorStop(1, 'rgba(0,0,0,.6)'); g.fillStyle = bot; g.fillRect(0, by, S.W, S.H - by);
+    // The PromoCat, as on the player: free videos only
+    if (branded()) {
+      const fs = Math.round(78 * k), ty = Math.round((tall ? 190 : 150) * k);
+      g.textBaseline = 'alphabetic'; g.font = `400 ${fs}px Righteous, Inter, sans-serif`;
+      const tw = g.measureText('PromoCat').width;
+      g.save(); g.shadowColor = col.a; g.shadowBlur = 18 * k; g.fillStyle = col.a; g.fillText('PromoCat', x0, ty);
+      g.font = `400 ${Math.round(30 * k)}px Righteous, Inter, sans-serif`; g.globalAlpha = 0.9; g.fillText('The', x0 - 6 * k, ty - fs * 0.86); g.restore();
+      if (V.mark) { const cs = Math.round(180 * k), ch = cs * V.mark.height / V.mark.width; g.drawImage(V.mark, x0 + tw + 14 * k, ty - ch * 0.78, cs, ch); }
     }
-    // title and artist
-    g.textBaseline = 'alphabetic';
-    if (tall) {
-      g.fillStyle = '#fff'; g.font = '400 76px Righteous, Inter, sans-serif';
-      const lines = wrap(g, t.title || 'Untitled', 960, 2);
-      lines.forEach((l, i) => g.fillText(l, 60, 1330 + i * 86));
-      g.fillStyle = col.a; g.font = '600 44px Inter, sans-serif';
-      g.fillText(wrap(g, t.artist || '', 960, 1)[0] || '', 60, 1330 + lines.length * 86 + 10);
-      if (brand) { g.fillStyle = 'rgba(255,255,255,.55)'; g.font = '500 32px Inter, sans-serif'; g.textAlign = 'center'; g.fillText('thepromocat.com', S.W / 2, 1862); g.textAlign = 'left'; }
-    } else {
-      const sh = g.createLinearGradient(0, 700, 0, S.H); sh.addColorStop(0, 'rgba(0,0,0,0)'); sh.addColorStop(1, 'rgba(0,0,0,.85)'); g.fillStyle = sh; g.fillRect(0, 700, S.W, S.H - 700);
-      g.fillStyle = '#fff'; g.font = '400 58px Righteous, Inter, sans-serif'; g.fillText(wrap(g, t.title || 'Untitled', 984, 1)[0], 48, 960);
-      g.fillStyle = col.a; g.font = '600 36px Inter, sans-serif'; g.fillText(wrap(g, t.artist || '', 984, 1)[0] || '', 48, 1012);
-    }
-    V.layer = { bg: c, top: tall ? null : o }; V.layerKey = key;
+    // title and artist: small and quiet, low on the left, like a reel's caption
+    g.save(); g.shadowColor = 'rgba(0,0,0,.6)'; g.shadowBlur = 8; g.textBaseline = 'alphabetic';
+    const ly = tall ? 1560 : 978, mw = tall ? 820 : 900;
+    g.fillStyle = '#fff'; g.font = `600 ${tall ? 42 : 34}px Inter, sans-serif`; g.fillText(wrap(g, t.title || 'Untitled', mw, 1)[0], x0, ly);
+    g.fillStyle = 'rgba(255,255,255,.72)'; g.font = `400 ${tall ? 34 : 28}px Inter, sans-serif`; g.fillText(wrap(g, t.artist || '', mw, 1)[0] || '', x0, ly + (tall ? 50 : 42));
+    g.restore();
+    V.layer = { bg: c, top: o }; V.layerKey = key;
     return V.layer;
   }
-  function panel() { return V.shape === 'tall' ? { x: 60, y: 210, w: 960, h: 960 } : { x: 0, y: 0, w: 1080, h: 1080 }; }
+  function panel() { const S = SHAPES[V.shape]; return { x: 0, y: 0, w: S.W, h: S.H }; }
   function rr(g, x, y, w, h, r) { g.beginPath(); if (g.roundRect) g.roundRect(x, y, w, h, r); else g.rect(x, y, w, h); }
   function wrap(g, text, max, lines) {
     const words = String(text).split(/\s+/), out = []; let cur = '';
@@ -254,16 +252,7 @@
       else if (V.view === 'dance') vizDancer(vg, P.w, P.h, dpr, dt, pcm, center, col, t);
       else if (V.view === 'cover') vizCover(vg, P.w, P.h, dpr, dt, pcm, center, col);
     } finally { window._vizTrackFor = null; }
-    if (tall) { g.save(); rr(g, P.x, P.y, P.w, P.h, 36); g.clip(); g.drawImage(_vcv, P.x, P.y); g.restore(); }
-    else { g.drawImage(_vcv, P.x, P.y); g.drawImage(Ly.top, 0, 0); }
-    // where we are in the clip
-    const f = Math.max(0, Math.min(1, (t - V.start) / Math.min(V.len, V.dur)));
-    if (tall) {
-      g.fillStyle = 'rgba(255,255,255,.16)'; rr(g, 60, 1690, 960, 10, 5); g.fill();
-      g.fillStyle = col.a; rr(g, 60, 1690, Math.max(10, 960 * f), 10, 5); g.fill();
-      g.fillStyle = 'rgba(255,255,255,.6)'; g.font = '500 30px Inter, sans-serif'; g.textBaseline = 'alphabetic';
-      g.fillText(clock(t), 60, 1748); g.textAlign = 'right'; g.fillText(clock(V.dur), 1020, 1748); g.textAlign = 'left';
-    } else { g.fillStyle = 'rgba(255,255,255,.16)'; g.fillRect(0, S.H - 8, S.W, 8); g.fillStyle = col.a; g.fillRect(0, S.H - 8, S.W * f, 8); }
+    g.drawImage(_vcv, P.x, P.y); g.drawImage(Ly.top, 0, 0);
   }
   // the still in the dialog: a few frames in, so the views have settled
   function stillFrame() {

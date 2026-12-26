@@ -14,7 +14,7 @@ try { if (!localStorage.getItem('promocat_session') && !/^#(playlist|promo|p)=/.
 <meta name="application-name" content="PromoCat">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="preload" as="image" href="/img/app-desktop.webp" fetchpriority="high">
+<link rel="preload" as="image" href="/img/app-desktop.webp?v=2" fetchpriority="high">
 
 <link rel="manifest" href="/manifest.json">
 <meta name="theme-color" content="#030e06">
@@ -5224,7 +5224,7 @@ html.guest body > :not(#landing):not(#login-modal):not(#notif) { visibility: hid
           <button type="button" class="ld-text" onclick="openAuth('signin')">I have an account</button>
         </div>
       </div>
-      <figure class="ld-shot ld-desk ld-hero-shot"><img src="/img/app-desktop.webp" width="1920" height="1200" fetchpriority="high"
+      <figure class="ld-shot ld-desk ld-hero-shot"><img src="/img/app-desktop.webp?v=2" width="1920" height="1200" fetchpriority="high"
         alt="PromoCat on a computer: a library of tracks with genre, tempo, key and length, and a player showing the playing track, its waveform, loudness and a spectrum"></figure>
     </div></section>
 
@@ -5368,6 +5368,26 @@ html.guest body > :not(#landing):not(#login-modal):not(#notif) { visibility: hid
           alt="A mix report on a phone: loudness, true peak, peak to loudness, range and mono readings, and a reference track playing in A/B, turned down 7.8 dB to match"></figure>
         <figure class="ld-shot ld-phone"><img src="/img/mix-tone.webp" width="780" height="1688" loading="lazy"
           alt="The tonal balance part of a mix report: energy per octave against a reference track, with notes on the bands that differ and on stereo and mono"></figure>
+      </div>
+    </div></section>
+
+    <section class="ld-row flip" aria-labelledby="ld-vid-h"><div class="ld-in">
+      <div class="ld-copy">
+        <h2 id="ld-vid-h">Turn a track into a video <span class="ld-g">for socials</span></h2>
+        <p>Pick a visualizer and the part of the track you want, and PromoCat makes a video with your track's sound, ready to post as a Reel, a TikTok, a Short or a Story.</p>
+        <ul class="ld-list">
+          <li>Five views to choose from: Spectrum, Scope, Stereo, Dancer and Cover.</li>
+          <li>Tall 9:16 for Reels, TikTok and Stories, or square for the feed.</li>
+          <li>It starts at the loudest part of the track, or wherever you choose.</li>
+          <li>Made on your phone or computer in seconds, then share it straight to your apps or save the MP4.</li>
+        </ul>
+        <p class="ld-small">Free videos run up to 30 seconds and carry The PromoCat logo. Plus and Pro take the logo off and allow 45 seconds. Videos can be made from your own tracks.</p>
+      </div>
+      <div class="ld-pair">
+        <figure class="ld-shot ld-phone"><img src="/img/video-free.webp" width="780" height="1688" loading="lazy"
+          alt="Making a video on a phone: a tall preview of the dancer view with The PromoCat logo at the top and the track's name small at the bottom, with choices for view, shape, length and start"></figure>
+        <figure class="ld-shot ld-phone"><img src="/img/video-pro.webp" width="780" height="1688" loading="lazy"
+          alt="A square video of the cover view on a Pro account, with no logo and a 45-second length chosen"></figure>
       </div>
     </div></section>
 
