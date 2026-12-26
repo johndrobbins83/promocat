@@ -58,6 +58,11 @@
 .vm-zoom button { width: 40px; height: 40px; border: 1px solid #4a524e; border-radius: 50%; background: none; color: var(--s-text); font: 600 20px/1 var(--s-font); cursor: pointer; }
 .vm-zoom button:disabled { opacity: .4; cursor: default; }
 .vm-tlc + .vm-note { margin-top: 8px; }
+.vm-cap { display: grid; gap: 8px; }
+.vm-cap label { display: grid; grid-template-columns: 56px minmax(0, 1fr); align-items: center; gap: 10px; font-size: 14px; color: var(--s-dim); }
+.vm-cap input { min-width: 0; height: 42px; padding: 0 12px; border: 1px solid #4a524e; border-radius: 10px; background: #0b0e0d; color: var(--s-text); font: 500 15px/1 var(--s-font); }
+.vm-cap input:focus { outline: 2px solid var(--s-acc); outline-offset: 1px; border-color: transparent; }
+.vm-cap + .vm-link { margin-top: 8px; } .vm-link[hidden] { display: none; }
 .vm-link { padding: 0; border: 0; background: none; color: var(--s-acc); font: inherit; font-size: 14px; text-decoration: underline; cursor: pointer; }
 .vm-go { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 52px; padding: 0 28px; border: 0; border-radius: 26px; background: var(--s-acc); color: #0b0d0c; font: 700 16px/1 var(--s-font); cursor: pointer; }
 .vm-go.alt { background: var(--s-2); color: var(--s-text); } .vm-go:disabled { opacity: .5; cursor: default; }
@@ -105,6 +110,12 @@
         : `<div class="vm-opts">
           <div><h3>View</h3><div class="vm-chips" role="group" aria-label="View">${VIEWS.map(([id, n]) => chip('view', id, n, V.view === id, busy)).join('')}</div></div>
           <div><h3>Shape</h3><div class="vm-chips" role="group" aria-label="Shape">${Object.entries(SHAPES).map(([id, s]) => chip('shape', id, s.name, V.shape === id, busy)).join('')}</div></div>
+          <div><h3>Text on the video</h3><div class="vm-cap">
+            <label>Title <input type="text" data-cap="title" maxlength="80" autocomplete="off" value="${esc(V.capT)}"${busy ? ' disabled' : ''}></label>
+            <label>Artist <input type="text" data-cap="artist" maxlength="80" autocomplete="off" value="${esc(V.capA)}"${busy ? ' disabled' : ''}></label>
+            <label>Tag <input type="text" data-cap="tag" maxlength="31" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="@yourname" aria-label="Social media tag" value="${esc(V.capTag)}"${busy ? ' disabled' : ''}></label></div>
+            ${busy ? '' : `<button type="button" class="vm-link" data-a="captrack"${capEdited() ? '' : ' hidden'}>Use the track’s title and artist</button>`}
+            <p class="vm-note" style="margin-top:6px">Changes only the video, not your track. Your tag is kept for your next video.</p></div>
           <div><h3>Length</h3><div class="vm-chips" role="group" aria-label="Length">${[30, 45].map(n => chip('len', n, n + ' seconds' + (n > maxLen() ? ' (Plus)' : ''), Math.abs(tlLen() - Math.min(n, V.dur)) < 0.05, busy || n > maxLen() || (n > V.dur && n !== 30))).join('')}</div></div>
           <div><h3 id="vm-start-h">Part of the track</h3><div class="vm-tl${busy ? ' off' : ''}" role="slider" tabindex="${busy ? -1 : 0}" aria-labelledby="vm-start-h" aria-valuemin="0" aria-valuemax="${Math.round(Math.max(0, V.dur - tlLen()))}" aria-valuenow="${Math.round(V.start)}" aria-valuetext="${tlText()}"${busy ? ' aria-disabled="true"' : ''}><canvas aria-hidden="true"></canvas></div>
             <div class="vm-tlt"><span class="vm-v0"></span><output></output><span class="vm-v1"></span></div>
@@ -138,6 +149,12 @@
     box.querySelectorAll('[data-view]').forEach(b => b.onclick = () => { V.view = b.dataset.view; V.layerKey = ''; stopPreview(); render(); });
     box.querySelectorAll('[data-shape]').forEach(b => b.onclick = () => { V.shape = b.dataset.shape; V.layerKey = ''; stopPreview(); render(); });
     box.querySelectorAll('[data-len]').forEach(b => b.onclick = () => { V.len = Math.min(+b.dataset.len, V.dur); V.terr = V.tinfo = ''; V.best = loudest(V.len); V.start = V.best; V.v0 = null; stopPreview(); render(); });
+    box.querySelectorAll('[data-cap]').forEach(i => {
+      // no redraw of the dialog while typing: it would take the focus from the next box tapped
+      i.oninput = () => {
+        if (i.dataset.cap === 'tag') { V.capTag = i.value; try { localStorage.setItem('pc_vid_tag', i.value.trim()); } catch (e) {} }
+        else if (i.dataset.cap === 'title') V.capT = i.value; else V.capA = i.value; V.layerKey = ''; if (!V.prev) stillFrame(); const b = $('[data-a=captrack]'); if (b) b.hidden = !capEdited(); };
+    });
     box.querySelectorAll('[data-z]').forEach(b => b.onclick = () => zoomBy(+b.dataset.z > 0 ? 2 : 0.5));
     box.querySelectorAll('[data-tt]').forEach(i => { i.onchange = () => typed(i); i.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); i.blur(); } }; });
     const tl = box.querySelector('.vm-tl');
@@ -282,6 +299,7 @@
   async function act(a) {
     if (a === 'close') close();
     else if (a === 'preview') V.prev ? stopPreview() : startPreview();
+    else if (a === 'captrack') { V.capT = V.t.title || ''; V.capA = V.t.artist || ''; V.layerKey = ''; render(); }
     else if (a === 'best') { V.start = V.best; render(); }
     else if (a === 'make') make();
     else if (a === 'cancel') V.cancel = true;
@@ -300,15 +318,19 @@
     window.open(P[1], '_blank', 'noopener');
     act('save'); V.posted = id; render();
   }
+  // a tag as it's shown: one @name, no spaces
+  function vmTag(v) { const n = String(v || '').trim().replace(/^@+/, '').replace(/\s+/g, '').replace(/[^\p{L}\p{N}._-]/gu, '').slice(0, 30); return n ? '@' + n : ''; }
+  const capEdited = () => V.capT !== (V.t.title || '') || V.capA !== (V.t.artist || '');
   function vmFile() {
-    const base = [V.t.artist, V.t.title].filter(Boolean).join(' - ').replace(/[\\/:*?"<>|]+/g, '').trim() || 'PromoCat';
+    const own = [V.capA.trim(), V.capT.trim()].filter(Boolean), base = (own.length ? own : [V.t.artist, V.t.title].filter(Boolean)).join(' - ').replace(/[\\/:*?"<>|]+/g, '').trim() || 'PromoCat';
     return new File([V.blob], base + (V.blob.type.includes('mp4') ? '.mp4' : '.webm'), { type: V.blob.type });
   }
 
   // ── the track: decoded once; the visual copy and the loudest stretch ──
   async function open(t) {
     shell(); stopPreview(); V.cancel = true;
-    Object.assign(V, { t, buf: null, pcm: null, err: '', stage: 'load', blob: null, posted: '', layerKey: '', cover: null, seq: V.seq + 1 });
+    pausePlayer();
+    Object.assign(V, { t, capT: t.title || '', capA: t.artist || '', capTag: (() => { try { return localStorage.getItem('pc_vid_tag') || ''; } catch (e) { return ''; } })(), buf: null, pcm: null, err: '', stage: 'load', blob: null, posted: '', layerKey: '', cover: null, seq: V.seq + 1 });
     document.getElementById('vid-mk').classList.add('open');
     render();
     const seq = V.seq;
@@ -361,7 +383,7 @@
   // ── drawing a frame ──
   // the parts that don't move (background, name, track, title): drawn once per view and shape
   function layer() {
-    const key = V.shape + V.view + (V.cover ? 1 : 0) + (logo() ? 'b' : '');
+    const key = V.shape + V.view + (V.cover ? 1 : 0) + (logo() ? 'b' : '') + '|' + V.capT + '|' + V.capA + '|' + V.capTag;
     if (V.layer && V.layerKey === key) return V.layer;
     const S = SHAPES[V.shape], c = document.createElement('canvas'), o = document.createElement('canvas'); c.width = o.width = S.W; c.height = o.height = S.H;
     const t = V.t, tall = V.shape === 'tall', col = vizColors();
@@ -391,8 +413,14 @@
     // title and artist: small and quiet, low on the left, like a reel's caption
     g.save(); g.shadowColor = 'rgba(0,0,0,.6)'; g.shadowBlur = 8; g.textBaseline = 'alphabetic';
     const ly = tall ? 1560 : 978, mw = tall ? 820 : 900;
-    g.fillStyle = '#fff'; g.font = `600 ${tall ? 42 : 34}px Inter, sans-serif`; g.fillText(wrap(g, t.title || 'Untitled', mw, 1)[0], x0, ly);
-    g.fillStyle = 'rgba(255,255,255,.72)'; g.font = `400 ${tall ? 34 : 28}px Inter, sans-serif`; g.fillText(wrap(g, t.artist || '', mw, 1)[0] || '', x0, ly + (tall ? 50 : 42));
+    // any line may be left empty
+    const tag = vmTag(V.capTag), lines = [
+      V.capT.trim() && [V.capT.trim(), `600 ${tall ? 42 : 34}px Inter, sans-serif`, '#fff'],
+      V.capA.trim() && [V.capA.trim(), `400 ${tall ? 34 : 28}px Inter, sans-serif`, 'rgba(255,255,255,.72)'],
+      tag && [tag, `600 ${tall ? 30 : 25}px Inter, sans-serif`, col.a],
+    ].filter(Boolean), gap = tall ? 50 : 40;
+    let yy = tall ? ly : 1036 - gap * Math.max(0, lines.length - 1);
+    for (const [txt, font, c] of lines) { g.fillStyle = c; g.font = font; g.fillText(wrap(g, txt, mw, 1)[0], x0, yy); yy += gap; }
     g.restore();
     V.layer = { bg: c, top: o }; V.layerKey = key;
     return V.layer;
@@ -433,10 +461,15 @@
     for (let i = 8; i >= 0; i--) frame(g, t0 - i / FPS, 1 / FPS);
   }
 
+  // the app's player, paused the way its own pause button does it (so its controls agree)
+  function pausePlayer() { try { if (typeof isPlaying !== 'undefined' && isPlaying) pauseTrack(); else if (!audio.paused) audio.pause(); } catch (e) {} }
+  // the preview never plays on in the background (Home, switching apps, locking the phone)
+  document.addEventListener('visibilitychange', () => { if (document.hidden) stopPreview(); });
+  window.addEventListener('pagehide', () => stopPreview(false));
   // ── the preview: the clip's sound from the decoded track, the frames drawn as it plays ──
   function startPreview() {
     stopPreview(); if (!V.buf || !V.vc) return;
-    if (!audio.paused) audio.pause();
+    pausePlayer();
     const AC = window.AudioContext || window.webkitAudioContext, ac = new AC(), src = ac.createBufferSource(), gn = ac.createGain();
     src.buffer = V.buf; src.connect(gn); gn.connect(ac.destination); gn.gain.value = volume;
     const len = Math.min(V.len, V.dur - V.start), t0 = ac.currentTime + 0.05;
@@ -496,7 +529,7 @@
   async function make() {
     if (V.len > maxLen()) V.len = maxLen();
     stopPreview(false);
-    if (!audio.paused) audio.pause();
+    pausePlayer();
     const S = SHAPES[V.shape], len = Math.min(V.len, V.dur - V.start), seq = V.seq;
     Object.assign(V, { stage: 'make', pct: 0, err: '', cancel: false, realtime: false });
     render();

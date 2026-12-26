@@ -25339,6 +25339,7 @@ const NAV_LAYERS = [
   ['shares',       () => _has('share-mgr', 'open'), () => closeShares()],
   ['share-one',    () => _has('share-mgr', 'open') && _sm.fromList, () => openShares()],
   ['act-sheet',    () => _has('act-sheet', 'open'), () => closeActionSheet()],
+  ['video-maker',  () => _has('vid-mk', 'open'), () => window.PromoCatVideo?.close()],
   ['skin-picker',  () => !!document.querySelector('.pl-skin-picker'), () => document.querySelector('.pl-skin-picker')?.remove()],
 ];
 function openLayers() {
