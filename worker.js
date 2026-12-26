@@ -88,7 +88,7 @@ function getCorsHeaders(request) {
   return {
     'Access-Control-Allow-Origin':  allowedOrigin,
     'Access-Control-Allow-Methods': 'GET, POST, PUT, DELETE, OPTIONS',
-    'Access-Control-Allow-Headers': 'Content-Type, Authorization, X-File-Name, X-File-Size, X-File-Type, X-Track-Key, X-Clip-Start, X-Clip-Len, X-Clip-Dur, X-Page-Id, X-Pin-Id',
+    'Access-Control-Allow-Headers': 'Content-Type, Authorization, X-File-Name, X-File-Size, X-File-Type, X-Track-Key, X-Clip-Start, X-Clip-Len, X-Clip-Dur, X-Page-Id, X-Pin-Id, X-Replaces',
     'Vary': 'Origin',
   };
 }
@@ -96,7 +96,7 @@ function getCorsHeaders(request) {
 const CORS_HEADERS = {
   'Access-Control-Allow-Origin':  'https://thepromocat.com',
   'Access-Control-Allow-Methods': 'GET, POST, PUT, DELETE, OPTIONS',
-  'Access-Control-Allow-Headers': 'Content-Type, Authorization, X-File-Name, X-File-Size, X-File-Type, X-Track-Key, X-Clip-Start, X-Clip-Len, X-Clip-Dur, X-Page-Id, X-Pin-Id',
+  'Access-Control-Allow-Headers': 'Content-Type, Authorization, X-File-Name, X-File-Size, X-File-Type, X-Track-Key, X-Clip-Start, X-Clip-Len, X-Clip-Dur, X-Page-Id, X-Pin-Id, X-Replaces',
 };
 
 // A normal website name, not a bare IP address or something on a private network
@@ -642,7 +642,12 @@ async function handleRequest(request, env) {
         return json({ error: `File too large: ${formatBytes(fileSize)}. Your ${userRole2} plan allows up to ${formatBytes(maxFileBytes)} per file.` }, 413, CORS);
 
       const storageLimit = getStorageLimit(userRole2, user.username);
-      const currentUsage = await getUserStorageBytes(env, user.username);
+      let currentUsage = await getUserStorageBytes(env, user.username);
+      const replaces = String(request.headers.get('X-Replaces') || '');
+      if (replaces && replaces.split('/')[0] === user.username.toLowerCase()) {   // swapping a track's file: the old one is about to go
+        const old = await kvJson(env, 'file:' + replaces, null);
+        if (old && old.owner.toLowerCase() === user.username.toLowerCase()) currentUsage = Math.max(0, currentUsage - (old.size || 0));
+      }
       if (storageLimit !== Infinity && currentUsage + fileSize > storageLimit)
         return json({
           error: `Storage quota exceeded. Used: ${formatBytes(currentUsage)}, Limit: ${formatStorageLimit(userRole2, user.username)}`,
@@ -834,9 +839,16 @@ async function handleRequest(request, env) {
       const body = await request.json().catch(() => ({}));
       const items = Array.isArray(body.items) ? body.items.slice(0, 300) : [];
       const memo = { page: {} }, exp = passExp(), passes = {}, down = [], bl = (await blockedSet(env)).k;
+      const movedOf = {};   // per owner: files their tracks were moved off (POST /replace-audio)
       for (const it of items) {
-        const u = String(it?.u || ''), key = audioKeyOf(u);
+        const u = String(it?.u || '');
+        let key = audioKeyOf(u);
         if (!key || passes[u]) continue;
+        const owner = key.split('/')[0];
+        if (owner && owner !== 'clips') {
+          movedOf[owner] ||= await kvJson(env, 'moved:' + owner, {});
+          if (typeof movedOf[owner][key] === 'string') key = movedOf[owner][key];
+        }
         if (bl[key]) { down.push(u); continue; }   // taken down after a report
         if (await canHear(env, user, key, it.p, memo)) passes[u] = await audioUrl(env, key, exp);
       }
@@ -910,6 +922,88 @@ async function handleRequest(request, env) {
       await adjustUserStorage(env, user.username, -record.size);
 
       return json({ ok: true, freed: record.size }, 200, CORS);
+    }
+
+    // ════════════════════════════════════════════════════════════════
+    // POST /replace-audio { from, to } — a track got a new file: every copy of it points at the
+    // new one (inboxes, saved tracks, page inboxes, sent history, share links), and the old file goes.
+    // ════════════════════════════════════════════════════════════════
+    if (path === '/replace-audio' && request.method === 'POST') {
+      const user = await getUser(request, env);
+      if (!user) return json({ error: 'Unauthorised' }, 401, CORS);
+      const body = await request.json().catch(() => ({}));
+      const me = user.username.toLowerCase(), from = audioKeyOf(body.from) || String(body.from || ''), to = audioKeyOf(body.to) || String(body.to || '');
+      const mineKey = k => /^[^/]+\/[\w-]{1,80}\/[\w.-]{1,300}$/.test(k) && k.split('/')[0] === me;
+      if (!mineKey(from) || !mineKey(to) || from === to) return json({ error: 'Both files must be your own uploads' }, 400, CORS);
+      const oldRec = await kvJson(env, 'file:' + from, null), newRec = await kvJson(env, 'file:' + to, null);
+      if (!newRec || newRec.owner.toLowerCase() !== me) return json({ error: 'The new file was not found' }, 404, CORS);
+      if (oldRec && oldRec.owner.toLowerCase() !== me) return json({ error: 'Forbidden — you do not own this file' }, 403, CORS);
+      if ((await blockedSet(env)).k[from]) return json({ error: 'This track was taken down after a report, so its file can’t be swapped.', takenDown: true }, 451, CORS);
+
+      const swap = u => typeof u !== 'string' || audioKeyOf(u) !== from ? null : u.startsWith('r2://') ? 'r2://' + to : u.slice(0, u.indexOf('/audio/') + 7) + to;
+      const STALE = ['waveform', 'mixReport', 'lufs', 'lra', 'shortTermMax', 'truePeak', 'samplePeak', 'beatOffset', 'downbeatOffset', 'bpmConfidence', 'variableTempo', 'keyConfidence', 'duration', 'beatBpm', 'analysisVersion'];
+      const fix = t => { const n = t && swap(t.url); if (!n) return false; t.url = n; for (const f of STALE) delete t[f]; return true; };
+      let copies = 0;
+
+      // Everyone it could have reached: who it was sent to, and who they're connected with
+      const sender = await loadUser(env, me);
+      const sent = Array.isArray(sender?.sentTracks) ? sender.sentTracks : [];
+      const people = new Set(sent.map(s => String(s.to || '').toLowerCase()).filter(Boolean));
+      for (const k of await listReviews(env, 'conn:')) {
+        const p = k.name.split(':');
+        if (p.length !== 3 || !p.includes(me)) continue;
+        const c = await kvJson(env, k.name, null);
+        if (c?.status === 'accepted') people.add((c.from?.toLowerCase() === me ? c.to : c.from)?.toLowerCase());
+      }
+      const pages = new Set(sent.map(s => s.pageId).filter(Boolean));
+      for (const id of pages) {
+        const page = await loadPage(env, id).catch(() => null);
+        if (!page) continue;
+        const box = await kvJson(env, 'pageinbox:' + id, []);
+        let n = 0;
+        for (const s of box) if (String(s.from || '').toLowerCase() === me && fix(s.track)) n++;
+        if (n) { await env.PROMOCAT_KV.put('pageinbox:' + id, JSON.stringify(box)); copies += n; }
+        for (const name of Object.keys(page.team || {})) people.add(name.toLowerCase());
+      }
+      people.delete(me); people.delete(undefined);
+      for (const name of people) {
+        try {
+          const u = await loadUser(env, name);
+          if (!u) continue;
+          let n = 0;
+          for (const t of [...(u.inbox || []), ...(u.playlist || [])]) if (fix(t)) n++;
+          if (n) { await saveUser(env, u); copies += n; }
+          const g = await kvJson(env, 'got:' + name, null);   // they could hear the old file, so they can hear the new one
+          if (Array.isArray(g) && g.includes(from) && !g.includes(to)) await env.PROMOCAT_KV.put('got:' + name, JSON.stringify([...g.filter(k => k !== from), to]));
+        } catch (e) {}
+      }
+
+      // The sender's share links (their own library is saved by their app)
+      for (const k of await listReviews(env, 'sharelink:' + me + ':')) {
+        const s = await kvJson(env, 'share:' + k.name.split(':')[2], null);
+        if (!s || !Array.isArray(s.tracks)) continue;
+        let n = 0;
+        for (const t of s.tracks) if (fix(t)) n++;
+        if (n) { await putShare(env, s); copies += n; }
+      }
+
+      // A copy this missed, on someone's device or in a backup, still plays: /audio-pass follows this
+      const moved = await kvJson(env, 'moved:' + me, {});
+      for (const k of Object.keys(moved)) if (moved[k] === from) moved[k] = to;
+      moved[from] = to;
+      const keep = Object.keys(moved).slice(-2000);
+      await env.PROMOCAT_KV.put('moved:' + me, JSON.stringify(Object.fromEntries(keep.map(k => [k, moved[k]]))));
+
+      // Last, the old file itself
+      let freed = 0;
+      if (oldRec) {
+        await env.PROMOCAT_R2.delete(from);
+        await env.PROMOCAT_R2.delete(clipKey(from)).catch(() => {});
+        await env.PROMOCAT_KV.delete('file:' + from);
+        freed = oldRec.size || 0;
+        await adjustUserStorage(env, me, -freed);
+      }
+      return json({ ok: true, copies, freed }, 200, CORS);
     }
 
     // ════════════════════════════════════════════════════════════════════════

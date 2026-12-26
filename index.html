@@ -5340,12 +5340,12 @@ html.guest body > :not(#landing):not(#login-modal):not(#notif) { visibility: hid
       <div class="ld-viz">
         <button type="button" class="ld-viz-arrow prev" onclick="ldViz(_ldViz - 1)" aria-label="Previous view">‹</button>
         <div class="ld-viz-track" id="ld-viz-track">
-          <figure class="ld-shot ld-phone"><img src="/img/viz-dancer.webp" width="780" height="1688" loading="lazy" alt="The dancer view: a glowing line figure dancing to the music"></figure>
-          <figure class="ld-shot ld-phone"><img src="/img/viz-stereo.webp" width="780" height="1688" loading="lazy" alt="The stereo view: a glowing trace showing how wide the sound is, with a correlation reading"></figure>
-          <figure class="ld-shot ld-phone"><img src="/img/viz-loudness.webp" width="780" height="1688" loading="lazy" alt="The loudness view: meters for loudness now and over three seconds, and left and right true peaks on a scale that reads past 0 dB to +3"></figure>
-          <figure class="ld-shot ld-phone"><img src="/img/viz-scope.webp" width="780" height="1688" loading="lazy" alt="The scope view: both channels drawn as moving waves"></figure>
-          <figure class="ld-shot ld-phone"><img src="/img/viz-cover.webp" width="780" height="1688" loading="lazy" alt="The cover view: the playing track's cover art, glowing in time with the music"></figure>
-          <figure class="ld-shot ld-phone"><img src="/img/viz-mixcheck.webp" width="780" height="1688" loading="lazy" alt="The mix check view: whole-track loudness, true peak and range, how much Spotify, Apple Music, YouTube and Tidal would turn the track up or down, and stereo correlation and mono loss"></figure>
+          <figure class="ld-shot ld-phone"><img src="/img/viz-dancer.webp?v=2" width="780" height="1688" loading="lazy" alt="The dancer view: a glowing line figure dancing to the music"></figure>
+          <figure class="ld-shot ld-phone"><img src="/img/viz-stereo.webp?v=2" width="780" height="1688" loading="lazy" alt="The stereo view: a glowing trace showing how wide the sound is, with a correlation reading"></figure>
+          <figure class="ld-shot ld-phone"><img src="/img/viz-loudness.webp?v=2" width="780" height="1688" loading="lazy" alt="The loudness view: meters for loudness now and over three seconds, and left and right true peaks on a scale that reads past 0 dB to +3"></figure>
+          <figure class="ld-shot ld-phone"><img src="/img/viz-scope.webp?v=2" width="780" height="1688" loading="lazy" alt="The scope view: both channels drawn as moving waves"></figure>
+          <figure class="ld-shot ld-phone"><img src="/img/viz-cover.webp?v=2" width="780" height="1688" loading="lazy" alt="The cover view: the playing track's cover art, glowing in time with the music"></figure>
+          <figure class="ld-shot ld-phone"><img src="/img/viz-mixcheck.webp?v=2" width="780" height="1688" loading="lazy" alt="The mix check view: whole-track loudness, true peak and range, how much Spotify, Apple Music, YouTube and Tidal would turn the track up or down, and stereo correlation and mono loss"></figure>
         </div>
         <button type="button" class="ld-viz-arrow next" onclick="ldViz(_ldViz + 1)" aria-label="Next view">›</button>
       </div>
@@ -7824,6 +7824,7 @@ const ICON = (() => {
     trash: 'M9 3h6l1 2h4v2H4V5h4zM6 8h12l-1 13H7z',
     more: 'M6 10a2 2 0 1 0 0 4 2 2 0 0 0 0-4m6 0a2 2 0 1 0 0 4 2 2 0 0 0 0-4m6 0a2 2 0 1 0 0 4 2 2 0 0 0 0-4', minus: 'M4 11h16v2H4z', check: 'm9.500 16.200-4-4L4 13.700l5.500 5.500L20.500 8.200 19 6.700z',
     send: 'M2 21 23 12 2 3v7l14 2-14 2z', chat: 'M4 3h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H7l-5 5V5a2 2 0 0 1 2-2', user: 'M12 12a4.500 4.500 0 1 0 0-9 4.500 4.500 0 0 0 0 9m0 2c-5 0-9 2.500-9 6v1h18v-1c0-3.500-4-6-9-6',
+    video: 'M3 6h11a2 2 0 0 1 2 2v1.800l5-3v10.400l-5-3V16a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2',
     pulse: 'M2 11h4.4l2.1-5.6 4 12.2 2.7-8.1 1.6 1.5H22v2h-5.9l-.8-.8-3.300 9.900-4-12.100-1.200 3H2z',
     info: 'M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20m-1 5h2v2h-2zm0 4h2v6h-2z', download: 'M11 3h2v9l3.500-3.500L18 10l-6 6-6-6 1.500-1.500L11 12zM4 18h16v2H4z',
     link: 'M10.600 13.400a1 1 0 0 1-1.400 1.400 5 5 0 0 1 0-7.100l3.500-3.500a5 5 0 0 1 7.100 7.100l-1.500 1.500c0-.800-.100-1.600-.400-2.400l.500-.500a3 3 0 1 0-4.300-4.300l-3.500 3.500a3 3 0 0 0 0 4.300m2.800-4.200a1 1 0 0 1 1.400 0 5 5 0 0 1 0 7.100l-3.500 3.500a5 5 0 0 1-7.100-7.100l1.500-1.500c0 .800.100 1.600.400 2.400l-.500.500a3 3 0 1 0 4.300 4.300l3.500-3.500a3 3 0 0 0 0-4.300 1 1 0 0 1 0-1.400',
@@ -10297,6 +10298,7 @@ function capPcm() {
   return P;
 }
 function vizDraw(now) {
+  if (window._vidBusy) return;   // a video is being made with the same views (and their state): the live view waits
   const split = _vizDesk.matches, mode = vizShown();
   const cv = split ? vizCanvas : eqCanvas, g = split ? vizCtx : eqCtx;
   const dpr = window.devicePixelRatio || 1;
@@ -11129,7 +11131,7 @@ function danceJoints(p) {
 }
 const _dance = { t: 0, lvl: 0, slow: 0.4, I: 0.5, J: null, hist: [], buf: null, at: -1, picks: new Map(), divs: new Map(), song: '', seed: 1, sty: null, slowdown: 1, lagK: 1, stopped: false, hitAt: -9, beatSec: 0.5, busyAt: null, jumps: [], lockAt: -9, lockI: -1 };
 function vizDancer(g, W, H, dpr, dt, pcm, center, col, t) {
-  const D = _dance, tr = nowTrack() || {}; D.t = t;
+  const D = _dance, tr = window._vizTrackFor || nowTrack() || {}; D.t = t;   // _vizTrackFor: a video being made of another track
   // loudness now (for the light) and over the last few seconds
   let lvl = 0;
   if (pcm.n) { const w = Math.floor(pcm.sr * 0.05); let e = 0;
@@ -11615,7 +11617,7 @@ function vizReview(g, W, H, dpr, dt, pcm, center, col, now) {
 // A track with no cover shows the PromoCat cat and the title instead.
 const _cover = { url: '', img: null, ok: false, pulse: 0, lvl: 0, blur: null, blurFor: '' };
 function vizCover(g, W, H, dpr, dt, pcm, center, col) {
-  const C = _cover, tr = nowTrack() || {}, url = tr.artUrl && !String(tr.artUrl).startsWith('data:image/svg') ? tr.artUrl : '';
+  const C = _cover, tr = window._vizTrackFor || nowTrack() || {}, url = tr.artUrl && !String(tr.artUrl).startsWith('data:image/svg') ? tr.artUrl : '';
   if (url !== C.url) { C.url = url; C.ok = false; C.blur = null;
     if (url) { const im = new Image(); im.decoding = 'async'; im.onload = () => { if (C.url === url) { C.img = im; C.ok = true; } }; im.onerror = () => { if (C.url === url) C.ok = false; }; im.src = url; } }
   // how loud it is right now, and a quick hit on each sharp rise (the kick)
@@ -12541,10 +12543,20 @@ function checkAudioUrl() {
 }
 
 // ─────────────── ADD TRACK ───────────────
+// The file this form uploaded to PromoCat storage, until a save puts it on a track
+let _formUpload = '';
+function dropFormUpload() {
+  const k = _formUpload;
+  _formUpload = '';
+  if (k && currentUser && !playlist.some(t => audioKeyOf(t.url) === k) && !inbox.some(t => audioKeyOf(t.url) === k))
+    return api('DELETE', '/audio/' + k, null).catch(() => {});
+  return Promise.resolve();
+}
 function resetTrackForm() {
   _trackFormId++;
   _trackUploading?.stop();
   _trackUploading = null;
+  dropFormUpload();
   window._pendingAnalysis = window._pendingWaveform = null;
   showFormAnalysis(null);
   for (const id of ['r2-upload-status', 'detect-key-status']) document.getElementById(id).textContent = '';
@@ -14040,10 +14052,11 @@ function saveTrackEdit() {
   t.year    = document.getElementById('f-year').value.trim();
   t.bpm     = parseBpmInput(document.getElementById('f-bpm').value);
   t.key     = document.getElementById('f-key')?.value.trim()     || '';
-  if (t.url !== oldUrl) { // a different file: its waveform, beat grid and loudness are not the old one's
+  if (t.url !== oldUrl) { // a different file: its waveform, beat grid, loudness and mix report are not the old one's
     t.waveform = window._pendingWaveform || null;
-    for (const f of [...ANALYSIS_FIELDS, 'beatBpm', 'camelot', 'analysisVersion']) delete t[f];
+    for (const f of [...ANALYSIS_FIELDS, 'beatBpm', 'camelot', 'analysisVersion', 'mixReport']) delete t[f];
   }
+  if (audioKeyOf(t.url) === _formUpload) _formUpload = '';   // saved: the track keeps it
   window._pendingWaveform = null;
   if (window._pendingAnalysis && (!window._pendingAnalysis.forUrl || window._pendingAnalysis.forUrl === t.url)) mergePendingAnalysis(t);
   window._pendingAnalysis = null;
@@ -14064,17 +14077,22 @@ function saveTrackEdit() {
 
   playlist[i] = t;
 
-  // If the audio URL changed and the old one was an R2 file we own, delete it from storage
-  if (oldUrl && t.url !== oldUrl && oldUrl.includes('/audio/') && currentUser
-      && !playlist.some(x => x.url === oldUrl)) {
-    const oldKey = oldUrl.split('/audio/')[1]?.split('?')[0];
-    if (oldKey) {
-      api('DELETE', '/audio/' + oldKey, null)
-        .then(({ ok, data }) => {
-          if (ok) notify('🗑️', 'Old file removed from storage');
-        })
-        .catch(() => {}); // silent fail — file may already be gone
-    }
+  // A new file for the track: the old one, if it was ours, goes. Uploaded to replace it, the server
+  // also moves every copy (Promos, label inboxes, share links) onto the new file first.
+  const oldKey = audioKeyOf(oldUrl), newKey = audioKeyOf(t.url), me = currentUser?.username.toLowerCase();
+  if (oldKey && t.url !== oldUrl && me && oldKey.split('/')[0] === me && !playlist.some(x => x !== t && audioKeyOf(x.url) === oldKey)) {
+    const call = newKey && newKey.split('/')[0] === me
+      ? api('POST', '/replace-audio', { from: oldKey, to: newKey })
+      : api('DELETE', '/audio/' + oldKey, null);
+    call.then(({ ok, data }) => {
+      if (ok) { notify('🗑️', 'Old file deleted' + (data?.copies ? ' · ' + data.copies + ' shared cop' + (data.copies === 1 ? 'y' : 'ies') + ' now play the new one' : '')); if (data?.freed || data?.used) loadR2Quota?.(); }
+      else if (data?.takenDown) notify('😾', data.error);
+    }).catch(() => {});
+  }
+  if (i === curIdx && t.url !== oldUrl) {   // it's in the player: load the new file there too
+    const keep = _userHasInteracted;
+    if (!isPlaying) _userHasInteracted = false;   // a paused player stays paused
+    loadTrack(i).finally(() => { _userHasInteracted = keep; });
   }
 
   // Refresh LCD if editing currently playing track
@@ -14615,6 +14633,7 @@ function openTrackDetails(e, t) {
   }, [
     buy && { icon: 'link', label: 'Buy or stream', act: () => window.open(buy, '_blank', 'noopener') },
     t.url && { icon: 'pulse', label: 'Mix report' + (canMixReport() ? '' : ' (Pro)'), act: () => openMixReport(t) },
+    canVideoTrack(t) && { icon: 'video', label: 'Make a video', act: () => openVideoMaker(t) },
     canDl && t.wavLink && { icon: 'download', label: 'Download WAV', act: dl(t.wavLink, 'WAV', '.wav') },
     canDl && t.mp3Link && { icon: 'download', label: 'Download MP3', act: dl(t.mp3Link, 'MP3', '.mp3') },
     canDl && !t.wavLink && !t.mp3Link && (t.downloadable || promo) && t.url && { icon: 'download', label: 'Download', act: dl(resolveDownloadUrl(t.url), 'track', '') },
@@ -14629,6 +14648,16 @@ function openTrackDetails(e, t) {
 // ═══════════════════════════════════════════════
 const MIX_V = 2;
 const _mx = { t: null, ref: null, refT: null, busy: '', err: '', w: null, seq: 0 };
+// Videos for social media (video-maker.js, loaded on first use): your own tracks only, so nobody posts a promo they were sent
+const canVideoTrack = t => !!(t && t.url && currentUser && playlist.includes(t) && !isSharedView && audioKeyOf(t.url).split('/')[0] === currentUser.username);
+async function openVideoMaker(t) {
+  if (!canVideoTrack(t)) return;
+  if (!window.PromoCatVideo) {
+    try { await new Promise((ok, bad) => { const s = document.createElement('script'); s.src = '/video-maker.js'; s.onload = ok; s.onerror = bad; document.head.append(s); }); }
+    catch (e) { notify('😾', 'Couldn’t open the video maker. Check your connection.'); return; }
+  }
+  PromoCatVideo.open(t);
+}
 const canMixReport = () => !!currentUser && ['pro', 'admin', 'label'].includes(currentUser.role);
 function mixSaveFor(t) { if (inbox.includes(t)) saveInbox(); else if (playlist.includes(t)) savePlaylist(); }
 function mixLossless(t) { return /\.(wav|wave|aiff?|flac)(\?|$)/i.test(String(t.url || '')) || /\.(wav|aiff?|flac)(\?|$)/i.test(String(t.fileName || '')); }
@@ -18878,6 +18907,7 @@ function openTrackMenu(e, i) {
     mine && t.shareSlug && { icon: 'people', label: 'Plays, people and look of the link', act: () => openShare(t.shareSlug) },
     { icon: 'info', label: 'Track details', act: () => openTrackDetails(ev, t) },
     t.url && { icon: 'pulse', label: 'Mix report' + (canMixReport() ? '' : ' (Pro)'), act: () => openMixReport(t) },
+    canVideoTrack(t) && { icon: 'video', label: 'Make a video', act: () => openVideoMaker(t) },
     mine && { icon: 'edit', label: 'Edit track', act: () => editTrack(ev, i) },
     mine && { icon: 'trash', label: 'Delete track', danger: true, act: () => deleteTrackInEditMode(i) },
   ]);
@@ -23634,6 +23664,14 @@ async function uploadToR2(input) {
   progSpeed.textContent = '';
   progWrap.style.display = 'block';
 
+  // a second pick: the first, never saved, goes before this one is counted against the storage limit
+  if (_formUpload) {
+    const urlEl = document.getElementById('f-audio-url');
+    if (audioKeyOf(urlEl.value) === _formUpload) { urlEl.value = _editingTrack?.url || ''; document.getElementById('audio-url-status').textContent = ''; }
+    window._pendingWaveform = window._pendingAnalysis = null;
+    await dropFormUpload();
+    if (form !== _trackFormId || _trackUploading !== mine) return;
+  }
   const token = (JSON.parse(localStorage.getItem(SESSION_KEY) || '{}')).token || '';
   const startTime = Date.now();
 
@@ -23673,6 +23711,8 @@ async function uploadToR2(input) {
         progPct.textContent = '100%';
         progSpeed.textContent = 'DONE';
 
+        if (form !== _trackFormId) { if (data.key) api('DELETE', '/audio/' + data.key, null).catch(() => {}); return; }   // the form moved on
+        _formUpload = data.key || '';
         document.getElementById('f-audio-url').value = data.url || (API_BASE + '/audio/' + data.key);
         document.getElementById('audio-url-status').textContent = '✓ Uploaded — ' + file.name + ' (' + (file.size/1024/1024).toFixed(1) + 'MB)';
         document.getElementById('audio-url-status').className = 'audio-url-status ok';
@@ -23758,6 +23798,8 @@ async function uploadToR2(input) {
     xhr.setRequestHeader('Content-Type', 'application/octet-stream');
     xhr.setRequestHeader('X-File-Name', file.name);
     xhr.setRequestHeader('X-File-Size', String(file.size));
+    const replaces = audioKeyOf(_editingTrack?.url);
+    if (replaces && currentUser && replaces.split('/')[0] === currentUser.username.toLowerCase()) xhr.setRequestHeader('X-Replaces', replaces);
     xhr.setRequestHeader('X-File-Type', file.type || 'audio/mpeg');
     let xhrTimeout;
     const stillMoving = () => { clearTimeout(xhrTimeout); xhrTimeout = setTimeout(() => { xhr.abort(); xhr.ontimeout(); }, 60000); };
