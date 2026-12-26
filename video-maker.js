@@ -43,8 +43,12 @@
 .vm-chips button { min-height: 42px; padding: 0 16px; border: 1px solid #4a524e; border-radius: 999px; background: none; color: var(--s-text); font: 500 15px/1 var(--s-font); cursor: pointer; }
 .vm-chips button[aria-pressed=true] { border-color: var(--s-acc); background: var(--s-acc); color: #0b0d0c; font-weight: 700; }
 .vm-chips button:disabled { opacity: .45; cursor: default; }
-.vm-start { display: flex; align-items: center; gap: 12px; } .vm-start input { flex: 1; min-width: 0; height: 32px; accent-color: var(--s-acc); }
-.vm-start output { flex: none; min-width: 92px; font-size: 14px; color: var(--s-dim); font-variant-numeric: tabular-nums; text-align: right; }
+.vm-tl { position: relative; height: 64px; border-radius: 10px; background: #0b0e0d; cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; }
+.vm-tl.drag { cursor: grabbing; } .vm-tl.off { cursor: default; opacity: .6; }
+.vm-tl:focus-visible { outline: 2px solid var(--s-acc); outline-offset: 2px; }
+.vm-tl canvas { display: block; width: 100%; height: 100%; }
+.vm-tlt { display: flex; justify-content: space-between; align-items: baseline; margin-top: 6px; font-size: 13px; color: var(--s-dim); font-variant-numeric: tabular-nums; }
+.vm-tlt output { font-size: 14px; font-weight: 600; color: var(--s-text); } .vm-tlt + .vm-note { margin-top: 6px; }
 .vm-link { padding: 0; border: 0; background: none; color: var(--s-acc); font: inherit; font-size: 14px; text-decoration: underline; cursor: pointer; }
 .vm-go { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 52px; padding: 0 28px; border: 0; border-radius: 26px; background: var(--s-acc); color: #0b0d0c; font: 700 16px/1 var(--s-font); cursor: pointer; }
 .vm-go.alt { background: var(--s-2); color: var(--s-text); } .vm-go:disabled { opacity: .5; cursor: default; }
@@ -63,9 +67,10 @@
     d.addEventListener('keydown', e => { if (e.key === 'Escape') { e.stopPropagation(); close(); } });
     document.body.append(d);
   }
-  // Free: always the PromoCat name on it, 30 seconds at most. Plus and Pro: no branding, up to 45.
+  // Free: 30 seconds at most. Plus and Pro: up to 45. The PromoCat logo is on every video for now;
+  // to take it off paid videos, make logo() return !paid().
   const paid = () => ['plus', 'pro', 'label', 'admin'].includes(currentUser?.role);
-  const branded = () => !paid();
+  const logo = () => true;
   const maxLen = () => paid() ? 45 : 30;
   function close() {
     stopPreview(); V.cancel = true; V.seq++;
@@ -90,16 +95,19 @@
           <div><h3>View</h3><div class="vm-chips" role="group" aria-label="View">${VIEWS.map(([id, n]) => chip('view', id, n, V.view === id, busy)).join('')}</div></div>
           <div><h3>Shape</h3><div class="vm-chips" role="group" aria-label="Shape">${Object.entries(SHAPES).map(([id, s]) => chip('shape', id, s.name, V.shape === id, busy)).join('')}</div></div>
           <div><h3>Length</h3><div class="vm-chips" role="group" aria-label="Length">${[30, 45].map(n => chip('len', n, n + ' seconds' + (n > maxLen() ? ' (Plus)' : ''), V.len === n, busy || n > maxLen() || (n > V.dur && n !== 30))).join('')}</div></div>
-          <div><h3 id="vm-start-h">Starts at</h3><div class="vm-start"><input type="range" min="0" max="${maxStart.toFixed(2)}" step="0.5" value="${V.start.toFixed(2)}" aria-labelledby="vm-start-h"${busy || !maxStart ? ' disabled' : ''}><output>${clock(V.start)}–${clock(V.start + Math.min(V.len, V.dur))}</output></div>
+          <div><h3 id="vm-start-h">Part of the track</h3><div class="vm-tl${busy || !maxStart ? ' off' : ''}" role="slider" tabindex="${busy || !maxStart ? -1 : 0}" aria-labelledby="vm-start-h" aria-valuemin="0" aria-valuemax="${Math.round(maxStart)}" aria-valuenow="${Math.round(V.start)}" aria-valuetext="${tlText()}"${busy || !maxStart ? ' aria-disabled="true"' : ''}><canvas aria-hidden="true"></canvas></div>
+            <div class="vm-tlt"><span>0:00</span><output>${clock(V.start)} – ${clock(V.start + Math.min(V.len, V.dur))}</output><span>${clock(V.dur)}</span></div>${busy || !maxStart ? '' : '<p class="vm-note">Drag the highlighted part, or tap the track to move it there.</p>'}
             ${maxStart && Math.abs(V.start - V.best) > 0.25 && !busy ? '<button type="button" class="vm-link" data-a="best">Back to the loudest part</button>' : ''}</div>
           ${busy ? `<div><div class="vm-bar" role="progressbar" aria-label="Making the video" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(V.pct)}"><i style="width:${V.pct}%"></i></div><p class="vm-note" style="margin-top:8px" aria-live="polite">${V.realtime ? 'Recording in real time on this device: about ' + V.len + ' seconds.' : 'Making your video…'} ${Math.round(V.pct)}%</p></div>
             <div class="vm-acts"><button type="button" class="vm-go alt" data-a="cancel">Cancel</button></div>`
           : `<div class="vm-acts"><button type="button" class="vm-go" data-a="make">Make video</button></div>`}
           ${V.err ? `<p class="vm-err" role="alert">${esc(V.err)}</p>` : ''}
-          <p class="vm-note">Made on this device. Only your own tracks can be made into videos.${branded() ? ' Free videos carry the PromoCat name and run up to 30 seconds. Plus and Pro take the branding off and allow 45.' : ''}</p></div>`;
+          <p class="vm-note">Made on this device. Only your own tracks can be made into videos.${logo() ? ' Videos carry The PromoCat logo.' : ''}${paid() ? '' : ' Free videos run up to 30 seconds; Plus and Pro allow 45.'}</p></div>`;
       body = `<div class="vm-grid"><div class="vm-stage">${done ? `<video class="${V.shape}" src="${V.blobUrl}" controls playsinline></video>` : `<canvas class="${V.shape}" aria-label="Preview of the video"></canvas>${busy ? '' : `<button type="button" class="vm-play${V.prev ? ' on' : ''}" data-a="preview" aria-label="${V.prev ? 'Stop the preview' : 'Play a preview'}">${V.prev ? ICON.pause : ICON.play}</button>`}`}</div>${opts}</div>`;
     }
+    const sc = box.querySelector('.sm-body')?.scrollTop || 0;   // keep the place: a redraw mustn't scroll back to the top
     box.innerHTML = head + `<div class="sm-body">${body}</div>`;
+    if (sc) box.querySelector('.sm-body').scrollTop = sc;
     const cv = $('.vm-stage canvas');
     if (cv) { const S = SHAPES[V.shape]; cv.width = S.W; cv.height = S.H; V.vc = cv; if (!V.prev && V.stage === 'setup') stillFrame(); }
     else V.vc = null;
@@ -110,11 +118,72 @@
     box.querySelectorAll('[data-view]').forEach(b => b.onclick = () => { V.view = b.dataset.view; V.layerKey = ''; stopPreview(); render(); });
     box.querySelectorAll('[data-shape]').forEach(b => b.onclick = () => { V.shape = b.dataset.shape; V.layerKey = ''; stopPreview(); render(); });
     box.querySelectorAll('[data-len]').forEach(b => b.onclick = () => { V.len = +b.dataset.len; V.best = loudest(V.len); V.start = V.best; stopPreview(); render(); });
-    const r = box.querySelector('.vm-start input');
-    if (r) {
-      r.oninput = () => { V.start = +r.value; stopPreview(false); box.querySelector('.vm-start output').textContent = `${clock(V.start)}–${clock(V.start + Math.min(V.len, V.dur))}`; stillFrame(); };
-      r.onchange = () => { V.start = snapBar(+r.value); render(); };
+    const tl = box.querySelector('.vm-tl');
+    if (tl) { drawTl(); if (!tl.classList.contains('off')) wireTl(tl); }
+  }
+  // ── the timeline: the whole track's waveform, the clip as a window on it, and where the preview is ──
+  const tlLen = () => Math.min(V.len, V.dur);
+  const tlText = () => `Starts at ${clock(V.start)}, ends at ${clock(V.start + tlLen())}, of ${clock(V.dur)}`;
+  function peaks() {
+    if (V.peaks && V.peaksFor === V.pcm) return V.peaks;
+    const p = V.pcm, N = 600, out = new Float32Array(N), per = Math.max(1, Math.floor(p.n / N)); let top = 1e-6;
+    for (let b = 0; b < N; b++) { let m = 0; for (let i = b * per, e = Math.min(p.n, i + per); i < e; i += 8) { const v = Math.max(Math.abs(p.L[i]), Math.abs(p.R[i])); if (v > m) m = v; } out[b] = m; if (m > top) top = m; }
+    for (let b = 0; b < N; b++) out[b] /= top;
+    V.peaks = out; V.peaksFor = p; return out;
+  }
+  function drawTl(play) {
+    const tl = $('.vm-tl'), cv = tl?.querySelector('canvas'); if (!cv || !V.pcm) return;
+    const dpr = Math.min(3, window.devicePixelRatio || 1), W = Math.max(1, Math.round(cv.clientWidth * dpr)), H = Math.max(1, Math.round(cv.clientHeight * dpr));
+    if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
+    const g = cv.getContext('2d'), P = peaks(), acc = vizColors().a, len = tlLen();
+    const x0 = V.start / V.dur * W, x1 = (V.start + len) / V.dur * W, step = 3 * dpr, bw = Math.max(1, 2 * dpr), mid = H / 2;
+    g.clearRect(0, 0, W, H);
+    // the clip's window
+    g.fillStyle = acc; g.globalAlpha = 0.16; g.fillRect(x0, 0, x1 - x0, H); g.globalAlpha = 1;
+    for (let x = 0; x < W; x += step) {
+      const v = P[Math.min(P.length - 1, Math.floor(x / W * P.length))], h = Math.max(dpr, v * (H - 12 * dpr));
+      const c = x + bw / 2, inside = c >= x0 && c <= x1;
+      g.fillStyle = inside ? acc : 'rgba(255,255,255,.28)';
+      if (inside && play != null && c <= play / V.dur * W) g.fillStyle = '#fff';
+      g.fillRect(x, mid - h / 2, bw, h);
     }
+    // the window's edges, with grips
+    g.fillStyle = acc;
+    for (const x of [x0, x1]) { g.fillRect(Math.round(x - dpr), 0, 2 * dpr, H); rr(g, x - 4 * dpr, mid - 11 * dpr, 8 * dpr, 22 * dpr, 4 * dpr); g.fill(); }
+    g.fillStyle = '#0b0e0d'; for (const x of [x0, x1]) for (const dy of [-5, 0, 5]) g.fillRect(x - 2 * dpr, mid + (dy - 0.5) * dpr, 4 * dpr, dpr);
+    // the playhead
+    if (play != null) { const px = play / V.dur * W; g.fillStyle = '#fff'; g.fillRect(Math.round(px - dpr), 0, 2 * dpr, H); g.beginPath(); g.arc(px, 4 * dpr, 4 * dpr, 0, 7); g.fill(); }
+  }
+  function tlShow(play) {
+    drawTl(play);
+    const o = $('.vm-tlt output'), tl = $('.vm-tl'), end = clock(V.start + tlLen());
+    if (o) o.textContent = play != null ? `Playing ${clock(play)}  ·  ${clock(V.start)} – ${end}` : `${clock(V.start)} – ${end}`;
+    if (tl && play == null) { tl.setAttribute('aria-valuenow', Math.round(V.start)); tl.setAttribute('aria-valuetext', tlText()); }
+  }
+  function wireTl(tl) {
+    const max = () => Math.max(0, V.dur - V.len), at = e => { const r = tl.getBoundingClientRect(); return Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)) * V.dur; };
+    let grab = null;
+    const move = t => { V.start = Math.max(0, Math.min(max(), t)); tlShow(); stillFrame(); };
+    tl.onpointerdown = e => {
+      if (e.button > 0) return;
+      e.preventDefault(); tl.focus({ preventScroll: true }); stopPreview(false);
+      const t = at(e), len = tlLen();
+      // on the window: drag it by where it was taken; off it: centre the window there
+      grab = t >= V.start && t <= V.start + len ? t - V.start : len / 2;
+      tl.setPointerCapture?.(e.pointerId); tl.classList.add('drag'); move(t - grab);
+    };
+    tl.onpointermove = e => { if (grab != null) move(at(e) - grab); };
+    tl.onpointerup = tl.onpointercancel = () => { if (grab == null) return; grab = null; tl.classList.remove('drag'); V.start = snapBar(V.start); render(); $('.vm-tl')?.focus({ preventScroll: true }); };
+    tl.onkeydown = e => {
+      const bpm = +(V.t.beatBpm || V.t.bpm) || 0, bar = bpm >= 60 && bpm <= 200 ? 240 / bpm : 1, k = e.key;
+      let t = null;
+      if (k === 'ArrowLeft' || k === 'ArrowDown') t = V.start - bar * (e.shiftKey ? 4 : 1);
+      else if (k === 'ArrowRight' || k === 'ArrowUp') t = V.start + bar * (e.shiftKey ? 4 : 1);
+      else if (k === 'PageDown') t = V.start - bar * 8; else if (k === 'PageUp') t = V.start + bar * 8;
+      else if (k === 'Home') t = 0; else if (k === 'End') t = max();
+      if (t == null) return;
+      e.preventDefault(); stopPreview(false); move(t);
+    };
   }
   async function act(a) {
     if (a === 'close') close();
@@ -187,7 +256,7 @@
   // ── drawing a frame ──
   // the parts that don't move (background, name, track, title): drawn once per view and shape
   function layer() {
-    const key = V.shape + V.view + (V.cover ? 1 : 0) + (branded() ? 'b' : '');
+    const key = V.shape + V.view + (V.cover ? 1 : 0) + (logo() ? 'b' : '');
     if (V.layer && V.layerKey === key) return V.layer;
     const S = SHAPES[V.shape], c = document.createElement('canvas'), o = document.createElement('canvas'); c.width = o.width = S.W; c.height = o.height = S.H;
     const t = V.t, tall = V.shape === 'tall', col = vizColors();
@@ -208,7 +277,7 @@
     const top = g.createLinearGradient(0, 0, 0, 300 * k); top.addColorStop(0, 'rgba(0,0,0,.5)'); top.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = top; g.fillRect(0, 0, S.W, 300 * k);
     const by = tall ? 1260 : 760, bot = g.createLinearGradient(0, by, 0, S.H); bot.addColorStop(0, 'rgba(0,0,0,0)'); bot.addColorStop(1, 'rgba(0,0,0,.6)'); g.fillStyle = bot; g.fillRect(0, by, S.W, S.H - by);
     // The PromoCat, as on the player: free videos only
-    if (branded()) {
+    if (logo()) {
       const fs = Math.round(78 * k), ty = Math.round((tall ? 190 : 150) * k);
       g.textBaseline = 'alphabetic'; g.font = `400 ${fs}px Righteous, Inter, sans-serif`;
       const tw = g.measureText('PromoCat').width;
@@ -275,7 +344,8 @@
     const tick = now => {
       if (V.prev !== P || !V.vc) return;
       const dt = P.last ? Math.min(0.1, (now - P.last) / 1000) : 1 / FPS; P.last = now;
-      frame(V.vc.getContext('2d'), V.start + Math.max(0, ac.currentTime - t0), dt);
+      const pt = V.start + Math.max(0, ac.currentTime - t0);
+      frame(V.vc.getContext('2d'), pt, dt); tlShow(Math.min(pt, V.start + tlLen()));
       P.raf = requestAnimationFrame(tick);
     };
     P.raf = requestAnimationFrame(tick);
